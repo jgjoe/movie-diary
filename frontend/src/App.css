@@ -1,5 +1,11 @@
 /* 오늘극장 — a small dark auditorium, one lit diary page, paper-stub tickets. */
 
+/* Keyboard focus and in-page scrolling stop clear of the sticky header
+   (60px + 1px rule) instead of sliding under it. */
+html {
+  scroll-padding-top: calc(61px + env(safe-area-inset-top) + 12px);
+}
+
 .app {
   --gutter-l: max(20px, env(safe-area-inset-left));
   --gutter-r: max(20px, env(safe-area-inset-right));
@@ -455,7 +461,7 @@
 
 .screening {
   margin-top: 56px;
-  scroll-margin-top: 80px;
+  scroll-margin-top: 8px;
 }
 .screening__head {
   display: flex;
@@ -471,7 +477,8 @@
   font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  scroll-margin-top: 80px;
+  /* Added to the html scroll-padding-top, so it lands just under the header. */
+  scroll-margin-top: 8px;
 }
 .screening__title:focus {
   outline: none;
@@ -783,9 +790,13 @@
   container-type: inline-size;
   position: relative;
   isolation: isolate;
+  display: flex;
+  flex-direction: column;
   aspect-ratio: 2 / 3;
   border-radius: 8px;
-  overflow: hidden;
+  /* clip, not hidden: a clipping box is not a scroll container, so the ratio
+     acts as a minimum and a long title grows the poster instead of being cut. */
+  overflow: clip;
   color: #f6ecdf;
   background: linear-gradient(170deg, var(--p1), var(--p2));
   box-shadow:
@@ -844,8 +855,8 @@
   --p2: #361d30;
 }
 .poster__frame {
-  position: absolute;
-  inset: 7px;
+  flex: 1 0 auto;
+  margin: 7px;
   display: flex;
   flex-direction: column;
   padding: 7cqi 7cqi 6cqi;
@@ -877,14 +888,13 @@
   align-items: center;
   gap: 6px;
   margin-top: 6cqi;
-  min-height: 20px;
+  min-height: 24px;
 }
 .poster__topics {
+  min-width: 0;
   font-size: max(10px, 5.6cqi);
+  line-height: 1.35;
   opacity: 0.8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .rating-mark {
@@ -1426,6 +1436,23 @@
   .ticket__poster .poster {
     aspect-ratio: 2 / 1;
   }
+  /* The wide stub is short, so its type follows a tighter scale than the
+     upright poster; a title that still needs more room grows the stub. */
+  .ticket__poster .poster__frame {
+    padding: 5cqi 6cqi 4.5cqi;
+  }
+  .ticket__poster .poster__house {
+    font-size: max(9px, 4.2cqi);
+  }
+  .ticket__poster .poster__title {
+    font-size: 9cqi;
+  }
+  .ticket__poster .poster__title--long {
+    font-size: 7cqi;
+  }
+  .ticket__poster .poster__foot {
+    margin-top: 3.5cqi;
+  }
   .ticket__body {
     border-left: 0;
     border-top: 2px dashed var(--line-strong);
@@ -1472,6 +1499,11 @@
 }
 
 @media (max-width: 640px) {
+  html {
+    /* Keyboard focus stops above the fixed tab bar (58px + 1px rule, matching
+       .app --tabbar-h) rather than behind it. */
+    scroll-padding-bottom: calc(59px + env(safe-area-inset-bottom) + 12px);
+  }
   .app {
     --tabbar-h: 58px;
     /* The fixed bar never covers the footer notices or the last button. */
@@ -1563,6 +1595,17 @@
     line-height: 18px;
     text-align: center;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Long labels (the correction button lists every picked axis) wrap
+     inside the screen instead of widening it. */
+  .btn {
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+    line-height: 1.35;
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
 
   /* Touch targets: 44px minimum without inflating the visual rhythm. */
