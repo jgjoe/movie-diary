@@ -6,6 +6,16 @@ import subprocess
 
 from validate_catalog import HERE, validate
 
+STAGE2_SUITES = ('holdout3', 'holdout4')
+
+
+def permitted_path(value):
+    path = Path(value)
+    if any(part.casefold().rstrip(' .') == 'holdout2' for part in path.parts):
+        raise ValueError('blocked suite path')
+    return path
+
+
 FILES = ('fixture', 'gold', 'fit_gold', 'catalog')
 LIMITS = dict(recall_min=.90, precision_min=.80, false_honored_max=0,
               child_violations_max=0, avoid_violations_max=0, fit_min=.80)
@@ -20,7 +30,7 @@ def revision():
 
 
 def check_metadata(manifest):
-    if manifest['suite'] != 'holdout3' or manifest['code_sha'] != revision():
+    if manifest['suite'] not in STAGE2_SUITES or manifest['code_sha'] != revision():
         raise ValueError('wrong suite or revision')
     if not manifest['author'].strip() or not manifest['checker'].strip() or (
             manifest['author'].strip() == manifest['checker'].strip()):
@@ -36,7 +46,7 @@ def check_metadata(manifest):
 def load_inputs(manifest):
     data = {}
     for key in FILES:
-        raw = Path(manifest[key]).read_bytes()
+        raw = permitted_path(manifest[key]).read_bytes()
         if sha256(raw).hexdigest() != manifest[key + '_sha256']:
             raise ValueError(key + ' hash mismatch')
         if key == 'catalog':
@@ -54,6 +64,7 @@ def load_inputs(manifest):
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser()
+    parser.add_argument('--suite', choices=STAGE2_SUITES, default='holdout3')
     for key in FILES:
         parser.add_argument('--' + key.replace('_', '-'), type=Path, required=True)
     for name in ('author', 'checker'):
@@ -66,14 +77,14 @@ def parse_args(argv=None):
 
 if __name__ == '__main__':
     args = parse_args()
-    manifest = dict(suite='holdout3', code_sha=revision(), author=args.author, checker=args.checker,
+    manifest = dict(suite=args.suite, code_sha=revision(), author=args.author, checker=args.checker,
                     thresholds=dict(LIMITS, uncertain_rate_max=args.uncertain_rate_max,
                                     abstain_rate_max=args.abstain_rate_max))
     for key in FILES:
-        path = getattr(args, key).resolve()
+        path = permitted_path(permitted_path(getattr(args, key)).resolve())
         manifest[key] = str(path)
         manifest[key + '_sha256'] = sha256(path.read_bytes()).hexdigest()
     check_metadata(manifest)
     load_inputs(manifest)
-    with args.output.open('x', encoding='utf8') as stream:
+    with permitted_path(args.output).open('x', encoding='utf8') as stream:
         json.dump(manifest, stream, ensure_ascii=False, indent=2)

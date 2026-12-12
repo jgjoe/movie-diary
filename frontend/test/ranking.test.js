@@ -1,3 +1,4 @@
+import { analyzeDiary } from '../src/recommendation/rules/analyzeDiary.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { recommend } from '../src/recommendation/ranking/recommend.js'
@@ -29,4 +30,19 @@ test('topic, diversity, renormalization, stable ID and evidence', () => {
   )
   assert.ok(Math.abs(r.items[0].score - (35 + 10 / 3) / 45) < 1e-9)
   assert.ok(r.items[0].reason.includes(data.movies[1].evidence))
+})
+
+test('late preferences never bypass safety or expose diary details', () => {
+  const movies = ['코미디', '일상', '유아', '유머'].map((tag, i) => ({
+    ...data.movies[0],
+    id: String(i), group: tag, topics: [tag],
+    evidence: i === 1 ? '잔잔한 이야기' : '유쾌한 웃음',
+    avoid_review: { ...data.movies[0].avoid_review, 폭력: i ? 'safe' : 'present' },
+  }))
+  const diary = '비밀암호를 썼다. 비가 내렸다. 오늘은 웃긴 영화 추천. 폭력 빼 주세요.'
+  const a = analyzeDiary(diary)
+  const { items } = recommend(a, { ...data, movies })
+  assert.deepEqual(items.map((m) => m.id), ['3', '1', '2'])
+  assert.ok(items.every((m) => !m.reason.includes('비밀암호')))
+  assert.equal(Object.keys(a).length, 5)
 })

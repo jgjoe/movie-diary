@@ -4,7 +4,7 @@ from unittest import TestCase, main
 from unittest.mock import patch
 
 from evaluate import BASE, SUITES, compare, development, node, score
-from freeze import FILES, LIMITS, check_metadata, load_inputs, parse_args, sha256
+from freeze import permitted_path, FILES, LIMITS, check_metadata, load_inputs, parse_args, sha256
 from validate_catalog import HERE, validate
 
 CAT = json.loads((HERE / 'fixtures/catalog-boundaries.json').read_bytes())
@@ -48,6 +48,12 @@ class Evaluation(TestCase):
                         thresholds=thresholds)
         with patch('freeze.revision', return_value='sha'):
             check_metadata(manifest)
+            self.assertEqual(parse_args(argv + ['--suite', 'holdout4']).suite, 'holdout4')
+            check_metadata(dict(manifest, suite='holdout4'))
+            with self.assertRaisesRegex(ValueError, 'wrong suite'):
+                check_metadata(dict(manifest, suite='holdout2'))
+            with self.assertRaisesRegex(ValueError, 'blocked suite'):
+                permitted_path('fake/HOLDOUT2/file')
             for key in ('uncertain_rate_max', 'abstain_rate_max'):
                 with patch.dict(thresholds, {key: 1.01}), self.assertRaisesRegex(ValueError, key):
                     check_metadata(manifest)

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import runpy
 
-from freeze import check_metadata, load_inputs
+from freeze import STAGE2_SUITES, permitted_path, check_metadata, load_inputs
 from validate_catalog import AXES, DIRECTIONS, HERE, node
 
 BASE = Path.home() / 'paseo-handoff/drafts/service-launch-2026-12'
@@ -136,15 +136,17 @@ def validate_gold(gold, diary, fit_ids):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--suite', choices=[*SUITES, 'holdout3'])
+    parser.add_argument('--suite', choices=[*SUITES, *STAGE2_SUITES])
     parser.add_argument('--stage', type=int, choices=(1, 2))
     parser.add_argument('--manifest', type=Path)
     parser.add_argument('--inputs', action='store_true')
     args = parser.parse_args()
-    if args.manifest or args.stage == 2 or args.suite == 'holdout3':
+    if args.manifest or args.stage == 2 or args.suite in STAGE2_SUITES:
         if not args.manifest or args.suite in SUITES or args.inputs or args.stage == 1:
-            parser.error('stage 2 requires holdout3 manifest only')
-        manifest = json.loads(args.manifest.read_bytes())
+            parser.error('stage 2 requires a frozen manifest only')
+        manifest = json.loads(permitted_path(args.manifest).read_bytes())
+        if args.suite and manifest['suite'] != args.suite:
+            parser.error('suite does not match manifest')
         check_metadata(manifest)
         data = load_inputs(manifest)
         rows = []

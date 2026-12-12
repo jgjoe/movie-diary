@@ -1,4 +1,8 @@
-export function rank(pool, { topic, intent }) {
+import { preferencesFor, toneMatch } from '../rules/preferences.js'
+
+export function rank(pool, analysis) {
+  const { topic, intent } = analysis
+  const preferences = preferencesFor(analysis)
   const known = intent !== '미정'
   const scored = pool
     .map(({ m, card }) => {
@@ -11,19 +15,25 @@ export function rank(pool, { topic, intent }) {
           Number(!!card.synopsis) +
           Number(!!card.ott)) /
         3
-      const score =
+      const { demote, explicit, relevance } = toneMatch(preferences, m)
+      const literal = matches.length / m.topics.length
+      const affinity = preferences.requested.size
+        ? 0.8 * relevance + 0.2 * literal
+        : Math.max(literal, 0.5 * relevance)
+      const score = (demote ? 0.1 : 1) *
         (55 * direction +
-          (35 * matches.length) / m.topics.length +
+          35 * affinity +
           10 * quality) /
         (known ? 100 : 45)
-      return { m, card, score, direction, matches }
+      const tier = demote ? 3 : explicit ? 0 : matches.length || relevance ? 1 : 2
+      return { m, card, score, direction, matches, tier }
     })
     .filter((row) => !known || row.direction)
   scored.sort((a, b) => b.score - a.score || (a.m.id < b.m.id ? -1 : 1))
   const result = [],
     groups = new Set()
-  for (const matched of [true, false]) {
-    const batch = scored.filter((row) => !!row.matches.length === matched)
+  for (const tier of [0, 1, 2, 3]) {
+    const batch = scored.filter((row) => row.tier === tier)
     while (batch.length && result.length < 3) {
       const index = batch.findIndex((row) => !groups.has(row.m.group))
       const [next] = batch.splice(Math.max(index, 0), 1)

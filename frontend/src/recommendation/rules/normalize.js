@@ -1,5 +1,5 @@
 const aliases =
-  /[ \t]+|ㄴ\s*ㄴ|패스(?!\s*받)|빼\s*줘|뺐다|피하려고|피해서|빼\s*두자/g
+  /[ \t]+|ㄴ\s*ㄴ|패스(?!\s*받)|빼\s*(?:줘|주(?:세요|셔|실|면|시|라))|뺐다|피하려고|피해서|빼\s*두자/g
 
 export function normalize(original) {
   if (typeof original !== 'string' || !original.trim())

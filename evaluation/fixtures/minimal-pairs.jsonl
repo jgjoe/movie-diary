@@ -152,3 +152,56 @@
 {"evaluation_eligible":false,"left":{"diary":"영화에서 주먹질은 질색이야","avoid":["폭력"]},"right":{"diary":"학교에서 주먹질은 질색이야","avoid":[]}}
 {"evaluation_eligible":false,"left":{"diary":"영화에서 사별은 싫어","avoid":["상실"]},"right":{"diary":"현실에서 사별은 싫어","avoid":[]}}
 {"evaluation_eligible":false,"left":{"diary":"영화에서 깜짝 놀라는 건 부담돼","avoid":["공포"]},"right":{"diary":"집에서 깜짝 놀라는 건 부담돼","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 치고받는 장면 빼 주세요","avoid":["폭력"]},"right":{"diary":"영화에 치고받는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 때리고 부수는 장면 빼주세요","avoid":["폭력"]},"right":{"diary":"영화에 때리고 부수는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 피 튀기는 장면 넣지 마","avoid":["폭력"]},"right":{"diary":"영화에 피 튀기는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 총격 없었으면","avoid":["폭력"]},"right":{"diary":"영화에 총격 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 좀비만 아니면 괜찮아","avoid":["공포"]},"right":{"diary":"영화에 좀비 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 괴물 안 나왔으면","avoid":["공포"]},"right":{"diary":"영화에 괴물 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 공포물 안 봤으면","avoid":["공포"]},"right":{"diary":"영화에 공포물 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 음산한 연출 안 들어간 걸로","avoid":["공포"]},"right":{"diary":"영화에 음산한 연출 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 언성을 높이는 장면만 아니면 돼","avoid":["갈등"]},"right":{"diary":"영화에 언성을 높이는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 서로 소리 지르는 장면만 아니면 아무거나","avoid":["갈등"]},"right":{"diary":"영화에 서로 소리 지르는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 물고 뜯는 정치극만 아니면 오케이","avoid":["갈등"]},"right":{"diary":"영화에 물고 뜯는 정치극 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 배신하고 싸우는 장면 빼 주세요","avoid":["갈등"]},"right":{"diary":"영화에 배신하고 싸우는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 수군대고 따돌리는 장면 빼주세요","avoid":["갈등"]},"right":{"diary":"영화에 수군대고 따돌리는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 물어뜯고 싸우는 장면 넣지 마","avoid":["갈등"]},"right":{"diary":"영화에 물어뜯고 싸우는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 동물이 죽는 장면 없었으면","avoid":["상실"]},"right":{"diary":"영화에 동물이 죽는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 아프다가 떠나는 장면만 아니면 괜찮아","avoid":["상실"]},"right":{"diary":"영화에 아프다가 떠나는 장면 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 영영 헤어지는 이야기 안 나왔으면","avoid":["상실"]},"right":{"diary":"영화에 영영 헤어지는 이야기 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 슬픈 결말 안 봤으면","avoid":["비극"]},"right":{"diary":"영화에 슬픈 결말 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 새드엔딩 안 들어간 걸로","avoid":["비극"]},"right":{"diary":"영화에 새드엔딩 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 연애물만 아니면 돼","avoid":["로맨스"]},"right":{"diary":"영화에 연애물 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에 멜로만 아니면 아무거나","avoid":["로맨스"]},"right":{"diary":"영화에 멜로 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"좀비도 잘 보는데 오늘 그쪽 느낌은 좀...","avoid":[],"uncertain":["공포"],"reason":"ambiguous_scope"},"right":{"diary":"좀비도 잘 보는데 오늘도 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"좀비 보고 싶기도 하고 싫기도 해","avoid":[],"uncertain":["공포"],"reason":"conflicting_request"},"right":{"diary":"좀비 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"언쟁도 잘 보는데 오늘 그쪽 느낌은 좀...","avoid":[],"uncertain":["갈등"],"reason":"ambiguous_scope"},"right":{"diary":"언쟁도 잘 보는데 오늘도 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"언쟁 보고 싶기도 하고 싫기도 해","avoid":[],"uncertain":["갈등"],"reason":"conflicting_request"},"right":{"diary":"언쟁 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"멜로도 잘 보는데 오늘 그쪽 느낌은 좀...","avoid":[],"uncertain":["로맨스"],"reason":"ambiguous_scope"},"right":{"diary":"멜로도 잘 보는데 오늘도 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"멜로 보고 싶기도 하고 싫기도 해","avoid":[],"uncertain":["로맨스"],"reason":"conflicting_request"},"right":{"diary":"멜로 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"사별도 잘 보는데 오늘 그쪽 느낌은 좀...","avoid":[],"uncertain":["상실"],"reason":"ambiguous_scope"},"right":{"diary":"사별도 잘 보는데 오늘도 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"사별 보고 싶기도 하고 싫기도 해","avoid":[],"uncertain":["상실"],"reason":"conflicting_request"},"right":{"diary":"사별 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"폭력도 잘 보는데 오늘 그쪽 느낌은 좀...","avoid":[],"uncertain":["폭력"],"reason":"ambiguous_scope"},"right":{"diary":"폭력도 잘 보는데 오늘도 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"폭력 보고 싶기도 하고 싫기도 해","avoid":[],"uncertain":["폭력"],"reason":"conflicting_request"},"right":{"diary":"폭력 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"비극도 잘 보는데 오늘 그쪽 느낌은 좀...","avoid":[],"uncertain":["비극"],"reason":"ambiguous_scope"},"right":{"diary":"비극도 잘 보는데 오늘도 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"비극 보고 싶기도 하고 싫기도 해","avoid":[],"uncertain":["비극"],"reason":"conflicting_request"},"right":{"diary":"비극 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 주연이 죽는 결말 빼 주세요","avoid":["비극","상실"]},"right":{"diary":"영화에서 주연이 죽는 장면 빼 주세요","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"마지막에 주연이 죽는 건 싫어","avoid":["비극","상실"]},"right":{"diary":"중간에 주연이 죽는 건 싫어","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 누군가 죽는 결말 빼 주세요","avoid":["비극","상실"]},"right":{"diary":"영화에서 누군가 죽는 장면 빼 주세요","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"마지막에 누군가 죽는 건 싫어","avoid":["비극","상실"]},"right":{"diary":"중간에 누군가 죽는 건 싫어","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 반려견이 죽는 결말 빼 주세요","avoid":["비극","상실"]},"right":{"diary":"영화에서 반려견이 죽는 장면 빼 주세요","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"마지막에 반려견이 죽는 건 싫어","avoid":["비극","상실"]},"right":{"diary":"중간에 반려견이 죽는 건 싫어","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 친구가 죽는 결말 빼 주세요","avoid":["비극","상실"]},"right":{"diary":"영화에서 친구가 죽는 장면 빼 주세요","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"마지막에 친구가 죽는 건 싫어","avoid":["비극","상실"]},"right":{"diary":"중간에 친구가 죽는 건 싫어","avoid":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"이 설렘 그대로 영화 한 편","avoid":[],"intent":"이어가기"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"이 리듬 그대로 영화 한 편","avoid":[],"intent":"이어가기"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"어깨를 두드려 주는 영화 한 편","avoid":[],"intent":"위로"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"마음 진정되는 영화 한 편","avoid":[],"intent":"위로"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"실컷 울 수 있는 영화 한 편","avoid":[],"intent":"해소"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"한 방 날려 주는 영화 한 편","avoid":[],"intent":"해소"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"머리 좀 식히게 영화 한 편","avoid":[],"intent":"기분전환"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"가벼운 코미디 영화 한 편","avoid":[],"intent":"기분전환"},"right":{"diary":"그냥 영화 한 편","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"바람이 분다. 창을 닫았다. 실컷 울고 싶어 추천","avoid":[],"first":"눈물"},"right":{"diary":"바람이 분다. 창을 닫았다. 통쾌한 액션 추천","avoid":[],"first":"액션"}}
+{"evaluation_eligible":false,"left":{"diary":"바람이 분다. 창을 닫았다. 조용한 영화 추천","avoid":[],"first":"고요"},"right":{"diary":"바람이 분다. 창을 닫았다. 웃긴 영화 추천","avoid":[],"first":"코미디"}}
+{"evaluation_eligible":false,"left":{"diary":"바람이 분다. 창을 닫았다. 음악 공연 추천","avoid":[],"first":"공연"},"right":{"diary":"바람이 분다. 창을 닫았다. 연애 영화 추천","avoid":[],"first":"로맨스"}}
+{"evaluation_eligible":false,"left":{"diary":"바람이 분다. 창을 닫았다. 혼자 노래 영화 추천","avoid":[],"first":"일상"},"right":{"diary":"바람이 분다. 창을 닫았다. 조카랑 노래 영화 추천","avoid":[],"first":"동요"}}

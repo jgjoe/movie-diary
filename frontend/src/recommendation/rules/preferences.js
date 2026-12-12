@@ -1,0 +1,57 @@
+import { negative } from './lexicon.js'
+
+// Input cues and corresponding reviewed movie descriptors.
+const tones = [
+  [/웃|코미디|유쾌|개그/, /웃음|웃기|코미디|유쾌|소동|재미있/],
+  [/로맨스|멜로|설[레렘]|연애|사랑/, /로맨스|멜로|설렘|사랑|연인/],
+  [/눈물|울[고어면기릴]|울\s*수|슬픈|먹먹|펑펑|엉엉/, /눈물|이별|그리움|작별|슬픔|감동|울림/],
+  [/액션|악당|한\s*방|통쾌|시원|사이다|뻥|박진감/, /액션|악당|통쾌|역전|수사|모험|위기|구하/],
+  [/잔잔|고요|조용|차분|편안|진정|마음.{0,4}(?:놓|편해)/, /잔잔|고요|조용|차분|쉼|쉬게|느리|평온/],
+  [/음악|노래|공연|연주|콘서트/, /음악|노래|공연|연주|콘서트|클래식/],
+  [/가족|부모|엄마|아빠/, /가족|부모|엄마|아빠|모성/],
+  [/친구|우정/, /우정|친구/],
+  [/성장|도전|꿈을/, /성장|도전|꿈/],
+  [/따뜻|포근|다정|토닥|다독|위로/, /다정|포근|따뜻|친절|돌봄|환대/],
+  [/신나|신난|들뜬|경쾌|텐션|밝은|즐거/, /신나|신난|유쾌|즐거|축제|힘찬/],
+]
+
+// Retain only category indices and a companion flag for the local call.
+// A serialized analysis still works with its original topic-only information.
+const signals = new WeakMap()
+
+export function rememberPreferences(analysis, clauses) {
+  const requested = new Set()
+  const context = new Set()
+  let children = false
+  for (const { text, request, quoted, exclude } of clauses) {
+    if (quoted) continue
+    if (/(?:아이(?!디어|스|돌)|딸(?!기)|아들|조카|아기|유치원|초등|어린이)(?:들)?(?:이?랑|와|과|하고|도|를?\s*위해|.{0,10}(?:함께|같이|볼|보는|보려고|보자|보게))/.test(text))
+      children = true
+    // Do not reward a rejected genre. Consider the effect following it.
+    const cue = exclude ? text.split(negative).at(-1) : text
+    for (const [i, [pattern]] of tones.entries())
+      if (pattern.test(cue)) (request ? requested : context).add(i)
+  }
+  signals.set(analysis, { children, requested, context })
+}
+
+export function preferencesFor(analysis) {
+  if (!signals.has(analysis))
+    rememberPreferences(analysis, analysis.topic.map((text) => ({ text, request: false })))
+  return signals.get(analysis)
+}
+
+export function toneMatch({ requested, context, children }, movie) {
+  const tags = movie.topics.join(' ')
+  const evidence = tags + ' ' + movie.evidence
+  const preschool = /유아|어린이|동요|키즈|유치원/.test(evidence) ||
+    (/노래/.test(tags) && /춤/.test(tags) && /(?:따라|함께).{0,10}(?:노래|춤)/.test(movie.evidence))
+  const fraction = (set) => [...set].filter((i) => tones[i][1].test(evidence)).length /
+    Math.max(1, set.size)
+  const explicit = fraction(requested)
+  return {
+    demote: preschool && !children,
+    explicit,
+    relevance: requested.size ? 0.9 * explicit + 0.1 * fraction(context) : fraction(context),
+  }
+}

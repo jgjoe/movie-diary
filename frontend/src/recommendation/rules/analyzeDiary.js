@@ -1,3 +1,4 @@
+import { rememberPreferences } from './preferences.js'
 import { normalize } from './normalize.js'
 import { segment } from './segment.js'
 import { requestScope } from './requestScope.js'
@@ -12,12 +13,14 @@ export function analyzeDiary(original) {
     .filter((c) => !c.quoted && (!c.request || c.event))
     .slice(0, 2)
     .map((c) => original.slice(...c.span))
-  return {
+  const analysis = {
     topic: topic.length ? topic : [original.trim()],
     emotion: extractEmotion(clauses),
     intent: extractIntent(clauses),
     ...extractAvoid(clauses),
   }
+  rememberPreferences(analysis, clauses)
+  return analysis
 }
 export function toBenchFields({ topic, emotion, intent, avoid }) {
   return { topic, emotion, intent, avoid }

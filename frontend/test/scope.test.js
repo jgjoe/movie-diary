@@ -78,3 +78,19 @@ test('companions belong to the viewing clause, not the exclusion list', () => {
     assert.deepEqual(a.uncertain_avoid, [], text)
   }
 })
+
+test('implicit contrast inherits the subject only within its scope', () => {
+  for (const s of [
+    '공포는 싫은데 보고 싶기도 해',
+    '비극은 피하고 싶은데 그래야 울 수 있겠지',
+    '멜로는 참고가 될 것 같기도 하지만 연애 얘기는 빼고 싶어',
+    '연애 이야기는 피하고 싶은데 잘 모르겠어',
+  ]) {
+    const a = analyze(s)
+    assert.deepEqual(a.avoid, [], s)
+    assert.equal(a.uncertain_avoid[0]?.reason, 'conflicting_request', s)
+  }
+  assert.deepEqual(analyze('귀신은 싫은데 연애는 보고 싶기도 해').avoid, ['공포'])
+  for (const start of ['넷플 켰는데', 'OTT 틀고', '왓챠 켰는데', '티빙 켰는데', '디즈니 켰는데', '보고 잘까?'])
+    assert.equal(analyze(start + ' 다큐 말고').uncertain_avoid[0]?.reason, 'unmapped_target', start)
+})

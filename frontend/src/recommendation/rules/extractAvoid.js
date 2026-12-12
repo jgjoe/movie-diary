@@ -22,7 +22,7 @@ function members(text) {
     '',
   )
   const phrases = object.split(
-    /(?:이나|와|과|(?<=기)나)\s+|(?:이랑|(?<!사)랑)\s*(?=\S)|(?<=거나)\s+|(?<=\S{2})하고\s+(?=\S{2,}(?:\s|$))|\s+(?:및|그리고|또는)\s+|(?<=도)\s+(?=.+도(?:\s|$))/,
+    /(?:이나|와|과|(?<=기)나)\s+|(?:이랑|(?<!사)랑)(?!\s*영영\s*헤어)\s*(?=\S)|(?<!아무거나)(?<=거나)\s+|(?<=\S{2})(?<!모욕|배신)하고\s+(?=\S{2,}(?:\s|$))|\s+(?:및|그리고|또는)\s+|(?<=도)\s+(?=.+도(?:\s|$))/,
   )
   return phrases.flatMap((phrase) => {
     const words = phrase.trim().split(/\s+/)
@@ -48,6 +48,8 @@ function objectPhrase(s) {
 
 // Bare adverbials (N 없이) don't establish a film constraint on their own.
 function hasUnknownObject(prefix, predicate) {
+  if (/지\s*$/.test(prefix) && predicate === '말고' && /기분|마음|감정/.test(prefix))
+    return false
   if (/^(?:넘겼|쉬고|못 자|아니었으면)/.test(predicate)) return false
   if (/^(?:없|부담)/.test(predicate))
     return /(?:영화|장면|내용|소재|묘사|요소|장르|이야기|얘기|엔딩|결말)[이가은는도]?\s*$/.test(prefix)
@@ -60,7 +62,8 @@ export function extractAvoid(clauses) {
     uncertain_avoid = []
   let list = [],
     previous = []
-  for (const c of clauses) {
+  let reservedUntil = -1
+  for (const [index, c] of clauses.entries()) {
     const { text, span } = c
     const uncertain = (reason, candidate_axes) =>
       uncertain_avoid.push({ reason, candidate_axes, span })
@@ -70,11 +73,38 @@ export function extractAvoid(clauses) {
       list = []
       continue
     }
+    if (index === reservedUntil) continue
+    const next = clauses[index + 1]
+    const tail = next && !next.stop ? next.text : ''
+    const allowed = /괜찮|잘\s*보|좋$|좋아|좋긴/.test(text)
+    const reserved = /(?:쪽|느낌|부분|그런\s*건|건)[은는]?\s*좀(?:\s*그래)?$|어디까지.{0,16}모르/.test(tail)
+    if (allowed && reserved && !c.exclude && !negative.test(tail)) {
+      const specific = detect(tail)
+      const keys = specific.length ? specific : detect(text)
+      if (!keys.length && /액션|과격/.test(text)) keys.push('폭력')
+      if (!keys.length && /스릴러/.test(text)) keys.push('공포')
+      if (keys.length) {
+        uncertain_avoid.push({
+          reason: 'ambiguous_scope', candidate_axes: keys, span: [span[0], next.span[1]],
+        })
+        list = []
+        reservedUntil = index + 1
+        continue
+      }
+    }
     // Saturation can imply avoidance, but does not establish it outright.
     if (c.request && c.target && !c.exclude && /질리|질렸|지겹|신물|충분|실컷\s*봤/.test(text)) {
       if (unclearFight(text)) uncertain('ambiguous_target', ['폭력', '갈등'])
       else uncertain('ambiguous_scope', detect(text))
       list = []
+      continue
+    }
+    if (c.target && /참고가\s*될|웃기긴|좋긴|보고\s*싶기도/.test(text))
+      for (const key of detect(text)) positive.add(key)
+    if (c.target && !c.exclude && /(?:보고\s*싶|좋)기도/.test(text) &&
+        /모르/.test(text + tail) && !negative.test(tail)) {
+      const keys = detect(text)
+      if (keys.length) uncertain('conflicting_request', keys)
       continue
     }
     if (c.target && !c.exclude) previous = [text]
@@ -89,7 +119,7 @@ export function extractAvoid(clauses) {
     }
     let pending = list.length
       ? list
-      : /^(?:그건|그런|그거|그 장르|그건 좀|이건)|^(?:제외|빼고|싫)/.test(text)
+      : /^(?:그건|그런|그거|그 장르|그건 좀|이건)|^(?:(?:근데|또|그래도)\s*)?(?:제외|빼고|싫|피하고|보기\s*싫)/.test(text)
         ? reference
         : []
     list = []
@@ -115,6 +145,9 @@ export function extractAvoid(clauses) {
       const parts = [...pending, prefix].map(objectPhrase).flatMap(members).map(objectPhrase)
         .filter((v) => v && !/^(?:그건|그런 건|그거|그 장르|이건)$/.test(v))
       const keys = [...new Set(parts.flatMap(detect))]
+      if (!keys.length && /^(?:싫|피하|제외|빼)/.test(m[0]) &&
+          /(?:보고\s*싶|좋)기도/.test(text.slice(0, m.index)))
+        keys.push(...detect(text.slice(0, m.index)))
       pending = []
       start = m.index + m[0].length
       if (m[0].startsWith('좀') && !keys.length && !parts.some(unclearFight)) continue
@@ -124,7 +157,7 @@ export function extractAvoid(clauses) {
       }
       const fight = parts.some(unclearFight)
       if (fight) uncertain('ambiguous_target', ['폭력', '갈등'])
-      if (parts.length > 1 && parts.some((v) => !detect(v).length && !unclearFight(v)))
+      if ((keys.length || fight) && parts.length > 1 && parts.some((v) => !detect(v).length && !unclearFight(v)))
         uncertain('unmapped_target', [])
       const rest = text.slice(start).trimStart()
       if (
@@ -133,9 +166,26 @@ export function extractAvoid(clauses) {
       ) {
         if (keys.length) uncertain('ambiguous_scope', keys)
       } else if (keys.length) {
-        for (const key of keys) avoid.set(key, span)
+        // An implicit subject may cross a contrast connective. A new
+        // explicit target must not transfer hesitation to another axis.
+        const contrast = /^(?:지만|는데|은데|,)$/.test(c.link)
+        const response = contrast && !next?.target ? tail : ''
+        const conflicted =
+          /그래야.{0,12}(?:울|풀|웃|될)|보고\s*싶기도|참고가\s*될|웃기긴/.test(response) ||
+          /(?:싫|싶|좋)기도|(?:싫|피하고|빼고).{0,12}모르/.test(text.slice(m.index)) ||
+          /모르겠/.test(response)
+        for (const key of keys) {
+          avoid.set(key, span)
+          if (conflicted) positive.add(key)
+        }
       } else if (fight) {
         continue
+      } else if (/전쟁/.test(prefix)) {
+        uncertain('ambiguous_target', ['폭력', '상실'])
+      } else if (/납치|사건\s*사고/.test(prefix)) {
+        uncertain('ambiguous_target', ['폭력', '공포'])
+      } else if (/보기\s*불편/.test(prefix)) {
+        uncertain('ambiguous_target', ['폭력', '공포', '갈등'])
       } else if (/자극적|무거운/.test(prefix)) {
         uncertain('ambiguous_target', ['폭력', '공포', '비극'])
       } else if (hasUnknownObject(prefix, m[0])) {
