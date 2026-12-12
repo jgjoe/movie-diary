@@ -46,3 +46,20 @@ test('late preferences never bypass safety or expose diary details', () => {
   assert.ok(items.every((m) => !m.reason.includes('비밀암호')))
   assert.equal(Object.keys(a).length, 5)
 })
+
+test('ordinary past conditions and cooking do not defer recommendations', () => {
+  for (const diary of [
+    '비만 아니면 산책 갔을 텐데. 웃긴 영화 추천',
+    '감기만 아니면 친구 만났을 텐데',
+    '회의만 아니면 완벽했다',
+    '라면에 계란 안 넣어 먹었다',
+    '엄마가 국에 파 넣지 말래서 웃었다',
+  ]) {
+    const a = analyzeDiary(diary)
+    assert.deepEqual(a.avoid, [], diary)
+    assert.deepEqual(a.uncertain_avoid, [], diary)
+    assert.ok(recommend(a, data).items.length, diary)
+  }
+  for (const s of ['곤충 나오는 장면 넣지 마', '병원 영화만 아니면 돼', '불편한 내용 안 넣어 주세요'])
+    assert.equal(recommend(analyzeDiary(s), data).items.length, 0, s)
+})

@@ -16,6 +16,22 @@ function doubtsExclusion(clause, response) {
     /(?:피하고|빼고)\s*싶$/.test(clause.trim())
 }
 
+// Korean past forms include contractions such as 갔 and 났. In the
+// precomposed Hangul block, final ㅆ has index 20 among 28 codas.
+function pastCondition(rest) {
+  for (const m of rest.matchAll(/[가-힣](?=을\s*(?:텐데|걸|것|거|터)|겠|다(?:고|\s|$)|어(?:요)?(?:\s|$))/g)) {
+    if ((m[0].charCodeAt(0) - 0xac00) % 28 === 20) return true
+  }
+  return false
+}
+
+function viewingPredicate(predicate, object, rest) {
+  if (!/^(?:만\s*아니면|넣지\s*[마말]|안\s*넣어)/.test(predicate)) return true
+  if (predicate.startsWith('만') && pastCondition(rest)) return false
+  return detect(object).length > 0 || unclearFight(object) ||
+    /영화|장면|소재|영상|내용|장르|연출|이야기|얘기|결말|엔딩|(?:^|\s)(?:거|건|것)[은는만도을를]?$/.test(object.trim())
+}
+
 function unclearFight(s) {
   return /싸[우움운울웠]/.test(s) && !targets.폭력.test(s) && !targets.갈등.test(s)
 }
@@ -146,6 +162,8 @@ export function extractAvoid(clauses) {
     for (const m of text.matchAll(predicates)) {
       if (m.index < start) continue
       const prefix = text.slice(start, m.index)
+      if (!viewingPredicate(m[0], [...pending, prefix].join(' '), text.slice(m.index + m[0].length)))
+        continue
       // An adverb inside a description needn't end the target phrase.
       if (m[0] === '없이' && !pending.length && !unclearFight(prefix) && !detect(prefix).length && !hasUnknownObject(prefix, m[0]))
         continue
