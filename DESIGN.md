@@ -175,7 +175,7 @@ components:
 
 ### Neutral
 - **극장 바닥** (`--house` #16110e): 페이지 배경, `theme-color`, 입장권 펀치 구멍 안쪽.
-- **올린 면** (`--house-raised` #1f1814): 입장권, `.reading`, `.entry`, `.device-note`, 검색 입력, 상세 시트.
+- **올린 면** (`--house-raised` #1f1814): 입장권, 펼친 근거 `.reading__detail`, `.entry`, `.device-note`, 검색 입력, 상세 시트. `.reading` 자체는 면 없이 바탕 위에 놓인다.
 - **높은 면** (`--house-high` #2a211b): 태그, 개수 배지, ghost 버튼 hover, 비활성 주 버튼.
 - **선** (`--line` #3a2e26) / **진한 선** (`--line-strong` #57473b): 테두리, 구분선, 입장권 절취선(`2px dashed var(--line-strong)`), 스크롤바 thumb.
 - **글자 3단계** (`--text` #f1e8dc, `--text-2` #c9baa7, `--text-3` #a29280): 본문, 보조 문장, 라벨·메타.
@@ -236,7 +236,7 @@ components:
 
 - **셸:** `.site-header__inner`, `.main`, `.site-footer__inner`가 `max-width: 1040px` 가운데 정렬이다. 좌우 여백은 `.app`의 `--gutter-l`/`--gutter-r` = `max(20px, env(safe-area-inset-left/right))`, 560px 이하에서는 `max(16px, …)`.
 - **읽기 단:** 오늘 화면(`.today`)과 일기장(`.view`)은 `max-width: 720px` 한 단이다. 둘러보기(`.view--wide`)는 셸 너비 전체를 쓴다.
-- **결과 열:** `.screening`은 입장권 줄과 같은 폭 한 열(`max-width: 1000px`, 860px 이하 720px)이고, 머리·큐레이터 문장·알림·입장권·교정·행동 줄이 모두 같은 왼쪽·오른쪽 끝에 맞는다. 안쪽 블록에 따로 `max-width`를 걸지 않는다(펼친 근거 `.reading__detail`만 720px).
+- **결과 열:** `.screening`은 입장권 줄과 같은 폭 한 열(`max-width: 1000px`, 860px 이하 720px)이고, 머리·큐레이터 문장·알림·입장권·교정·행동 줄이 모두 같은 왼쪽·오른쪽 끝에 맞는다. 블록 자체에는 따로 `max-width`를 걸지 않고, 글 폭만 제한한다(큐레이터 문장 `.reading__line` 40em, 펼친 근거 `.reading__detail` 720px).
 - **세로 리듬:** `.main` 패딩 40px/72px(560px 이하 28px/56px). 결과 영역 `.screening`은 위로 56px 띄우고, 머리에 32px 패딩과 `--line` 위 선을 둔다. 묶음 안은 6–16px, 묶음 사이는 20–28px(큐레이터 묶음→입장권 24px, 입장권→교정 28px).
 - **입장권:** `.tickets`는 가로 3장(gap 20px, 한 장 `max-width: 340px`, 포스터 `16 / 9`). 860px 이하는 세로로 쌓고 한 장이 가로형(포스터 132px, `2 / 3` + 본문)이 된다. 560px 이하는 다시 세로형이 되고 포스터는 `aspect-ratio: 5 / 2` 가로 띠가 된다.
 - **교정 상자:** 861px 이상에서는 축 칩과 실행 버튼이 한 줄(버튼 오른쪽 끝)에 놓인다.
@@ -278,7 +278,7 @@ components:
 
 - **모서리:** 큰 면은 `--radius`(14px: 종이, 입장권, `.correction`, `.entry`, `.empty`, `.device-note`), 작은 요소는 `--radius-sm`(8px: 브랜드 버튼, `.icon-btn`, `.skip-link`). 토큰 없이 쓰는 값은 버튼·`.notice`·`.confirm`·`.store-error`·`.shelf__item`·`.reading__detail` 10px, 검색 입력 12px, 시트 16px, `.tag`·`.stamp`·`.mark` 6px, 칩·개수 배지 999px, 포스터 8px(안쪽 틀 4px).
 - **입장권:** 포스터와 본문 사이에 `2px dashed var(--line-strong)` 절취선, 그 양 끝에 `--house`색 20px 원(`::before`/`::after`)을 반쯤 걸쳐 펀치 구멍을 낸다. 레이아웃이 바뀌면 절취선과 구멍이 위(세로형)↔왼쪽(가로형)으로 옮겨 간다. 일기장 `.entry`도 같은 절취선으로 날짜 스텁과 본문을 나눈다.
-- **포스터:** 기본 `aspect-ratio: 2 / 3`(데스크톱 입장권 3 / 2, 560px 이하 입장권 2 / 1). `overflow: clip`과 흐름 안의 `.poster__frame`(margin 7px, 1px 테두리 + 안쪽 outline)을 쓰므로 비율은 최소값이다. 긴 제목은 잘리지 않고 포스터가 길어진다. 모티프 SVG는 `mask-image`로 제목 블록 전에 사라진다.
+- **포스터:** 기본 `aspect-ratio: 2 / 3`(데스크톱 입장권 16 / 9, 860px 이하 가로형 입장권 2 / 3, 560px 이하 입장권 5 / 2). `overflow: clip`과 흐름 안의 `.poster__frame`(margin 7px, 1px 테두리 + 안쪽 outline)을 쓰므로 비율은 최소값이다. 긴 제목은 잘리지 않고 포스터가 길어진다. 모티프 SVG는 `mask-image`로 제목 블록 전에 사라진다.
 - **점선 = 아직 아님:** 비활성 ghost 버튼과 이미 적용된 축 칩(`.chip.is-applied`)은 테두리를 dashed로 바꾼다. 빈 상태(`.empty`)도 1px dashed 테두리다. 2px dashed `--line-strong`은 절취선 전용이다.
 
 ## Components
