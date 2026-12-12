@@ -1,3 +1,4 @@
+import { analyzeDiary } from '../src/recommendation/rules/analyzeDiary.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { recommend } from '../src/recommendation/ranking/recommend.js'
@@ -54,4 +55,15 @@ test('no display leaks or age bypass', () => {
     ]).items,
     [],
   )
+})
+
+test('only claim a complete exclusion list when every member is applied', () => {
+  const both = recommend(analyzeDiary('공포는 빼고, 잔인한 것도 별로. 코미디로'), data)
+  assert.deepEqual(both.applied_axes.slice().sort(), ['공포', '폭력'])
+  assert.equal(both.avoid_claim_status, 'honored')
+  for (const text of ['공포, 곤충 빼줘', '공포는 빼고, 곤충 장면도 별로']) {
+    const r = recommend(analyzeDiary(text), data)
+    assert.equal(r.avoid_claim_status, 'unconfirmed')
+    assert.deepEqual(r.items, [])
+  }
 })

@@ -33,3 +33,10 @@ test('independent intent, uncertainty span and conflicting requests', () => {
     assert.ok(text.slice(...u.span).trim())
   }
 })
+
+test('saturation suggests a candidate, not a confirmed exclusion', () => {
+  const a = analyze('호러는 이제 질렸어, 코미디로')
+  assert.deepEqual(a.avoid, [])
+  assert.deepEqual(a.uncertain_avoid[0].candidate_axes, ['공포'])
+  assert.equal(a.intent, '기분전환')
+})

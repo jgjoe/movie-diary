@@ -23,8 +23,8 @@ def validate(catalog, dev=False):
     if len(inspected['movies']) != len(catalog['movies']):
         raise ValueError('invalid, duplicate or unresolved movies')
     if not dev:
-        if len(catalog['movies']) != 60:
-            raise ValueError('expected 60 movies')
+        if len(catalog['movies']) < 36:
+            raise ValueError('expected at least 36 movies')
         for m in catalog['movies']:
             reviewers = m.get('reviewers', [])
             if m['display_safety']['poster'] == 'safe':

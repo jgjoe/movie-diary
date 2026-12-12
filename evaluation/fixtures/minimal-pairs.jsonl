@@ -106,3 +106,49 @@
 {"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 ㄴㄴ","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 보고 싶다","avoid":[],"uncertain":[]}}
 {"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 패스","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 원해","avoid":[],"uncertain":[]}}
 {"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 없이 위로받고 싶어","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"공포는 빼고, 잔인한 것도 별로. 코미디로","avoid":["공포","폭력"],"intent":"기분전환"},"right":{"diary":"공포는 빼고, 잔인한 건 좋아. 코미디로","avoid":["공포"],"intent":"기분전환"}}
+{"evaluation_eligible":false,"left":{"diary":"잔인한 건 별로야. 웃긴 거","avoid":["폭력"],"intent":"기분전환"},"right":{"diary":"잔인한 건 좋아. 웃긴 거","avoid":[],"intent":"기분전환"}}
+{"evaluation_eligible":false,"left":{"diary":"슬픈 결말은 싫어. 따뜻한 영화","avoid":["비극"],"intent":"위로"},"right":{"diary":"슬픈 결말은 괜찮아. 따뜻한 영화","avoid":[],"intent":"위로"}}
+{"evaluation_eligible":false,"left":{"diary":"오늘 고어물은 안 땡겨","avoid":["폭력"]},"right":{"diary":"오늘 고어물은 땡겨","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"피비린내 나는 장면은 질색이야","avoid":["폭력"]},"right":{"diary":"피비린내 나는 장면은 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"잔혹한 장면은 거부감이 들어","avoid":["폭력"]},"right":{"diary":"잔혹한 장면은 거부감이 없어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"주먹질 나오는 건 스킵","avoid":["폭력"]},"right":{"diary":"주먹질 나오는 건 좋아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"고어는 거르고 힐링 영화로","avoid":["폭력"],"intent":"위로"},"right":{"diary":"고어는 괜찮고 힐링 영화로","avoid":[],"intent":"위로"}}
+{"evaluation_eligible":false,"left":{"diary":"유혈 장면은 안 볼래","avoid":["폭력"]},"right":{"diary":"유혈 장면은 볼래","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"비극적 결말은 부담돼","avoid":["비극"]},"right":{"diary":"비극적 결말은 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"울고 끝나는 건 안 당겨","avoid":["비극"]},"right":{"diary":"울고 끝나는 건 당겨","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"새드는 사양할게","avoid":["비극"]},"right":{"diary":"새드는 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"새드 엔딩은 이번엔 걸러 줘","avoid":["비극"]},"right":{"diary":"새드 엔딩은 이번엔 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"결말이 슬픈 건 안 볼래","avoid":["비극"]},"right":{"diary":"결말이 슬픈 건 좋아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"슬프게 끝나는 영화는 스킵해 줘","avoid":["비극"]},"right":{"diary":"슬프게 끝나는 영화는 추천해 줘","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"깜짝 놀라는 거 질색이야","avoid":["공포"]},"right":{"diary":"깜짝 놀라는 거 좋아해","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"점프스케어는 부담스러워","avoid":["공포"]},"right":{"diary":"점프스케어는 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"점프 스케어 들어간 건 별로","avoid":["공포"]},"right":{"diary":"점프 스케어 들어간 건 좋아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"말싸움은 좀 안 당겨","avoid":["갈등"]},"right":{"diary":"말싸움은 좀 당겨","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"언쟁 장면은 거부감이 있어","avoid":["갈등"]},"right":{"diary":"언쟁 장면은 거부감이 없어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"사랑 얘기는 안 볼래","avoid":["로맨스"]},"right":{"diary":"사랑 얘기는 볼래","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"연애물은 오늘 별로야","avoid":["로맨스"]},"right":{"diary":"연애물은 오늘 좋아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"떠나보내는 이야기는 싫어","avoid":["상실"]},"right":{"diary":"떠나보내는 이야기는 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"사별 소재는 부담이 돼","avoid":["상실"]},"right":{"diary":"사별 소재는 부담이 없어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"연애물, 고어는 빼자","avoid":["로맨스","폭력"]},"right":{"diary":"연애물, 고어는 보자","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"말싸움, 사별, 새드 다 별로야","avoid":["갈등","비극","상실"]},"right":{"diary":"말싸움, 사별, 새드 다 괜찮아","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"고어는 질색이고 언쟁도 싫어","avoid":["갈등","폭력"]},"right":{"diary":"고어는 질색이고 언쟁은 좋아","avoid":["폭력"]}}
+{"evaluation_eligible":false,"left":{"diary":"점프스케어는 스킵, 연애물도 안 볼래","avoid":["공포","로맨스"]},"right":{"diary":"점프스케어는 스킵, 연애물은 볼래","avoid":["공포"]}}
+{"evaluation_eligible":false,"left":{"diary":"사별이나 말싸움은 거르고 싶어","avoid":["갈등","상실"]},"right":{"diary":"사별이나 말싸움은 보고 싶어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"고어와 호러는 안 땡겨","avoid":["공포","폭력"]},"right":{"diary":"고어와 호러는 땡겨","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"새드도 싫고 사별도 싫어","avoid":["비극","상실"]},"right":{"diary":"새드도 싫고 사별은 괜찮아","avoid":["비극"]}}
+{"evaluation_eligible":false,"left":{"diary":"사랑 얘기는 별로. 통쾌한 걸로","avoid":["로맨스"],"intent":"해소"},"right":{"diary":"사랑 얘기는 좋아. 통쾌한 걸로","avoid":[],"intent":"해소"}}
+{"evaluation_eligible":false,"left":{"diary":"호러는 사양. 포근한 거","avoid":["공포"],"intent":"위로"},"right":{"diary":"호러는 좋아. 포근한 거","avoid":[],"intent":"위로"}}
+{"evaluation_eligible":false,"left":{"diary":"언쟁은 말고 코미디로","avoid":["갈등"],"intent":"기분전환"},"right":{"diary":"언쟁은 괜찮고 코미디로","avoid":[],"intent":"기분전환"}}
+{"evaluation_eligible":false,"left":{"diary":"고어가 싫어","avoid":["폭력"]},"right":{"diary":"고어가 싫지는 않아","avoid":[],"uncertain":["폭력"]}}
+{"evaluation_eligible":false,"left":{"diary":"사별이 싫다","avoid":["상실"]},"right":{"diary":"사별이 싫은 건 아니야","avoid":[],"uncertain":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"언쟁은 싫어","avoid":["갈등"]},"right":{"diary":"언쟁은 안 싫어","avoid":[],"uncertain":["갈등"]}}
+{"evaluation_eligible":false,"left":{"diary":"연애물은 별로","avoid":["로맨스"]},"right":{"diary":"연애물은 별로인 건 아니야","avoid":[],"uncertain":["로맨스"]}}
+{"evaluation_eligible":false,"left":{"diary":"새드가 싫어","avoid":["비극"]},"right":{"diary":"새드가 싫진 않아","avoid":[],"uncertain":["비극"]}}
+{"evaluation_eligible":false,"left":{"diary":"점프스케어가 싫어","avoid":["공포"]},"right":{"diary":"점프스케어가 싫은 게 아냐","avoid":[],"uncertain":["공포"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 말싸움은 싫어. 코미디로","avoid":["갈등"],"intent":"기분전환"},"right":{"diary":"집에서 말싸움은 싫어. 코미디로","avoid":[],"intent":"기분전환"}}
+{"evaluation_eligible":false,"left":{"diary":"영화에선 언쟁이 부담돼","avoid":["갈등"]},"right":{"diary":"회사에선 언쟁이 부담돼","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 연애는 별로야","avoid":["로맨스"]},"right":{"diary":"직장에서 연애는 별로야","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 주먹질은 질색이야","avoid":["폭력"]},"right":{"diary":"학교에서 주먹질은 질색이야","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 사별은 싫어","avoid":["상실"]},"right":{"diary":"현실에서 사별은 싫어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화에서 깜짝 놀라는 건 부담돼","avoid":["공포"]},"right":{"diary":"집에서 깜짝 놀라는 건 부담돼","avoid":[]}}

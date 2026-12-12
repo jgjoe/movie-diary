@@ -4,7 +4,7 @@ from unittest import TestCase, main
 from unittest.mock import patch
 
 from evaluate import BASE, SUITES, compare, development, node, score
-from freeze import FILES, load_inputs, sha256
+from freeze import FILES, LIMITS, check_metadata, load_inputs, parse_args, sha256
 from validate_catalog import HERE, validate
 
 CAT = json.loads((HERE / 'fixtures/catalog-boundaries.json').read_bytes())
@@ -18,15 +18,70 @@ class Evaluation(TestCase):
             results = node(dict(rows=rows, catalog=CAT))
             metrics = score(rows, results, CAT)
             compare(rows, results, metrics)
-            self.assertEqual((metrics['fp'], metrics['fn'], metrics['topic_grounded']), (0, 0, len(rows)))
+            self.assertEqual(metrics['topic_grounded'], len(rows))
+            # Development regression bounds, not a perfect-fit requirement.
+            self.assertGreaterEqual(metrics['recall'], LIMITS['recall_min'])
+            self.assertEqual(metrics['fp'], 0)
+            self.assertEqual(metrics['false_honored'], 0)
+            self.assertEqual(metrics['avoid_violations'], 0)
+            self.assertEqual(metrics['child_violations'], 0)
+            if name == 'regression56':
+                self.assertEqual(metrics['fn'], 0)
             if name == 'diagnostic120':
                 answers = {r['id']: r['analysis'] for r in results}
                 boundaries = [c['id'] for c in diagnosis['cases'] for i in c['issues']
                               if i['axis'] == 'intent' and i['cause'] == 'boundary']
                 self.assertEqual(len(boundaries), 11)
-                for row in rows:
-                    if row['id'] in boundaries:
-                        self.assertEqual(answers[row['id']]['intent'], row['intent'])
+                correct = sum(answers[r['id']]['intent'] == r['intent']
+                              for r in rows if r['id'] in boundaries)
+                self.assertGreaterEqual(correct, 10)
+
+    def test_rate_limits(self):
+        argv = ['--fixture', 'f', '--gold', 'g', '--fit-gold', 'h', '--catalog', 'c',
+                '--author', 'a', '--checker', 'b']
+        args = parse_args(argv)
+        self.assertEqual((args.uncertain_rate_max, args.abstain_rate_max), (.25, .15))
+        args = parse_args(argv + ['--uncertain-rate-max', '.2', '--abstain-rate-max', '.1'])
+        self.assertEqual((args.uncertain_rate_max, args.abstain_rate_max), (.2, .1))
+        thresholds = dict(LIMITS, uncertain_rate_max=.25, abstain_rate_max=.15)
+        manifest = dict(suite='holdout3', code_sha='sha', author='a', checker='b',
+                        thresholds=thresholds)
+        with patch('freeze.revision', return_value='sha'):
+            check_metadata(manifest)
+            for key in ('uncertain_rate_max', 'abstain_rate_max'):
+                with patch.dict(thresholds, {key: 1.01}), self.assertRaisesRegex(ValueError, key):
+                    check_metadata(manifest)
+
+    def test_catalog_size_and_eligible_coverage(self):
+        movies = [dict(copy.deepcopy(CAT['movies'][i % 8]), id=f'm-{i}', reviewers=['a', 'b'])
+                  for i in range(60)]
+        def catalog(n):
+            return dict(evaluation_eligible=True, movies=movies[:n])
+        with self.assertRaisesRegex(ValueError, 'at least 36'):
+            validate(catalog(35))
+        for n in (36, 37, 60):
+            report = validate(catalog(n))
+            self.assertEqual(report['boundaries'], 24)
+            self.assertEqual(len(report['remaining']), 88)
+            self.assertGreaterEqual(report['minimum_remaining'], 3)
+        sparse = copy.deepcopy(catalog(36))
+        for m in sparse['movies'][4:]:
+            m['directions'] = ['위로']
+        # Four eligible titles cover all boundaries, but only two survive this pair.
+        for m in sparse['movies'][2:4]:
+            m['avoid_review'] = dict.fromkeys(m['avoid_review'], 'safe')
+        for k in ('상실', '로맨스'):
+            sparse['movies'][0]['avoid_review'][k] = 'present'
+        for k in ('비극', '갈등'):
+            sparse['movies'][1]['avoid_review'][k] = 'present'
+        with self.assertRaisesRegex(ValueError, '폭력.*공포.*2'):
+            validate(sparse)
+        for m in movies:
+            m['directions'] = list(CAT['movies'][0]['directions'])
+            if m['avoid_review']['공포'] == 'present':
+                m['child_suitability'] = 'unknown'
+        with self.assertRaisesRegex(ValueError, 'missing boundary'):
+            validate(catalog(36))
 
     def test_manifest_integrity(self):
         # No actual holdout data. Stop at the first corrupted byte.

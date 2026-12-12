@@ -28,7 +28,7 @@ def check_metadata(manifest):
     thresholds = manifest['thresholds']
     if any(thresholds[k] != v for k, v in LIMITS.items()):
         raise ValueError('threshold mismatch')
-    for key in ('uncertain_rate_max', 'defer_rate_max'):
+    for key in ('uncertain_rate_max', 'abstain_rate_max'):
         if type(thresholds[key]) not in (float, int) or not 0 <= thresholds[key] <= 1:
             raise ValueError(key)
 
@@ -52,19 +52,23 @@ def load_inputs(manifest):
     return data
 
 
-if __name__ == '__main__':
+def parse_args(argv=None):
     parser = argparse.ArgumentParser()
     for key in FILES:
         parser.add_argument('--' + key.replace('_', '-'), type=Path, required=True)
     for name in ('author', 'checker'):
         parser.add_argument('--' + name, required=True)
-    parser.add_argument('--uncertain-rate-max', type=float, required=True)
-    parser.add_argument('--defer-rate-max', type=float, required=True)
+    parser.add_argument('--uncertain-rate-max', type=float, default=.25)
+    parser.add_argument('--abstain-rate-max', '--defer-rate-max', type=float, default=.15)
     parser.add_argument('--output', type=Path, default=Path.home() / 'evaluation-manifest.json')
-    args = parser.parse_args()
+    return parser.parse_args(argv)
+
+
+if __name__ == '__main__':
+    args = parse_args()
     manifest = dict(suite='holdout3', code_sha=revision(), author=args.author, checker=args.checker,
                     thresholds=dict(LIMITS, uncertain_rate_max=args.uncertain_rate_max,
-                                    defer_rate_max=args.defer_rate_max))
+                                    abstain_rate_max=args.abstain_rate_max))
     for key in FILES:
         path = getattr(args, key).resolve()
         manifest[key] = str(path)

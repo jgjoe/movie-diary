@@ -163,7 +163,7 @@ def main():
                                   metrics['precision'] >= t['precision_min'] and
                                   metrics['false_honored'] == 0 and
                                   metrics['uncertain_rate'] <= t['uncertain_rate_max'] and
-                                  metrics['defer_rate'] <= t['defer_rate_max'])
+                                  metrics['defer_rate'] <= t['abstain_rate_max'])
         print(json.dumps(metrics))
     else:
         if not args.suite:

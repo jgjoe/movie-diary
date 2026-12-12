@@ -11,11 +11,13 @@ test('development minimal pairs', () => {
     .trim()
     .split(/\r?\n/)
     .map((s) => JSON.parse(s))
-  assert.ok(pairs.length >= 100)
+  assert.ok(pairs.length >= 108 + 40)
   for (const p of pairs) {
     assert.equal(p.evaluation_eligible, false)
     for (const r of [p.left, p.right]) {
       const a = analyzeDiary(r.diary)
+      if (r.intent) assert.equal(a.intent, r.intent, r.diary)
+      assert.equal(a.uncertain_avoid.length, r.uncertain?.length ?? 0, r.diary)
       assert.deepEqual(a.avoid, r.avoid, r.diary)
       assert.deepEqual(
         a.uncertain_avoid.flatMap((u) => u.candidate_axes),
