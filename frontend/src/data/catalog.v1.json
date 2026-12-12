@@ -1,0 +1,1728 @@
+{
+  "evaluation_eligible": true,
+  "version": 1,
+  "adjudicator": "jigwan",
+  "adjudicated_at": "2026-12-12",
+  "movies": [
+    {
+      "id": "movie-001",
+      "title": "이웃집 토토로",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2001-F192 · 국내 개봉 2001-07-28 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=19880001"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "가족",
+        "상상",
+        "자매",
+        "자연"
+      ],
+      "group": "지브리",
+      "evidence": "시골 숲에서 만난 커다랗고 포근한 토토로와 자매의 하루가 마음을 편안하게 해 줘요."
+    },
+    {
+      "id": "movie-002",
+      "title": "집으로...",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2002-F051 · 국내 개봉 2002-04-04 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20020061"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "가족",
+        "성장",
+        "시골",
+        "할머니",
+        "화해"
+      ],
+      "group": "단독",
+      "evidence": "말없이 손주를 아끼는 할머니와 함께 지내며 조금씩 마음을 여는 아이의 이야기예요."
+    },
+    {
+      "id": "movie-003",
+      "title": "니모를 찾아서",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2003-F117,2013-MF00140 · 국내 개봉 2003-06-05 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20030072"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "가족",
+        "모험",
+        "믿음",
+        "바다",
+        "부자"
+      ],
+      "group": "니모를 찾아서",
+      "evidence": "아빠 물고기가 넓은 바다를 건너 아들을 찾아 나서는 신나고 따뜻한 모험이에요."
+    },
+    {
+      "id": "movie-004",
+      "title": "라따뚜이",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2007-F216 · 국내 개봉 2007-07-25 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20070264"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "꿈",
+        "요리",
+        "우정",
+        "재능",
+        "파리",
+        "협력"
+      ],
+      "group": "픽사",
+      "evidence": "요리를 사랑하는 작은 생쥐가 꿈을 향해 용기 있게 도전하는 유쾌한 이야기예요."
+    },
+    {
+      "id": "movie-005",
+      "title": "마녀배달부 키키",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2007-F351 · 국내 개봉 2007-11-22 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20070602"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "독립",
+        "마법",
+        "성장",
+        "일",
+        "자신감"
+      ],
+      "group": "지브리",
+      "evidence": "혼자 새 마을에 온 꼬마 마녀가 배달 일을 하며 자신감을 찾아가는 따뜻한 이야기예요."
+    },
+    {
+      "id": "movie-006",
+      "title": "귀를 기울이면",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2007-F256 · 국내 개봉 2007-11-22 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20070603"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "글쓰기",
+        "꿈",
+        "성장",
+        "창작",
+        "첫사랑"
+      ],
+      "group": "지브리",
+      "evidence": "책을 좋아하는 소녀가 자신의 꿈을 찾아 한 걸음씩 나아가는 잔잔한 이야기예요."
+    },
+    {
+      "id": "movie-007",
+      "title": "월ㆍE",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2008-F270 · 국내 개봉 2008-08-06 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20081057"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로"
+      ],
+      "topics": [
+        "관심",
+        "기계",
+        "로봇",
+        "사랑",
+        "우주",
+        "환경"
+      ],
+      "group": "픽사",
+      "evidence": "홀로 지구를 청소하던 작은 로봇이 친구를 만나 우주로 떠나는 따뜻한 모험이에요."
+    },
+    {
+      "id": "movie-008",
+      "title": "벼랑 위의 포뇨",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2008-F427 · 국내 개봉 2008-12-17 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20081686"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로"
+      ],
+      "topics": [
+        "가족",
+        "마법",
+        "바다",
+        "우정"
+      ],
+      "group": "지브리",
+      "evidence": "바다에서 온 물고기 소녀 포뇨와 소스케의 반짝이는 우정을 담은 동화 같은 이야기예요."
+    },
+    {
+      "id": "movie-009",
+      "title": "하치 이야기",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2010-F24 · 국내 개봉 2010-02-18 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20100039"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "present",
+        "비극": "present",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "가족",
+        "기다림",
+        "반려동물",
+        "약속",
+        "충성"
+      ],
+      "group": "단독",
+      "evidence": "주인을 끝까지 기다린 강아지 하치의 변함없는 마음이 깊은 울림을 줘요."
+    },
+    {
+      "id": "movie-010",
+      "title": "토이 스토리 3",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2010-F248 · 국내 개봉 2010-08-05 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20100377"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "해소"
+      ],
+      "topics": [
+        "새출발",
+        "성장",
+        "우정",
+        "이별",
+        "장난감"
+      ],
+      "group": "토이 스토리",
+      "evidence": "장난감 친구들이 힘을 합쳐 위기를 헤쳐 나가는 감동적인 우정 이야기예요."
+    },
+    {
+      "id": "movie-011",
+      "title": "라푼젤",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2010-F520,2011-F14 · 국내 개봉 2011-02-10 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20101395"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "꿈",
+        "모험",
+        "사랑",
+        "여행",
+        "자유"
+      ],
+      "group": "디즈니",
+      "evidence": "탑 밖 세상을 꿈꾸던 라푼젤이 용기를 내어 떠나는 신나는 모험이에요."
+    },
+    {
+      "id": "movie-012",
+      "title": "마당을 나온 암탉",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2011-F311 · 국내 개봉 2011-07-28 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20110279"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "present",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "도전",
+        "독립",
+        "모성",
+        "성장",
+        "자연",
+        "자유"
+      ],
+      "group": "단독",
+      "evidence": "알을 품고 싶은 암탉 잎싹이 아기 오리를 사랑으로 키우는 감동적인 이야기예요."
+    },
+    {
+      "id": "movie-013",
+      "title": "겨울왕국",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2013-MF00914,2013-MF00915 · 국내 개봉 2014-01-16 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20136803"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "해소"
+      ],
+      "topics": [
+        "마법",
+        "사랑",
+        "용기",
+        "자기수용",
+        "자매"
+      ],
+      "group": "겨울왕국",
+      "evidence": "서로를 아끼는 두 자매가 진짜 사랑의 힘으로 얼어붙은 왕국을 구하는 이야기예요."
+    },
+    {
+      "id": "movie-014",
+      "title": "2014 베를린 필하모닉 발트뷔네 콘서트",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2014-MF00795 · 국내 개봉 2014-08-04 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20140097"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "공연",
+        "야외",
+        "야외무대",
+        "여름",
+        "오케스트라",
+        "클래식"
+      ],
+      "group": "단독",
+      "evidence": "숲속 야외 무대에서 울려 퍼지는 오케스트라 연주를 함께 즐길 수 있어요."
+    },
+    {
+      "id": "movie-015",
+      "title": "님아, 그 강을 건너지 마오",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2014-MF01086 · 국내 개봉 2014-11-27 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20141111"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "present",
+        "비극": "present",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "가족",
+        "그리움",
+        "노부부",
+        "사랑",
+        "시골",
+        "이별"
+      ],
+      "group": "단독",
+      "evidence": "76년을 함께한 할머니 할아버지의 다정한 하루하루가 사랑의 의미를 알려 줘요."
+    },
+    {
+      "id": "movie-016",
+      "title": "패딩턴",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2014-MF01405 · 국내 개봉 2015-01-07 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20144523"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로"
+      ],
+      "topics": [
+        "가족",
+        "모험",
+        "새집",
+        "이민",
+        "집",
+        "환대"
+      ],
+      "group": "패딩턴",
+      "evidence": "런던에 온 예의 바른 곰 패딩턴이 새 가족을 만나는 유쾌하고 따뜻한 이야기예요."
+    },
+    {
+      "id": "movie-017",
+      "title": "랑랑 라이브 인 런던",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2014-MF00255 · 국내 개봉 2014-03-27 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20148067"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "공연",
+        "독주",
+        "집중",
+        "클래식",
+        "피아노"
+      ],
+      "group": "단독",
+      "evidence": "피아니스트 랑랑의 힘찬 연주로 모차르트와 쇼팽 음악을 신나게 만나 볼 수 있어요."
+    },
+    {
+      "id": "movie-018",
+      "title": "인사이드 아웃",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2015-MF00665,2015-MF00664 · 국내 개봉 2015-07-09 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20151225"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "가족",
+        "감정",
+        "마음",
+        "성장",
+        "이사"
+      ],
+      "group": "인사이드 아웃",
+      "evidence": "기쁨과 슬픔 같은 감정 친구들이 라일리의 마음을 지키는 재미있고 따뜻한 이야기예요."
+    },
+    {
+      "id": "movie-019",
+      "title": "주토피아",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2016-MF00150,2016-MF00153 · 국내 개봉 2016-02-17 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20155501"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "꿈",
+        "수사",
+        "우정",
+        "편견",
+        "협력"
+      ],
+      "group": "디즈니",
+      "evidence": "꿈을 향해 달리는 토끼 경찰 주디가 여우 닉과 함께 사건을 풀어 가는 신나는 이야기예요."
+    },
+    {
+      "id": "movie-020",
+      "title": "숀더쉽",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2015-MF00744 · 국내 개봉 2015-08-13 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20158062"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "해소"
+      ],
+      "topics": [
+        "가족",
+        "도시",
+        "모험",
+        "소동",
+        "코미디",
+        "협동"
+      ],
+      "group": "아드만",
+      "evidence": "대도시에서 길을 잃은 농장 주인을 찾아 나선 양떼의 대사 없는 소동이 웃음을 줘요."
+    },
+    {
+      "id": "movie-021",
+      "title": "도리를 찾아서",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2016-MF00849,2016-MF00881 · 국내 개봉 2016-07-06 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20159058"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로"
+      ],
+      "topics": [
+        "가족",
+        "기억",
+        "모험",
+        "바다"
+      ],
+      "group": "니모를 찾아서",
+      "evidence": "기억력이 짧은 도리가 친구들과 함께 가족을 찾아 떠나는 따뜻한 모험이에요."
+    },
+    {
+      "id": "movie-022",
+      "title": "미녀와 야수",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2017-MF00356,2017-MF00382 · 국내 개봉 2017-03-16 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20164721"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "해소"
+      ],
+      "topics": [
+        "사랑",
+        "용기",
+        "이해",
+        "책",
+        "편견"
+      ],
+      "group": "디즈니 실사",
+      "evidence": "겉모습보다 마음을 보는 벨의 용기와 다정함이 돋보이는 이야기예요."
+    },
+    {
+      "id": "movie-023",
+      "title": "모아나",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2017-MF00001,2017-MF00002 · 국내 개봉 2017-01-12 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20165443"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "도전",
+        "모험",
+        "바다",
+        "용기",
+        "정체성"
+      ],
+      "group": "디즈니",
+      "evidence": "바다의 부름을 받은 소녀 모아나가 용기를 내어 섬을 구하러 떠나는 모험이에요."
+    },
+    {
+      "id": "movie-024",
+      "title": "리틀 포레스트",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2018-MF00245 · 국내 개봉 2018-02-28 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20170841"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "계절",
+        "귀향",
+        "사계절",
+        "쉼",
+        "요리",
+        "자연"
+      ],
+      "group": "단독",
+      "evidence": "고향에서 직접 기른 재료로 밥을 지어 먹는 사계절이 마음을 쉬게 해 줘요."
+    },
+    {
+      "id": "movie-025",
+      "title": "댄싱 베토벤",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2017-MF01974 · 국내 개봉 2018-02-22 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20173631"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "공연",
+        "도전",
+        "무용",
+        "음악",
+        "합동연습",
+        "협업"
+      ],
+      "group": "단독",
+      "evidence": "세계의 무용수와 음악가들이 함께 베토벤 합창 교향곡 무대를 만들어 가는 과정을 담았어요."
+    },
+    {
+      "id": "movie-026",
+      "title": "라이온 킹",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2019-MF01254,2019-MF01309 · 국내 개봉 2019-07-17 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20175771"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "가족",
+        "귀향",
+        "성장",
+        "자연",
+        "책임"
+      ],
+      "group": "디즈니 실사",
+      "evidence": "어린 사자 심바가 용기를 내어 자신의 자리를 되찾는 웅장한 성장 이야기예요."
+    },
+    {
+      "id": "movie-027",
+      "title": "패딩턴 2",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2018-MF00056 · 국내 개봉 2018-02-08 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20178672"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "해소"
+      ],
+      "topics": [
+        "가족",
+        "누명",
+        "모험",
+        "선물",
+        "친절"
+      ],
+      "group": "패딩턴",
+      "evidence": "누명을 쓴 패딩턴이 친절한 마음으로 친구들을 모으는 유쾌하고 따뜻한 이야기예요."
+    },
+    {
+      "id": "movie-028",
+      "title": "인생 후르츠",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2018-MF01858 · 국내 개봉 2018-12-06 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20182773"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "건축",
+        "기억",
+        "노부부",
+        "삶",
+        "자연",
+        "텃밭"
+      ],
+      "group": "단독",
+      "evidence": "텃밭을 가꾸며 함께 살아가는 노부부의 느리고 다정한 일상을 담았어요."
+    },
+    {
+      "id": "movie-029",
+      "title": "알라딘",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2019-MF00816,2019-MF00865 · 국내 개봉 2019-05-23 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20183867"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "해소"
+      ],
+      "topics": [
+        "모험",
+        "사랑",
+        "소원",
+        "우정",
+        "자신감",
+        "자유"
+      ],
+      "group": "디즈니 실사",
+      "evidence": "마음씨 좋은 알라딘과 유쾌한 지니가 함께하는 신나는 소원 모험이에요."
+    },
+    {
+      "id": "movie-030",
+      "title": "토이 스토리 4",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2019-MF01049,2019-MF01083 · 국내 개봉 2019-06-20 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20184047"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로"
+      ],
+      "topics": [
+        "모험",
+        "선택",
+        "우정",
+        "장난감"
+      ],
+      "group": "토이 스토리",
+      "evidence": "새 친구 포키를 지키려는 우디의 따뜻한 마음과 모험을 담은 이야기예요."
+    },
+    {
+      "id": "movie-031",
+      "title": "겨울왕국 2",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2019-MF02288 · 국내 개봉 2019-11-21 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20197803"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "변화",
+        "성장",
+        "자매",
+        "자연",
+        "진실",
+        "탐색"
+      ],
+      "group": "겨울왕국",
+      "evidence": "엘사와 안나가 마법의 숲에서 과거의 비밀을 풀어 가는 웅장한 모험이에요."
+    },
+    {
+      "id": "movie-032",
+      "title": "슈퍼 마리오 브라더스",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2023-MF00671,2023-MF00815 · 국내 개봉 2023-04-26 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20227890"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "해소"
+      ],
+      "topics": [
+        "게임",
+        "도전",
+        "모험",
+        "용기",
+        "형제"
+      ],
+      "group": "일루미네이션",
+      "evidence": "배관공 형제 마리오와 루이지가 신비한 세계에서 펼치는 신나는 모험이에요."
+    },
+    {
+      "id": "movie-033",
+      "title": "핑크퐁 시네마 콘서트 2: 원더스타 콘서트 대작전",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2022-MF02959 · 국내 개봉 2022-12-21 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20228309"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "노래",
+        "우정",
+        "축제",
+        "춤",
+        "크리스마스",
+        "함께하기"
+      ],
+      "group": "핑크퐁",
+      "evidence": "핑크퐁과 친구들이 크리스마스 콘서트를 준비하며 함께 노래하고 춤추는 즐거운 시간이에요."
+    },
+    {
+      "id": "movie-034",
+      "title": "엘리멘탈",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2023-MF01515,2023-MF01690 · 국내 개봉 2023-06-14 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20228930"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "present"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "가족",
+        "다름",
+        "사랑",
+        "이민",
+        "편견"
+      ],
+      "group": "픽사",
+      "evidence": "불과 물처럼 서로 다른 엠버와 웨이드가 마음을 열어 가는 따뜻한 이야기예요."
+    },
+    {
+      "id": "movie-035",
+      "title": "아이유 콘서트 : 더 골든 아워",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2023-MF02277 · 국내 개봉 2023-09-13 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20233743"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "공연",
+        "음악",
+        "응원",
+        "케이팝",
+        "콘서트"
+      ],
+      "group": "단독",
+      "evidence": "아이유의 아름다운 노래와 화려한 무대를 극장에서 함께 즐길 수 있어요."
+    },
+    {
+      "id": "movie-036",
+      "title": "인사이드 아웃 2",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2024-MF01445 · 국내 개봉 2024-06-12 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20235974"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "감정",
+        "불안",
+        "성장",
+        "우정",
+        "친구"
+      ],
+      "group": "인사이드 아웃",
+      "evidence": "새 감정 친구들이 찾아온 라일리가 진짜 나를 알아 가는 재미있고 따뜻한 이야기예요."
+    },
+    {
+      "id": "movie-037",
+      "title": "류이치 사카모토: 오퍼스",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2023-MF03259 · 국내 개봉 2023-12-27 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20236080"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "공연",
+        "쉼",
+        "음악",
+        "집중",
+        "피아노"
+      ],
+      "group": "류이치 사카모토",
+      "evidence": "피아노 한 대로 연주하는 고요하고 아름다운 음악을 들을 수 있어요."
+    },
+    {
+      "id": "movie-038",
+      "title": "안녕, 할부지",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2024-MF02159 · 국내 개봉 2024-09-04 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20240925"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "위로",
+        "이어가기"
+      ],
+      "topics": [
+        "가족",
+        "돌봄",
+        "이별",
+        "작별",
+        "판다"
+      ],
+      "group": "단독",
+      "evidence": "사육사 할부지들과 판다 푸바오가 함께한 소중한 시간을 따뜻하게 담았어요."
+    },
+    {
+      "id": "movie-039",
+      "title": "와일드 로봇",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2024-MF02292 · 국내 개봉 2024-10-01 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20248492"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "present",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "돌봄",
+        "로봇",
+        "모성",
+        "생존",
+        "연습",
+        "자연"
+      ],
+      "group": "드림웍스",
+      "evidence": "야생 섬에 떨어진 로봇 로즈가 아기 거위를 키우며 엄마가 되어 가는 감동적인 이야기예요."
+    },
+    {
+      "id": "movie-040",
+      "title": "류이치 사카모토: 플레잉 디 오케스트라 2014",
+      "adjudicated": true,
+      "reviewers": [
+        "agent-codex-a",
+        "agent-claude-b"
+      ],
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "KOFIC KOBIS [관람등급] 전체관람가 · 등급분류번호 2025-MF00760 · 국내 개봉 2025-04-09 · 확인 2026-12-12 · https://www.kobis.or.kr/kobis/business/mast/mvie/searchMovieDtl.do?code=20253538"
+      },
+      "child_suitability": "safe",
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "directions": [
+        "기분전환",
+        "위로",
+        "이어가기",
+        "해소"
+      ],
+      "topics": [
+        "공연",
+        "연주",
+        "오케스트라",
+        "음악",
+        "협력"
+      ],
+      "group": "류이치 사카모토",
+      "evidence": "류이치 사카모토가 오케스트라와 함께 들려주는 웅장하고 아름다운 음악을 만날 수 있어요."
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+import { useState } from 'react'
+import { BookOpen, ChevronDown, HardDrive, Trash2 } from 'lucide-react'
+import { splitReason } from '../lib/prototypeRecommender.js'
+
+const statusLabel = {
+  honored: '제외 조건 지킴',
+  unconfirmed: '제외 조건 확정 못 함',
+}
+
+function ConfirmRow({ text, confirmLabel, onConfirm, onCancel }) {
+  return (
+    <div className="confirm" role="alertdialog" aria-label={text}>
+      <p className="confirm__text">{text}</p>
+      <div className="confirm__actions">
+        <button type="button" className="btn btn--danger btn--sm" onClick={onConfirm} autoFocus>
+          {confirmLabel}
+        </button>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onCancel}>
+          그대로 두기
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Entry({ entry, onDelete }) {
+  const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <li className="entry">
+      <div className="entry__head">
+        <p className="entry__date">{entry.date ?? '날짜 기록 없음'}</p>
+        <div className="entry__marks">
+          {entry.legacy && <span className="mark">이전 버전 기록</span>}
+          {entry.corrected && <span className="mark">1회 교정</span>}
+          {statusLabel[entry.status] && (
+            <span className={`mark mark--${entry.status}`}>{statusLabel[entry.status]}</span>
+          )}
+        </div>
+      </div>
+
+      <p className={`entry__diary${open ? '' : ' is-clamped'}`}>{entry.diary || '(본문 없음)'}</p>
+
+      {entry.movies.length > 0 && (
+        <div className="entry__movies">
+          <p className="entry__movies-label">그날의 상영작</p>
+          <ul className={open ? 'entry__movie-list is-open' : 'entry__movie-list'}>
+            {entry.movies.map((m) => (
+              <li key={m.id}>
+                <span className="entry__movie-title">{m.title}</span>
+                {open && m.reason && (
+                  <span className="entry__movie-reason">{splitReason(m.reason).sentence}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {confirming ? (
+        <ConfirmRow
+          text="이 기록을 지울까요? 지우면 되돌릴 수 없어요."
+          confirmLabel="지우기"
+          onConfirm={() => onDelete(entry.id)}
+          onCancel={() => setConfirming(false)}
+        />
+      ) : (
+        <div className="entry__actions">
+          <button
+            type="button"
+            className="link-btn"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <ChevronDown size={16} aria-hidden="true" className={open ? 'is-flipped' : ''} />
+            {open ? '접기' : '펼쳐 보기'}
+          </button>
+          <button type="button" className="icon-btn" onClick={() => setConfirming(true)}>
+            <Trash2 size={16} aria-hidden="true" />
+            <span>지우기</span>
+          </button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+export default function JournalView({ entries, storageOk, onDelete, onDeleteAll, onWrite }) {
+  const [confirmAll, setConfirmAll] = useState(false)
+  return (
+    <section className="view" aria-labelledby="journal-title">
+      <div className="view__head">
+        <h1 id="journal-title" className="view__title">
+          내 일기장
+        </h1>
+        <p className="view__lede">추천받은 날의 일기와 상영작을 모아 둬요.</p>
+      </div>
+
+      <div className="device-note">
+        <HardDrive size={18} aria-hidden="true" />
+        <p>
+          일기와 기록은 이 브라우저 저장 공간에만 있어요. 서버로 보내지 않고, 브라우저 데이터를 지우면
+          함께 사라져요.
+          {!storageOk && (
+            <strong className="device-note__warn">
+              {' '}
+              지금은 이 브라우저에 저장할 수 없어 새로 고침하면 기록이 사라져요.
+            </strong>
+          )}
+        </p>
+      </div>
+
+      {entries.length === 0 ? (
+        <div className="empty">
+          <BookOpen size={28} aria-hidden="true" />
+          <p className="empty__title">아직 담긴 일기가 없어요</p>
+          <p className="empty__text">
+            오늘 탭에서 일기를 쓰고 상영작을 받은 뒤 ‘일기장에 담기’를 누르면 여기에 모여요.
+          </p>
+          <button type="button" className="btn btn--lamp" onClick={onWrite}>
+            일기 쓰러 가기
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="journal-bar">
+            <p className="journal-bar__count">{entries.length}편</p>
+            {confirmAll ? (
+              <ConfirmRow
+                text={`기록 ${entries.length}편을 모두 지울까요? 되돌릴 수 없어요.`}
+                confirmLabel="모두 지우기"
+                onConfirm={() => {
+                  onDeleteAll()
+                  setConfirmAll(false)
+                }}
+                onCancel={() => setConfirmAll(false)}
+              />
+            ) : (
+              <button type="button" className="icon-btn" onClick={() => setConfirmAll(true)}>
+                <Trash2 size={16} aria-hidden="true" />
+                <span>전체 지우기</span>
+              </button>
+            )}
+          </div>
+          <ol className="entries">
+            {entries.map((e) => (
+              <Entry key={e.id} entry={e} onDelete={onDelete} />
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  )
+}

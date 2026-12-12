@@ -1,23 +1,84 @@
 @tailwind base;
-@tailwind components;
-@tailwind utilities;
+
+:root {
+  --house: #16110e;
+  --house-raised: #1f1814;
+  --house-high: #2a211b;
+  --line: #3a2e26;
+  --line-strong: #57473b;
+  --text: #f1e8dc;
+  --text-2: #c9baa7;
+  --text-3: #a29280;
+  --lamp: #e8b25a;
+  --lamp-bright: #f2c475;
+  --lamp-ink: #2b1d08;
+  --velvet: #8e302c;
+  --paper: #f3eadc;
+  --paper-rule: #e3d6c3;
+  --ink: #2a211b;
+  --ink-2: #66564a;
+  --kept: #9ccf9f;
+  --caution: #e8b25a;
+  --hold: #eb9a85;
+  --rating-all: #2f9a52;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font: 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕',
+    'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+html {
+  font-family: var(--font);
+  background: var(--house);
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
-  @apply bg-slate-950 text-white antialiased;
-  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", Roboto, "Noto Sans KR", sans-serif;
+  margin: 0;
+  background: var(--house);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.65;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* 스크롤바 커스텀 */
+::selection {
+  background: var(--lamp);
+  color: var(--lamp-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+* {
+  scrollbar-color: var(--line-strong) var(--house);
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #1e293b; 
+  background: var(--house);
 }
 ::-webkit-scrollbar-thumb {
-  background: #475569; 
-  border-radius: 4px;
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 2px solid var(--house);
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #64748b; 
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
