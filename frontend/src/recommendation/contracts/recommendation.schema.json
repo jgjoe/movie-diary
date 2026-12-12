@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "avoid_claim_status",
+    "applied_axes",
+    "items"
+  ],
+  "properties": {
+    "avoid_claim_status": {
+      "enum": [
+        "honored",
+        "unconfirmed",
+        "none"
+      ]
+    },
+    "applied_axes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "폭력",
+          "공포",
+          "상실",
+          "비극",
+          "로맨스",
+          "갈등"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 0
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "reason",
+          "score",
+          "poster",
+          "synopsis",
+          "ott"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "score": {
+            "type": "number"
+          },
+          "poster": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "synopsis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ott": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "uniqueItems": true,
+      "minItems": 0,
+      "maxItems": 3
+    }
+  }
+}

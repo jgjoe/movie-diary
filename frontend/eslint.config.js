@@ -6,6 +6,11 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   globalIgnores(['dist']),
+  { files: ['test/**/*.js'], languageOptions: { globals: globals.node } },
+  {
+    files: ['src/recommendation/recommendation.worker.js'],
+    languageOptions: { globals: globals.worker },
+  },
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -15,7 +20,7 @@ export default defineConfig([
     ],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
+      globals: {},
       parserOptions: {
         ecmaVersion: 'latest',
         ecmaFeatures: { jsx: true },
@@ -26,4 +31,10 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^(?:[A-Z_]|motion$)' }],
     },
   },
+  {
+    files: ['src/**/*.{js,jsx}'],
+    ignores: ['**/*.worker.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  { files: ['*.js'], languageOptions: { globals: globals.node } },
 ])

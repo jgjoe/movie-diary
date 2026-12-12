@@ -1,0 +1,108 @@
+{"evaluation_eligible":false,"left":{"diary":"오늘은 폭력 빼줘","avoid":["폭력"]},"right":{"diary":"오늘은 폭력 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 폭력 싫다","avoid":["폭력"]},"right":{"diary":"오늘은 폭력 싫지 않아","avoid":[],"uncertain":["폭력"]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 폭력 피하려고","avoid":["폭력"]},"right":{"diary":"오늘은 폭력 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 폭력 ㄴㄴ","avoid":["폭력"]},"right":{"diary":"오늘은 폭력 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 폭력 패스","avoid":["폭력"]},"right":{"diary":"오늘은 폭력 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 폭력 없이 위로받고 싶어","avoid":["폭력"]},"right":{"diary":"오늘은 폭력 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 폭력 빼줘","avoid":["폭력"]},"right":{"diary":"영화는 폭력 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 폭력 싫다","avoid":["폭력"]},"right":{"diary":"영화는 폭력 싫지 않아","avoid":[],"uncertain":["폭력"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 폭력 피하려고","avoid":["폭력"]},"right":{"diary":"영화는 폭력 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 폭력 ㄴㄴ","avoid":["폭력"]},"right":{"diary":"영화는 폭력 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 폭력 패스","avoid":["폭력"]},"right":{"diary":"영화는 폭력 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 폭력 없이 위로받고 싶어","avoid":["폭력"]},"right":{"diary":"영화는 폭력 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 폭력 빼줘","avoid":["폭력"]},"right":{"diary":"추천할 때 폭력 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 폭력 싫다","avoid":["폭력"]},"right":{"diary":"추천할 때 폭력 싫지 않아","avoid":[],"uncertain":["폭력"]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 폭력 피하려고","avoid":["폭력"]},"right":{"diary":"추천할 때 폭력 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 폭력 ㄴㄴ","avoid":["폭력"]},"right":{"diary":"추천할 때 폭력 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 폭력 패스","avoid":["폭력"]},"right":{"diary":"추천할 때 폭력 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 폭력 없이 위로받고 싶어","avoid":["폭력"]},"right":{"diary":"추천할 때 폭력 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 공포 빼줘","avoid":["공포"]},"right":{"diary":"오늘은 공포 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 공포 싫다","avoid":["공포"]},"right":{"diary":"오늘은 공포 싫지 않아","avoid":[],"uncertain":["공포"]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 공포 피하려고","avoid":["공포"]},"right":{"diary":"오늘은 공포 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 공포 ㄴㄴ","avoid":["공포"]},"right":{"diary":"오늘은 공포 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 공포 패스","avoid":["공포"]},"right":{"diary":"오늘은 공포 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 공포 없이 위로받고 싶어","avoid":["공포"]},"right":{"diary":"오늘은 공포 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 공포 빼줘","avoid":["공포"]},"right":{"diary":"영화는 공포 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 공포 싫다","avoid":["공포"]},"right":{"diary":"영화는 공포 싫지 않아","avoid":[],"uncertain":["공포"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 공포 피하려고","avoid":["공포"]},"right":{"diary":"영화는 공포 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 공포 ㄴㄴ","avoid":["공포"]},"right":{"diary":"영화는 공포 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 공포 패스","avoid":["공포"]},"right":{"diary":"영화는 공포 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 공포 없이 위로받고 싶어","avoid":["공포"]},"right":{"diary":"영화는 공포 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 공포 빼줘","avoid":["공포"]},"right":{"diary":"추천할 때 공포 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 공포 싫다","avoid":["공포"]},"right":{"diary":"추천할 때 공포 싫지 않아","avoid":[],"uncertain":["공포"]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 공포 피하려고","avoid":["공포"]},"right":{"diary":"추천할 때 공포 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 공포 ㄴㄴ","avoid":["공포"]},"right":{"diary":"추천할 때 공포 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 공포 패스","avoid":["공포"]},"right":{"diary":"추천할 때 공포 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 공포 없이 위로받고 싶어","avoid":["공포"]},"right":{"diary":"추천할 때 공포 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 상실 빼줘","avoid":["상실"]},"right":{"diary":"오늘은 상실 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 상실 싫다","avoid":["상실"]},"right":{"diary":"오늘은 상실 싫지 않아","avoid":[],"uncertain":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 상실 피하려고","avoid":["상실"]},"right":{"diary":"오늘은 상실 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 상실 ㄴㄴ","avoid":["상실"]},"right":{"diary":"오늘은 상실 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 상실 패스","avoid":["상실"]},"right":{"diary":"오늘은 상실 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 상실 없이 위로받고 싶어","avoid":["상실"]},"right":{"diary":"오늘은 상실 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 상실 빼줘","avoid":["상실"]},"right":{"diary":"영화는 상실 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 상실 싫다","avoid":["상실"]},"right":{"diary":"영화는 상실 싫지 않아","avoid":[],"uncertain":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 상실 피하려고","avoid":["상실"]},"right":{"diary":"영화는 상실 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 상실 ㄴㄴ","avoid":["상실"]},"right":{"diary":"영화는 상실 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 상실 패스","avoid":["상실"]},"right":{"diary":"영화는 상실 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 상실 없이 위로받고 싶어","avoid":["상실"]},"right":{"diary":"영화는 상실 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 상실 빼줘","avoid":["상실"]},"right":{"diary":"추천할 때 상실 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 상실 싫다","avoid":["상실"]},"right":{"diary":"추천할 때 상실 싫지 않아","avoid":[],"uncertain":["상실"]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 상실 피하려고","avoid":["상실"]},"right":{"diary":"추천할 때 상실 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 상실 ㄴㄴ","avoid":["상실"]},"right":{"diary":"추천할 때 상실 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 상실 패스","avoid":["상실"]},"right":{"diary":"추천할 때 상실 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 상실 없이 위로받고 싶어","avoid":["상실"]},"right":{"diary":"추천할 때 상실 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 비극 빼줘","avoid":["비극"]},"right":{"diary":"오늘은 비극 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 비극 싫다","avoid":["비극"]},"right":{"diary":"오늘은 비극 싫지 않아","avoid":[],"uncertain":["비극"]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 비극 피하려고","avoid":["비극"]},"right":{"diary":"오늘은 비극 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 비극 ㄴㄴ","avoid":["비극"]},"right":{"diary":"오늘은 비극 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 비극 패스","avoid":["비극"]},"right":{"diary":"오늘은 비극 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 비극 없이 위로받고 싶어","avoid":["비극"]},"right":{"diary":"오늘은 비극 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 비극 빼줘","avoid":["비극"]},"right":{"diary":"영화는 비극 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 비극 싫다","avoid":["비극"]},"right":{"diary":"영화는 비극 싫지 않아","avoid":[],"uncertain":["비극"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 비극 피하려고","avoid":["비극"]},"right":{"diary":"영화는 비극 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 비극 ㄴㄴ","avoid":["비극"]},"right":{"diary":"영화는 비극 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 비극 패스","avoid":["비극"]},"right":{"diary":"영화는 비극 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 비극 없이 위로받고 싶어","avoid":["비극"]},"right":{"diary":"영화는 비극 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 비극 빼줘","avoid":["비극"]},"right":{"diary":"추천할 때 비극 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 비극 싫다","avoid":["비극"]},"right":{"diary":"추천할 때 비극 싫지 않아","avoid":[],"uncertain":["비극"]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 비극 피하려고","avoid":["비극"]},"right":{"diary":"추천할 때 비극 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 비극 ㄴㄴ","avoid":["비극"]},"right":{"diary":"추천할 때 비극 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 비극 패스","avoid":["비극"]},"right":{"diary":"추천할 때 비극 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 비극 없이 위로받고 싶어","avoid":["비극"]},"right":{"diary":"추천할 때 비극 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 로맨스 빼줘","avoid":["로맨스"]},"right":{"diary":"오늘은 로맨스 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 로맨스 싫다","avoid":["로맨스"]},"right":{"diary":"오늘은 로맨스 싫지 않아","avoid":[],"uncertain":["로맨스"]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 로맨스 피하려고","avoid":["로맨스"]},"right":{"diary":"오늘은 로맨스 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 로맨스 ㄴㄴ","avoid":["로맨스"]},"right":{"diary":"오늘은 로맨스 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 로맨스 패스","avoid":["로맨스"]},"right":{"diary":"오늘은 로맨스 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 로맨스 없이 위로받고 싶어","avoid":["로맨스"]},"right":{"diary":"오늘은 로맨스 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 로맨스 빼줘","avoid":["로맨스"]},"right":{"diary":"영화는 로맨스 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 로맨스 싫다","avoid":["로맨스"]},"right":{"diary":"영화는 로맨스 싫지 않아","avoid":[],"uncertain":["로맨스"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 로맨스 피하려고","avoid":["로맨스"]},"right":{"diary":"영화는 로맨스 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 로맨스 ㄴㄴ","avoid":["로맨스"]},"right":{"diary":"영화는 로맨스 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 로맨스 패스","avoid":["로맨스"]},"right":{"diary":"영화는 로맨스 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 로맨스 없이 위로받고 싶어","avoid":["로맨스"]},"right":{"diary":"영화는 로맨스 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 로맨스 빼줘","avoid":["로맨스"]},"right":{"diary":"추천할 때 로맨스 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 로맨스 싫다","avoid":["로맨스"]},"right":{"diary":"추천할 때 로맨스 싫지 않아","avoid":[],"uncertain":["로맨스"]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 로맨스 피하려고","avoid":["로맨스"]},"right":{"diary":"추천할 때 로맨스 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 로맨스 ㄴㄴ","avoid":["로맨스"]},"right":{"diary":"추천할 때 로맨스 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 로맨스 패스","avoid":["로맨스"]},"right":{"diary":"추천할 때 로맨스 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 로맨스 없이 위로받고 싶어","avoid":["로맨스"]},"right":{"diary":"추천할 때 로맨스 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 갈등 빼줘","avoid":["갈등"]},"right":{"diary":"오늘은 갈등 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 갈등 싫다","avoid":["갈등"]},"right":{"diary":"오늘은 갈등 싫지 않아","avoid":[],"uncertain":["갈등"]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 갈등 피하려고","avoid":["갈등"]},"right":{"diary":"오늘은 갈등 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 갈등 ㄴㄴ","avoid":["갈등"]},"right":{"diary":"오늘은 갈등 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 갈등 패스","avoid":["갈등"]},"right":{"diary":"오늘은 갈등 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"오늘은 갈등 없이 위로받고 싶어","avoid":["갈등"]},"right":{"diary":"오늘은 갈등 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 갈등 빼줘","avoid":["갈등"]},"right":{"diary":"영화는 갈등 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 갈등 싫다","avoid":["갈등"]},"right":{"diary":"영화는 갈등 싫지 않아","avoid":[],"uncertain":["갈등"]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 갈등 피하려고","avoid":["갈등"]},"right":{"diary":"영화는 갈등 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 갈등 ㄴㄴ","avoid":["갈등"]},"right":{"diary":"영화는 갈등 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 갈등 패스","avoid":["갈등"]},"right":{"diary":"영화는 갈등 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"영화는 갈등 없이 위로받고 싶어","avoid":["갈등"]},"right":{"diary":"영화는 갈등 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 빼줘","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 좋아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 싫다","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 싫지 않아","avoid":[],"uncertain":["갈등"]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 피하려고","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 괜찮아","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 ㄴㄴ","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 보고 싶다","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 패스","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 원해","avoid":[],"uncertain":[]}}
+{"evaluation_eligible":false,"left":{"diary":"추천할 때 갈등 없이 위로받고 싶어","avoid":["갈등"]},"right":{"diary":"추천할 때 갈등 좋아 위로받고 싶어","avoid":[],"uncertain":[]}}

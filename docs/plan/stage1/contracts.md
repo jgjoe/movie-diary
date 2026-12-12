@@ -1,0 +1,28 @@
+# 기기 내 추천 계약
+
+정본은 `frontend/src/recommendation/contracts/`의 analysis, movie, recommendation JSON Schema와 같은 모듈의 JS 실행 코드다. 일기와 추론 결과는 기기 밖으로 보내지 않는다. 운영 UI 연결은 이번 범위 밖이다.
+
+## 분석
+
+Worker에 `{id, diary, catalog}`를 보내면 `{id, analysis, recommendation}` 또는 `{id, error:"invalid_input"}`를 받는다. 공백뿐인 일기는 거부한다. 분석용 문자열은 NFC와 공백·활용형을 정리하고 원문 UTF-16 위치를 유지한다. span은 시작 포함, 끝 제외인 절 범위다. 인용문과 현실 사건은 요청의 연결을 끊는다. 열거는 공통 서술어를 공유한다.
+
+`toBenchFields()`는 topic, emotion, intent, avoid만 반환한다. topic은 일기 원문에 그대로 들어 있는 비공백 문자열 1~2개다. 첫 구간부터 영화 요청이거나 단문이라도 원문을 사용한다. 미정은 방향 가중치를 제거한다.
+
+avoid에는 확정 축만 들어간다. uncertain_avoid 배열의 각 항목은 reason, candidate_axes, span을 갖는다.
+
+| reason | 의미 | 처리 |
+|---|---|---|
+| ambiguous_target | 대상의 축이 모호함 | 후보 모두 차단 |
+| unmapped_target | 대응하는 축을 알 수 없음 | 추천 보류 |
+| ambiguous_scope | 이중 부정 등 범위 불명 | 후보 모두 차단 |
+| conflicting_request | 같은 축에 대한 상반된 요청 | 확정에서 빼고 후보 모두 차단 |
+
+## 영화와 표시
+
+카탈로그는 `{evaluation_eligible, movies}`다. FixtureMovieCatalog는 JSON 또는 객체를 받아 중복 ID 전체, 스키마 위반, 미조정 작품을 제거한다. discover는 목록, search는 제목 부분 검색, getDetails는 ID 조회, getKeywords는 주제, getAvailability는 검토된 HTTPS 링크를 반환한다. 조회 결과는 내부용이다. UI에는 recommend가 선별한 items만 사용한다.
+
+광고 연령 입력과 무관하게 verified가 true인 한국 ALL 등급이며 child_suitability가 safe인 작품만 사용한다. 제목 미확인은 제외하고 포스터는 placeholder, 줄거리와 OTT 링크는 null로 대체한다. 적용 축 전부의 avoid_review가 safe여야 한다. present와 unknown은 탈락한다.
+
+알려진 방향은 일치해야 한다. 방향 55점, 일기에서 찾은 주제 비율 35점, 검토를 통과해 표시할 수 있는 세 자산 비율 10점으로 정렬한다. 미정이면 45점으로 나눈다. 같은 점수는 ID 오름차순이다. 주제 일치군 안에서 아직 뽑지 않은 그룹을 우선한다. 부족하면 주제만 한 번 완화하고 0~3편을 돌려준다. reason에는 일치 태그와 조정된 근거만 쓴다.
+
+`avoid_claim_status`가 honored일 때만 전체 ‘지킴’을 표시한다. 확정 제외와 반환작이 있고 불확실성이 없어야 한다. none은 요청 없음, unconfirmed는 불확실하거나 증거가 부족한 경우다. applied_axes는 실제 적용 축이다. 정답 확정·후보 축 하나라도 빠지거나 안전하지 않은 작품이 포함되거나, 정답 또는 예측에 불확실성이 남거나, 빈 결과인데 honored이면 그 일기에서 오표시 1건으로 센다.
