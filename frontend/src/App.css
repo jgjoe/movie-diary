@@ -1,11 +1,16 @@
 /* 오늘극장 — a small dark auditorium, one lit diary page, paper-stub tickets. */
 
 .app {
+  --gutter-l: max(20px, env(safe-area-inset-left));
+  --gutter-r: max(20px, env(safe-area-inset-right));
+  --tabbar-h: 0px;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background:
     radial-gradient(ellipse 70% 420px at 50% 0, rgba(232, 178, 90, 0.07), transparent 70%),
+    radial-gradient(ellipse 90% 360px at 50% 100%, rgba(142, 48, 44, 0.07), transparent 70%),
     var(--house);
 }
 
@@ -43,6 +48,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
+  padding-top: env(safe-area-inset-top);
   background: var(--house);
   border-bottom: 1px solid var(--line);
 }
@@ -50,7 +56,7 @@
   max-width: 1040px;
   margin: 0 auto;
   height: 60px;
-  padding: 0 20px;
+  padding: 0 var(--gutter-r) 0 var(--gutter-l);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -60,6 +66,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
   padding: 4px 2px;
   border: 0;
   background: none;
@@ -141,7 +148,7 @@
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 40px 20px 72px;
+  padding: 40px var(--gutter-r) 72px var(--gutter-l);
 }
 
 .today {
@@ -171,11 +178,17 @@
 /* ---------- the diary page ---------- */
 
 .page {
-  background: var(--paper);
+  background-color: var(--paper);
+  /* Lamp light on paper: a warm highlight at the top-left, a slightly
+     darker fold toward the bottom-right edge. */
+  background-image:
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 252, 244, 0.7), transparent 60%),
+    radial-gradient(130% 110% at 100% 100%, rgba(150, 110, 60, 0.12), transparent 55%);
   color: var(--ink);
   border-radius: var(--radius);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 -24px 48px -36px rgba(120, 85, 40, 0.25) inset,
     0 18px 40px -18px rgba(0, 0, 0, 0.7),
     0 2px 6px rgba(0, 0, 0, 0.35);
   padding: 18px 22px 14px;
@@ -349,7 +362,11 @@
   transition:
     background-color 160ms ease-out,
     border-color 160ms ease-out,
-    color 160ms ease-out;
+    color 160ms ease-out,
+    transform 100ms ease-out;
+}
+.chip:active:not(:disabled) {
+  transform: scale(0.96);
 }
 .chip:hover:not(:disabled) {
   border-color: var(--text-3);
@@ -566,20 +583,36 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius);
-  background: var(--house-raised);
+  background:
+    linear-gradient(180deg, rgba(255, 240, 215, 0.03), transparent 45%),
+    var(--house-raised);
   border: 1px solid var(--line);
-  animation: issue 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* Issued like a ticket from a slot: revealed top-down while it settles. */
+  animation: issue 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .ticket:nth-child(2) {
-  animation-delay: 70ms;
+  animation-delay: 60ms;
 }
 .ticket:nth-child(3) {
-  animation-delay: 140ms;
+  animation-delay: 120ms;
 }
 @keyframes issue {
   from {
-    opacity: 0;
-    transform: translateY(14px);
+    clip-path: inset(0 0 100% 0 round var(--radius));
+    transform: translateY(-8px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--radius));
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    animation: none;
+  }
+  .chip:active:not(:disabled),
+  .btn:active:not(:disabled) {
+    transform: none;
   }
 }
 .ticket__poster {
@@ -749,12 +782,42 @@
 .poster {
   container-type: inline-size;
   position: relative;
+  isolation: isolate;
   aspect-ratio: 2 / 3;
   border-radius: 8px;
   overflow: hidden;
   color: #f6ecdf;
   background: linear-gradient(170deg, var(--p1), var(--p2));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.25) inset;
+}
+.poster__art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  color: #f6ecdf;
+  opacity: 0.2;
+  /* The motif fades out before the title block on every poster shape. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 62%);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 62%);
+}
+/* Spotlight from above, and a shade under the title so it always reads. */
+.poster::before,
+.poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.poster::before {
+  background: radial-gradient(90% 55% at 50% 0%, rgba(255, 240, 215, 0.14), transparent 70%);
+}
+.poster::after {
+  background: linear-gradient(to top, rgba(12, 7, 5, 0.5), rgba(12, 7, 5, 0.15) 45%, transparent 70%);
 }
 .poster--velvet {
   --p1: #7f2c29;
@@ -786,14 +849,16 @@
   display: flex;
   flex-direction: column;
   padding: 7cqi 7cqi 6cqi;
-  border: 1px solid rgba(246, 236, 223, 0.3);
+  border: 1px solid rgba(246, 236, 223, 0.32);
   border-radius: 4px;
+  outline: 1px solid rgba(246, 236, 223, 0.12);
+  outline-offset: -5px;
 }
 .poster__house {
   font-size: max(9px, 5.4cqi);
   font-weight: 700;
   letter-spacing: 0.12em;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 .poster__title {
   margin-top: auto;
@@ -1249,7 +1314,7 @@
 .site-footer__inner {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 28px 20px 36px;
+  padding: 28px var(--gutter-r) 36px var(--gutter-l);
   display: flex;
   justify-content: space-between;
   gap: 20px 40px;
@@ -1319,35 +1384,16 @@
 }
 
 @media (max-width: 560px) {
+  .app {
+    --gutter-l: max(16px, env(safe-area-inset-left));
+    --gutter-r: max(16px, env(safe-area-inset-right));
+  }
   .site-header__inner {
-    padding: 0 12px;
-    gap: 6px;
-  }
-  .brand__mark {
-    width: 24px;
-    height: 24px;
-  }
-  .brand__name {
-    font-size: 1rem;
-  }
-  .tabs__item {
-    padding: 0 8px;
-    font-size: 0.875rem;
-    gap: 4px;
-  }
-  .tabs__item[aria-current='page']::after {
-    left: 8px;
-    right: 8px;
-  }
-  .tabs__count {
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    line-height: 18px;
-    font-size: 0.6875rem;
+    height: 56px;
   }
   .main {
-    padding: 28px 16px 56px;
+    padding-top: 28px;
+    padding-bottom: 56px;
   }
   .today__title,
   .view__title {
@@ -1418,3 +1464,131 @@
     gap: 2px;
   }
 }
+
+/* ---------- bottom tab bar (one-handed) ---------- */
+
+.tab-bar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .app {
+    --tabbar-h: 58px;
+    /* The fixed bar never covers the footer notices or the last button. */
+    padding-bottom: calc(var(--tabbar-h) + 1px + env(safe-area-inset-bottom));
+  }
+  .top-nav {
+    display: none;
+  }
+  .tab-bar {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: #120e0b;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -12px 24px -16px rgba(0, 0, 0, 0.8);
+  }
+  .tab-bar__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tab-bar__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-height: var(--tabbar-h);
+    padding: 6px 4px;
+    border: 0;
+    background: none;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 150ms ease-out;
+  }
+  .tab-bar__item[aria-current='page'] {
+    color: var(--text);
+  }
+  .tab-bar__item[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 32%;
+    right: 32%;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--lamp);
+  }
+  .tab-bar__item[aria-current='page'] .tab-bar__icon {
+    color: var(--lamp);
+  }
+  .tab-bar__item:focus-visible {
+    outline-offset: -4px;
+  }
+  .tab-bar__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    transition: transform 100ms ease-out;
+  }
+  .tab-bar__item:active .tab-bar__icon {
+    transform: scale(0.9);
+  }
+  .tab-bar__count {
+    position: absolute;
+    top: -6px;
+    left: calc(100% - 6px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--lamp);
+    color: var(--lamp-ink);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Touch targets: 44px minimum without inflating the visual rhythm. */
+  .chip,
+  .link-btn,
+  .icon-btn,
+  .btn--sm {
+    min-height: 44px;
+  }
+  .chip {
+    padding: 0 15px;
+  }
+  .search__clear,
+  .sheet__close {
+    width: 44px;
+    height: 44px;
+  }
+  .sheet__close {
+    top: 6px;
+    right: 6px;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .tab-bar__item:active .tab-bar__icon {
+    transform: none;
+  }
+}
+

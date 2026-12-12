@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import SiteHeader from './components/SiteHeader.jsx'
+import SiteHeader, { TabBar } from './components/SiteHeader.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import DiaryComposer from './components/DiaryComposer.jsx'
 import ScreeningResult from './components/ScreeningResult.jsx'
@@ -211,6 +211,7 @@ export default function App() {
       </main>
 
       <SiteFooter />
+      <TabBar active={tab} onChange={changeTab} journalCount={entries.length} />
     </div>
   )
 }
