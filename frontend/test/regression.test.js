@@ -30,7 +30,7 @@ test('development minimal pairs', () => {
       }
       if (r.reason) assert.equal(a.uncertain_avoid[0]?.reason, r.reason, r.diary)
       if (r.intent) assert.equal(a.intent, r.intent, r.diary)
-      assert.equal(a.uncertain_avoid.length, r.uncertain?.length ?? 0, r.diary)
+      assert.equal(a.uncertain_avoid.length, r.uncertain?.length ?? (r.reason ? 1 : 0), r.diary)
       assert.deepEqual(a.avoid, r.avoid, r.diary)
       assert.deepEqual(
         a.uncertain_avoid.flatMap((u) => u.candidate_axes),
