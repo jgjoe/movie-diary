@@ -66,3 +66,15 @@ test('unqualified fights have two possible axes', () => {
     assert.deepEqual(a.uncertain_avoid[0].candidate_axes, ['폭력', '갈등'], text)
   }
 })
+
+test('companions belong to the viewing clause, not the exclusion list', () => {
+  for (const [text, expected] of [
+    ['조카랑 함께 볼 거라 귀신은 사절', ['공포']],
+    ['친구와 볼 건데 고어랑 말싸움은 빼줘', ['갈등', '폭력']],
+    ['부모님이랑 같이 보니까 연애물은 별로', ['로맨스']],
+  ]) {
+    const a = analyze(text)
+    assert.deepEqual(a.avoid, expected, text)
+    assert.deepEqual(a.uncertain_avoid, [], text)
+  }
+})

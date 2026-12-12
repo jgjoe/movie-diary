@@ -15,7 +15,13 @@ function unclearFight(s) {
 // Keep the noun phrases until their shared predicate. Otherwise a recognized
 // axis can mask a second member that didn't map to any axis.
 function members(text) {
-  const phrases = text.trim().split(
+  // A comitative phrase belongs to the viewing clause, not the list
+  // governed by the following exclusion predicate.
+  const object = text.trim().replace(
+    /^.*?(?:이랑|랑|와|과|하고)\s*(?:(?:같이|함께)\s*)?(?:볼\s*(?:거라(?:서)?|건데|예정이라(?:서)?)|보(?:려고|니까|기에|려니까|게\s*돼서)|봐(?:서|야\s*해서))\s+(?=\S)/,
+    '',
+  )
+  const phrases = object.split(
     /(?:이나|와|과|(?<=기)나)\s+|(?:이랑|(?<!사)랑)\s*(?=\S)|(?<=거나)\s+|(?<=\S{2})하고\s+(?=\S{2,}(?:\s|$))|\s+(?:및|그리고|또는)\s+|(?<=도)\s+(?=.+도(?:\s|$))/,
   )
   return phrases.flatMap((phrase) => {
