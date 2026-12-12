@@ -6,8 +6,10 @@ import {
   AXES,
   claimNotice,
   correctionAxes,
+  hasMoreCandidates,
   runCorrection,
   runRecommendation,
+  runReroll,
   splitReason,
 } from '../src/lib/prototypeRecommender.js'
 import { catalogData, createBrowseIndex, toDisplayCard } from '../src/lib/catalog.js'
@@ -137,4 +139,88 @@ test('already applied axes never spend the single correction', () => {
   const fixed = runCorrection(diary, ['공포', '갈등'], catalogData, first.appliedAxes)
   assert.deepEqual(fixed.extraAxes, ['갈등'])
   assert.deepEqual(fixed.appliedAxes.toSorted(), ['갈등', '공포'])
+})
+
+const ids = (r) => r.items.map((m) => m.id)
+
+// Rerolls every eligible film once and returns the shown batches.
+function rerollAll(diary, first, data = catalogData) {
+  const batches = [ids(first)]
+  let seen = ids(first)
+  let more = hasMoreCandidates(diary, data, { extraAxes: first.extraAxes, excludeIds: seen })
+  while (more) {
+    const next = runReroll(diary, data, { extraAxes: first.extraAxes, excludeIds: seen })
+    batches.push(ids(next))
+    seen = [...seen, ...ids(next)]
+    more = next.hasMore
+  }
+  return batches
+}
+
+test('reroll returns the next films without repeating any', () => {
+  const first = runRecommendation(tired, catalogData)
+  const next = runReroll(tired, catalogData, { excludeIds: ids(first) })
+  assert.ok(next.items.length > 0 && next.items.length <= 3)
+  assert.ok(ids(next).every((id) => !ids(first).includes(id)))
+  assert.equal(next.hasMore, true)
+  // Same answer as recommend() over a catalog without the shown films.
+  const narrowed = { ...catalogData, movies: catalogData.movies.filter((m) => !ids(first).includes(m.id)) }
+  assert.deepEqual(next.items, recommend(analyzeDiary(tired), narrowed).items)
+  // An empty exclusion list is the first recommendation again.
+  assert.deepEqual(runReroll(tired, catalogData).items, first.items)
+  assert.throws(() => runReroll('  ', catalogData))
+  const batches = rerollAll(tired, first).flat()
+  assert.equal(new Set(batches).size, batches.length)
+  const eligible = catalogData.movies.filter((m) => m.kr_rating.value === 'ALL' && m.kr_rating.verified && m.child_suitability === 'safe')
+  assert.ok(batches.length <= eligible.length)
+})
+
+test('reroll keeps the applied correction axes', () => {
+  const fixed = runCorrection(tired, ['상실', '갈등'], catalogData)
+  const safe = new Set(catalogData.movies
+    .filter((m) => m.avoid_review.상실 === 'safe' && m.avoid_review.갈등 === 'safe')
+    .map((m) => m.id))
+  assert.deepEqual(runReroll(tired, catalogData, { extraAxes: fixed.extraAxes }).items, fixed.items)
+  const next = runReroll(tired, catalogData, { extraAxes: fixed.extraAxes, excludeIds: ids(fixed) })
+  assert.deepEqual(next.extraAxes, ['상실', '갈등'])
+  assert.deepEqual(next.appliedAxes.toSorted(), ['갈등', '상실'])
+  assert.equal(next.status, 'honored')
+  for (const id of rerollAll(tired, fixed).flat()) assert.ok(safe.has(id), id)
+})
+
+test('reroll keeps uncertain exclusions unconfirmed', () => {
+  const diary = '자극적인 장면 빼고 잔잔한 거'
+  for (const first of [runRecommendation(diary, catalogData), runCorrection(diary, ['로맨스'], catalogData)]) {
+    let seen = ids(first)
+    let more = true
+    while (more) {
+      const next = runReroll(diary, catalogData, { extraAxes: first.extraAxes, excludeIds: seen })
+      assert.equal(next.status, 'unconfirmed')
+      assert.equal(next.uncertainCount, 1)
+      assert.notEqual(claimNotice(next).tone, 'kept')
+      seen = [...seen, ...ids(next)]
+      more = next.hasMore
+    }
+  }
+})
+
+test('reroll runs out, then cycles back to the first films', () => {
+  const diary = '친구랑 다퉜다. 시원하게 풀리는 영화 보고 싶다. 무서운 건 빼고.'
+  const first = runRecommendation(diary, catalogData)
+  const batches = rerollAll(diary, first)
+  assert.ok(batches.length >= 2)
+  const seen = batches.flat()
+  assert.equal(hasMoreCandidates(diary, catalogData, { excludeIds: seen }), false)
+  const exhausted = runReroll(diary, catalogData, { excludeIds: seen })
+  assert.equal(exhausted.items.length, 0)
+  assert.equal(exhausted.hasMore, false)
+  // Back to the start: the same first three, with more to come again.
+  const again = runReroll(diary, catalogData, { excludeIds: [] })
+  assert.deepEqual(ids(again), ids(first))
+  assert.equal(again.hasMore, true)
+  // A catalog holding only the first films has nothing else to offer.
+  const only = { ...catalogData, movies: catalogData.movies.filter((m) => ids(first).includes(m.id)) }
+  assert.equal(hasMoreCandidates(diary, only, { excludeIds: ids(first) }), false)
+  assert.equal(runReroll(diary, only).hasMore, false)
+  assert.equal(hasMoreCandidates('', catalogData), false)
 })

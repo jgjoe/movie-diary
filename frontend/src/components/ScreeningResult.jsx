@@ -1,22 +1,71 @@
-import { forwardRef } from 'react'
-import { BookmarkCheck, BookmarkPlus, CircleAlert, CircleCheck, PauseCircle, PenLine } from 'lucide-react'
+import { forwardRef, useRef } from 'react'
+import {
+  BookmarkCheck,
+  BookmarkPlus,
+  CircleAlert,
+  CircleCheck,
+  PauseCircle,
+  PenLine,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react'
 import Ticket from './Ticket.jsx'
 import CorrectionPanel from './CorrectionPanel.jsx'
 import { claimNotice } from '../lib/prototypeRecommender.js'
 
 const noticeIcon = { kept: CircleCheck, caution: CircleAlert, hold: PauseCircle }
 
+const reducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// Label for the reroll button: next films, back to the first three once every
+// eligible film was shown, or a disabled note when there was never another.
+function rerollLabel({ hasMore, rerolls }) {
+  if (hasMore) return { mode: 'next', text: '다른 영화 보기', Icon: RefreshCw }
+  if (rerolls > 0) return { mode: 'restart', text: '처음 추천으로 돌아가기', Icon: RotateCcw }
+  return { mode: 'none', text: '다른 적격 작품이 없어요', Icon: null }
+}
+
 function clip(s, n = 60) {
   return s.length > n ? s.slice(0, n).trimEnd() + '…' : s
 }
 
 const ScreeningResult = forwardRef(function ScreeningResult(
-  { runId, result, corrected, saved, saveError, metaFor, onCorrect, onSave, onOpenJournal, onEdit, onNew },
+  {
+    runId,
+    result,
+    corrected,
+    reroll,
+    announce,
+    saved,
+    saveError,
+    metaFor,
+    onCorrect,
+    onReroll,
+    onSave,
+    onOpenJournal,
+    onEdit,
+    onNew,
+  },
   headingRef,
 ) {
   const notice = claimNotice(result)
   const Icon = notice ? noticeIcon[notice.tone] : null
   const hasItems = result.items.length > 0
+  const ticketsRef = useRef(null)
+  const next = rerollLabel(reroll ?? { hasMore: false, rerolls: 0 })
+
+  // The button sits under the tickets; when the new first ticket has scrolled
+  // above the screen (stacked tickets on a phone), bring it back into view.
+  const rerollClick = () => {
+    onReroll()
+    requestAnimationFrame(() => {
+      const el = ticketsRef.current
+      if (el && el.getBoundingClientRect().top < 0)
+        el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    })
+  }
 
   return (
     <section className="screening" aria-labelledby="screening-title">
@@ -81,11 +130,33 @@ const ScreeningResult = forwardRef(function ScreeningResult(
       </div>
 
       {hasItems && (
-        <div className="tickets">
-          {result.items.map((item, i) => (
-            <Ticket key={item.id} item={item} meta={metaFor(item.id)} order={i + 1} />
-          ))}
-        </div>
+        <>
+          <div className="tickets" ref={ticketsRef}>
+            {result.items.map((item, i) => (
+              <Ticket key={item.id} item={item} meta={metaFor(item.id)} order={i + 1} />
+            ))}
+          </div>
+          <div className="reroll">
+            <button
+              type="button"
+              className="btn btn--ghost"
+              disabled={next.mode === 'none'}
+              onClick={rerollClick}
+            >
+              {next.Icon && <next.Icon size={16} aria-hidden="true" />}
+              {next.text}
+            </button>
+            {next.mode === 'restart' && (
+              <p className="reroll__note">조건에 맞는 작품을 모두 보여 드렸어요.</p>
+            )}
+            {next.mode === 'none' && (
+              <p className="reroll__note">같은 조건에서는 지금 고른 작품이 전부예요.</p>
+            )}
+            <p className="sr-only" role="status">
+              {announce}
+            </p>
+          </div>
+        </>
       )}
 
       {!hasItems && (

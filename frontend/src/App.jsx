@@ -6,7 +6,12 @@ import ScreeningResult from './components/ScreeningResult.jsx'
 import JournalView from './components/JournalView.jsx'
 import BrowseView from './components/BrowseView.jsx'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
-import { runCorrection, runRecommendation } from './lib/prototypeRecommender.js'
+import {
+  hasMoreCandidates,
+  runCorrection,
+  runRecommendation,
+  runReroll,
+} from './lib/prototypeRecommender.js'
 import {
   createEntry,
   loadHistory,
@@ -20,6 +25,8 @@ const SAVE_FAILED =
   '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 저장이 막혀 있어요. 오래된 기록을 지운 뒤 다시 시도해 주세요.'
 const UPDATE_FAILED =
   '교정한 상영작을 일기장에 반영하지 못했어요. 일기장에는 교정 전 기록이 그대로 있어요.'
+const REROLL_FAILED =
+  '다시 고른 상영작을 일기장에 반영하지 못했어요. 일기장에는 이전 상영작 기록이 그대로 있어요.'
 const DELETE_FAILED =
   '기록을 지우지 못했어요. 브라우저 저장 공간에 접근할 수 없어 화면도 그대로 두었어요.'
 
@@ -28,6 +35,18 @@ function browserStorage() {
     return window.localStorage
   } catch {
     return null
+  }
+}
+
+// Reroll bookkeeping for one result: every film shown since it was issued,
+// how many rerolls happened, and whether an unseen eligible film is left.
+function rerollState(diary, result, rerolls = 0, seenIds = result.items.map((m) => m.id)) {
+  return {
+    seenIds,
+    rerolls,
+    hasMore:
+      result.items.length > 0 &&
+      hasMoreCandidates(diary, catalogData, { extraAxes: result.extraAxes, excludeIds: seenIds }),
   }
 }
 
@@ -40,7 +59,8 @@ export default function App() {
   const storage = useMemo(() => browserStorage(), [])
   const [tab, setTab] = useState('today')
   const [draft, setDraft] = useState('')
-  // One session = one submitted diary, its result, and at most one correction.
+  // One session = one submitted diary, its result, at most one correction and
+  // any number of rerolls over the same exclusions.
   const [session, setSession] = useState(null)
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(() => loadHistory(storage))
@@ -86,6 +106,8 @@ export default function App() {
         result,
         corrected: false,
         saved: false,
+        reroll: rerollState(draft, result),
+        announce: '',
       })
     } catch {
       setError('일기를 읽지 못했어요. 문장을 조금 바꿔 다시 시도해 주세요.')
@@ -96,7 +118,13 @@ export default function App() {
     if (!session || session.corrected) return
     try {
       const result = runCorrection(session.diary, axes, catalogData, session.result.appliedAxes)
-      const next = { ...session, result, corrected: true }
+      const next = {
+        ...session,
+        result,
+        corrected: true,
+        reroll: rerollState(session.diary, result),
+        announce: '',
+      }
       setSession(next)
       if (session.saved)
         setSaveError(
@@ -104,6 +132,42 @@ export default function App() {
         )
     } catch {
       setError('다시 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+    }
+  }
+
+  // Next unseen films, or — once every eligible film was shown — back to the
+  // first three. With nothing else to show the button is disabled instead.
+  const reroll = () => {
+    if (!session || !session.result.items.length) return
+    const { seenIds, rerolls, hasMore } = session.reroll
+    if (!hasMore && !rerolls) return
+    try {
+      const { extraAxes } = session.result
+      const fresh = runReroll(session.diary, catalogData, {
+        extraAxes,
+        excludeIds: hasMore ? seenIds : [],
+      })
+      if (!fresh.items.length) throw new Error('no films')
+      const { hasMore: more, ...result } = fresh
+      const ids = result.items.map((m) => m.id)
+      const next = {
+        ...session,
+        result,
+        reroll: hasMore
+          ? { seenIds: [...seenIds, ...ids], rerolls: rerolls + 1, hasMore: more }
+          : { seenIds: ids, rerolls: 0, hasMore: more },
+        announce: hasMore
+          ? `${rerolls + 1}번째로 다른 상영작 ${ids.length}편을 골랐어요.`
+          : '처음 고른 상영작으로 돌아왔어요.',
+      }
+      setError(null)
+      setSession(next)
+      if (session.saved)
+        setSaveError(
+          persist(upsertEntry(entries, createEntry(next))) ? null : REROLL_FAILED,
+        )
+    } catch {
+      setError('다른 영화를 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
     }
   }
 
@@ -175,10 +239,13 @@ export default function App() {
                 result={session.result}
                 corrected={session.corrected}
                 runId={session.runId}
+                reroll={session.reroll}
+                announce={session.announce}
                 saved={session.saved}
                 saveError={saveError}
                 metaFor={index.get}
                 onCorrect={correct}
+                onReroll={reroll}
                 onSave={save}
                 onOpenJournal={() => changeTab('journal')}
                 onEdit={focusDiary}

@@ -55,6 +55,41 @@ export function runCorrection(diary, extraAxes, data, appliedAxes = []) {
   return summarize(analysis, recommend(analysis, data), extra)
 }
 
+// Same diary, same exclusions, minus the films already shown. The catalog is
+// narrowed before recommend() runs, so every safety filter and the honesty of
+// avoid_claim_status stay exactly as recommend() decides them.
+function rerollPass(text, data, extraAxes, excludeIds) {
+  const analysis = analyzeDiary(text)
+  const extra = correctionAxes(extraAxes)
+  if (extra.length) analysis.avoid = [...new Set([...analysis.avoid, ...extra])]
+  const excluded = new Set(Array.isArray(excludeIds) ? excludeIds : [])
+  const pool = { ...data, movies: data.movies.filter((m) => !excluded.has(m.id)) }
+  return { analysis, extra, recommendation: recommend(analysis, pool) }
+}
+
+// Whether at least one eligible film is left once excludeIds are set aside.
+export function hasMoreCandidates(diary, data, { extraAxes = [], excludeIds = [] } = {}) {
+  const text = String(diary ?? '')
+  if (!text.trim()) return false
+  return rerollPass(text, data, extraAxes, excludeIds).recommendation.items.length > 0
+}
+
+// The next (up to three) eligible films not shown yet. extraAxes is the single
+// correction already applied, so a reroll never drops it.
+export function runReroll(diary, data, { extraAxes = [], excludeIds = [] } = {}) {
+  const text = String(diary ?? '')
+  if (!text.trim()) throw new TypeError('empty diary')
+  const { analysis, extra, recommendation } = rerollPass(text, data, extraAxes, excludeIds)
+  const result = summarize(analysis, recommendation, extra)
+  const seen = [...(Array.isArray(excludeIds) ? excludeIds : []), ...result.items.map((m) => m.id)]
+  return {
+    ...result,
+    hasMore:
+      result.items.length > 0 &&
+      hasMoreCandidates(text, data, { extraAxes: extra, excludeIds: seen }),
+  }
+}
+
 export function splitReason(reason) {
   const parts = String(reason ?? '')
     .split(' · ')
