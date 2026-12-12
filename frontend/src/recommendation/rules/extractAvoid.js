@@ -1,4 +1,4 @@
-import { negative, targets, axes } from './lexicon.js'
+import { negative, reluctance, targets, axes } from './lexicon.js'
 
 function detect(s) {
   const found = axes.filter((k) => targets[k].test(s))
@@ -95,7 +95,7 @@ export function extractAvoid(clauses) {
     if (/끝까지 잘되|해피\s*엔딩만/.test(text)) avoid.set('비극', span)
     // Consume each predicate once. Only unresolved list members carry forward.
     const predicates = new RegExp(
-      negative.source + '|좋아|괜찮(?!아질)|보고 싶|원해',
+      negative.source + (c.target ? '|' + reluctance.source : '') + '|좋아|괜찮(?!아질)|보고 싶|원해',
       'g',
     )
     let start = 0
@@ -111,7 +111,8 @@ export function extractAvoid(clauses) {
       const keys = [...new Set(parts.flatMap(detect))]
       pending = []
       start = m.index + m[0].length
-      if (!negative.test(m[0])) {
+      if (m[0].startsWith('좀') && !keys.length && !parts.some(unclearFight)) continue
+      if (!negative.test(m[0]) && !m[0].startsWith('좀')) {
         for (const k of keys) positive.add(k)
         continue
       }

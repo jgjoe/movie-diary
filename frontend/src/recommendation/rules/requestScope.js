@@ -1,4 +1,4 @@
-import { negative, targets } from './lexicon.js'
+import { negative, reluctance, targets } from './lexicon.js'
 
 export function requestScope(parts) {
   const clauses = parts.map((part) => {
@@ -13,7 +13,7 @@ export function requestScope(parts) {
       )
     const target =
       Object.values(targets).some((p) => p.test(s)) || /싸[우움운울웠]/.test(s)
-    const exclude = negative.test(s)
+    const exclude = negative.test(s) || (target && reluctance.test(s))
     const stop = part.quoted || (event && !/영화|장면|추천/.test(s))
     const request =
       !stop &&
