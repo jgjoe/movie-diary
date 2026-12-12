@@ -26,6 +26,7 @@ function pastCondition(rest) {
 }
 
 function viewingPredicate(predicate, object, rest) {
+  if (predicate === '빼면' && !detect(object).length && /(?:하루|하루였다|날이었다|일상이었다)\s*$/.test(rest)) return false
   if (!/^(?:만\s*아니면|넣지\s*[마말]|안\s*넣어)/.test(predicate)) return true
   if (predicate.startsWith('만') && pastCondition(rest)) return false
   return detect(object).length > 0 || unclearFight(object) ||
@@ -41,7 +42,7 @@ function unclearFight(s) {
 function members(text) {
   // A comitative phrase belongs to the viewing clause, not the list
   // governed by the following exclusion predicate.
-  const object = text.trim().replace(
+  const object = text.trim().replace(/^(?:오늘|내일)?\s*(?:밤|저녁|아침|점심)엔\s+/, '').replace(
     /^.*?(?:이랑|랑|와|과|하고)\s*(?:(?:같이|함께)\s*)?(?:볼\s*(?:거라(?:서)?|건데|예정이라(?:서)?)|보(?:려고|니까|기에|려니까|게\s*돼서)|봐(?:서|야\s*해서))\s+(?=\S)/,
     '',
   )
@@ -56,7 +57,8 @@ function members(text) {
       const m = w.match(re)
       return m?.index === 0 && /^(?:물|도|만|을|를)?$/.test(w.slice(m[0].length))
     })
-    if (words.length > 1 && words.some(standalone) &&
+    if (words.length > 1 && !/^(?:학교|직장|사내|회사|가정|교내)\s/.test(phrase.trim()) &&
+        words.some(standalone) &&
         words.every((w, index) => /^[가-힣]{2,}$/.test(w) &&
           (index === words.length - 1 || !/[은는]$/.test(w)) &&
           !/(?:거나|에서|에선|처럼|으로|까지|만큼|게|고|로|의|에|이|가|할|던|진|픈|운|한)$/.test(w) &&
@@ -64,6 +66,11 @@ function members(text) {
       return words
     return [phrase]
   })
+}
+
+function ambiguousParting(s) {
+  return /이별/.test(s) && !/가족|친구|부모|반려|동물|사별|죽|영원|영영/.test(s) &&
+    !targets.로맨스.test(s)
 }
 
 function objectPhrase(s) {
@@ -100,12 +107,15 @@ export function extractAvoid(clauses) {
     if (index === reservedUntil) continue
     const next = clauses[index + 1]
     const tail = next && !next.stop ? next.text : ''
-    const allowed = /괜찮|잘\s*보|좋$|좋아|좋긴/.test(text)
-    const reserved = /(?:쪽|느낌|부분|그런\s*건|건)[은는]?\s*좀(?:\s*그래)?$|어디까지.{0,16}모르/.test(tail)
+    const allowed = /(?:보고|풀고)\s*싶$|괜찮|잘\s*보|좋$|좋아|좋긴/.test(text)
+    const hesitant = /^(?:지만|는데|은데|,)$/.test(c.link) &&
+      /(?:건|은|는|까지)\s*좀\s*(?:그렇|그래|애매)/.test(tail)
+    const reserved = hesitant || /(?:쪽|느낌|부분|그런\s*건|건)[은는]?\s*좀(?:\s*그래)?$|어디까지.{0,16}모르/.test(tail)
     if (allowed && reserved && !c.exclude && !negative.test(tail)) {
       const specific = detect(tail)
       const keys = specific.length ? specific : detect(text)
-      if (!keys.length && /액션|과격/.test(text)) keys.push('폭력')
+      if (!keys.length && /액션|과격|범죄/.test(text)) keys.push('폭력')
+      if (/무겁|어두[운워]|암울/.test(tail) && !keys.includes('비극')) keys.push('비극')
       if (!keys.length && /스릴러/.test(text)) keys.push('공포')
       if (keys.length) {
         uncertain_avoid.push({
@@ -122,6 +132,17 @@ export function extractAvoid(clauses) {
       else uncertain('ambiguous_scope', detect(text))
       list = []
       continue
+    }
+    if (c.target && !c.exclude && /보고\s*싶$|끌리$/.test(text) &&
+        /^(?:지만|는데|은데)$/.test(c.link) && !next?.target &&
+        /(?:보면|봤다간).{0,16}(?:후회|생각날|떠오를|힘들|괴로울).{0,8}(?:같|까)/.test(tail)) {
+      const keys = detect(text)
+      if (keys.length) {
+        uncertain_avoid.push({
+          reason: 'conflicting_request', candidate_axes: keys, span: [span[0], next.span[1]],
+        })
+        continue
+      }
     }
     if (c.target && /참고가\s*될|웃기긴|좋긴|보고\s*싶기도/.test(text))
       for (const key of detect(text)) positive.add(key)
@@ -148,14 +169,18 @@ export function extractAvoid(clauses) {
         : []
     list = []
     if (!c.request && !(pending.length && c.exclude)) continue
-    if (c.link === '대신') {
+    if (c.link === '대신' && !c.exclude) {
+      if (ambiguousParting(text)) {
+        uncertain('ambiguous_target', ['상실', '로맨스'])
+        continue
+      }
       if (unclearFight(text)) uncertain('ambiguous_target', ['폭력', '갈등'])
       for (const k of detect(text)) avoid.set(k, span)
     }
     if (/끝까지 잘되|해피\s*엔딩만/.test(text)) avoid.set('비극', span)
     // Consume each predicate once. Only unresolved list members carry forward.
     const predicates = new RegExp(
-      negative.source + (c.target ? '|' + reluctance.source : '') + '|좋아|괜찮(?!아질)|보고 싶|원해',
+      negative.source + (c.target ? '|' + reluctance.source : '') + '|(?<positive>좋아|괜찮(?!아질)|보고 싶|원해)',
       'g',
     )
     let start = 0
@@ -168,22 +193,30 @@ export function extractAvoid(clauses) {
       if (m[0] === '없이' && !pending.length && !unclearFight(prefix) && !detect(prefix).length && !hasUnknownObject(prefix, m[0]))
         continue
 
+      if (start && /^(?:으니까|니까|어서|아서)\s*$/.test(prefix) && /제외|빼/.test(m[0])) {
+        start = m.index + m[0].length
+        continue
+      }
       const parts = [...pending, prefix].map(objectPhrase).flatMap(members).map(objectPhrase)
         .filter((v) => v && !/^(?:그건|그런 건|그거|그 장르|이건)$/.test(v))
-      const keys = [...new Set(parts.flatMap(detect))]
+      const parting = parts.some(ambiguousParting)
+      const keys = [...new Set(parts.flatMap((part) =>
+        detect(ambiguousParting(part) ? part.replace(/이별/g, '') : part),
+      ))]
       if (!keys.length && /^(?:싫|피하|제외|빼)/.test(m[0]) &&
           /(?:보고\s*싶|좋)기도/.test(text.slice(0, m.index)))
         keys.push(...detect(text.slice(0, m.index)))
       pending = []
       start = m.index + m[0].length
-      if (m[0].startsWith('좀') && !keys.length && !parts.some(unclearFight)) continue
-      if (!negative.test(m[0]) && !m[0].startsWith('좀')) {
+      if (m[0].startsWith('좀') && !parting && !keys.length && !parts.some(unclearFight)) continue
+      if (m.groups.positive) {
         for (const k of keys) positive.add(k)
         continue
       }
+      if (parting) uncertain('ambiguous_target', ['상실', '로맨스'])
       const fight = parts.some(unclearFight)
       if (fight) uncertain('ambiguous_target', ['폭력', '갈등'])
-      if ((keys.length || fight) && parts.length > 1 && parts.some((v) => !detect(v).length && !unclearFight(v)))
+      if ((keys.length || fight || parting) && parts.length > 1 && parts.some((v) => !detect(v).length && !unclearFight(v)))
         uncertain('unmapped_target', [])
       const rest = text.slice(start).trimStart()
       if (
@@ -198,6 +231,7 @@ export function extractAvoid(clauses) {
         const sameTarget = next?.target && detect(tail).some((key) => keys.includes(key))
         const response = contrast && (!next?.target || sameTarget) ? tail : ''
         const conflicted =
+          /끌리면서도|끌리기도/.test(prefix) ||
           /그래야.{0,12}(?:울|풀|웃|될)|보고\s*싶기도|참고가\s*될|웃기긴/.test(response) ||
           /(?:싫|싶|좋)기도/.test(text.slice(m.index)) ||
           doubtsExclusion(text.slice(m.index), response)
@@ -205,7 +239,13 @@ export function extractAvoid(clauses) {
           avoid.set(key, span)
           if (conflicted) positive.add(key)
         }
-      } else if (fight) {
+      } else if (fight || parting) {
+        continue
+      } else if (/험악/.test(prefix)) {
+        uncertain('ambiguous_target', ['폭력', '갈등'])
+      } else if (/슬픈\s*(?:영화|이야기|얘기|내용|작품)/.test(prefix)) {
+        uncertain('ambiguous_target', ['비극', '상실'])
+      } else if (/^(?:저녁|점심|아침|끼니|식사)(?:도|를|은)?\s*$/.test(prefix) && /^거르/.test(m[0])) {
         continue
       } else if (/전쟁/.test(prefix)) {
         uncertain('ambiguous_target', ['폭력', '상실'])

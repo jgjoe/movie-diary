@@ -15,11 +15,11 @@ export function requestScope(parts) {
     const target =
       Object.values(targets).some((p) => p.test(s)) || /싸[우움운울웠]/.test(s)
     const exclude = negative.test(s) || (target && reluctance.test(s))
-    const stop = part.quoted || (event && !/영화|장면|추천|정치극/.test(s))
+    const stop = part.quoted || (event && !/영화|장면|추천|정치극|(?:당하는|받는|나오는|하는)\s*내용/.test(s))
     const request =
       !stop &&
       (explicit || viewing ||
-        (target && /괜찮|좋|잘\s*보|참고가|웃기긴|보고\s*싶/.test(s)) ||
+        (target && /끌리|괜찮|좋|잘\s*보|참고가|웃기긴|보고\s*싶/.test(s)) ||
         /그대로|엉엉\s*울|펑펑\s*울/.test(s) ||
         (exclude && (target || genre.test(s) || /제외|빼줘|금지|그건|그런 건/.test(s))))
     return { ...part, event, exclude, request, stop, target, explicit: explicit || /싶어/.test(s) }
