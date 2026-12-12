@@ -13,6 +13,7 @@ import {
 import Ticket from './Ticket.jsx'
 import CorrectionPanel from './CorrectionPanel.jsx'
 import { claimNotice } from '../lib/prototypeRecommender.js'
+import { curatorLine } from './screeningCopy.js'
 
 const noticeIcon = { kept: CircleCheck, caution: CircleAlert, hold: PauseCircle }
 
@@ -81,9 +82,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
           fold away so the tickets lead. The claim notice is never folded. */}
       <div className="reading">
         <p className="reading__line">
-          {result.intentPhrase
-            ? `일기를 읽고 ${result.intentPhrase}으로 골라 봤어요.`
-            : '바라는 방향이 뚜렷하지 않아 고루 골랐어요.'}
+          {curatorLine(result)}
         </p>
         {result.appliedAxes.length > 0 && (
           <div className="reading__axes">

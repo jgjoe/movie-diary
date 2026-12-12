@@ -298,6 +298,20 @@ html {
   color: var(--text-3);
   margin-right: 2px;
 }
+/* Quiet note under the submit row while the page differs from the diary the
+   shown result was read from. The live region stays mounted, so it collapses
+   when empty instead of disappearing. */
+.composer__dirty {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-2);
+  text-align: right;
+  text-wrap: pretty;
+}
+.composer__dirty:empty {
+  margin: 0;
+}
 .form-error {
   margin: 12px 0 0;
   color: var(--hold);
@@ -1608,6 +1622,9 @@ html {
   }
   .composer__row .btn {
     width: 100%;
+  }
+  .composer__dirty {
+    text-align: left;
   }
   .reading__line {
     font-size: 1.0625rem;

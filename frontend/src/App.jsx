@@ -5,6 +5,7 @@ import DiaryComposer from './components/DiaryComposer.jsx'
 import ScreeningResult from './components/ScreeningResult.jsx'
 import JournalView from './components/JournalView.jsx'
 import BrowseView from './components/BrowseView.jsx'
+import { isDiaryDirty } from './components/screeningCopy.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
 import {
   hasMoreCandidates,
@@ -225,6 +226,7 @@ export default function App() {
                 onChange={setDraft}
                 onSubmit={submit}
                 textareaRef={textareaRef}
+                dirty={isDiaryDirty(session, draft)}
               />
               {error && (
                 <p className="form-error" role="alert">

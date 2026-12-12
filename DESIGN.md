@@ -302,7 +302,7 @@ components:
 - 640px 이하 예시 채우기(`.examples`)는 라벨 한 줄 + 칩 3개 한 줄 grid(`repeat(3, auto)`, 칩 13px·좌우 8px)다. 320px에서도 2+1로 꺾이지 않는다.
 
 ### Diary page (Signature)
-`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 아래에 잠금 아이콘과 "이 글은 이 기기에서만 읽어요. 어디로도 보내지 않아요." 안내(`.page__privacy`).
+`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 아래에 잠금 아이콘과 "이 글은 이 기기에서만 읽어요. 어디로도 보내지 않아요." 안내(`.page__privacy`). 결과가 떠 있는 동안 일기를 제출한 원문과 다르게 고치면 주 버튼이 "고친 일기로 다시 고르기"로 바뀌고, 버튼 줄 아래에 `--text-2` 14px 안내 `.composer__dirty`("일기를 고쳤어요. 버튼을 누르면 고친 내용으로 다시 골라 드려요.", `role="status"`, 640px 이하 왼쪽 정렬)가 붙는다. 다시 고르거나 원문으로 되돌리거나 새 일기를 쓰면 사라진다.
 
 ### Ticket (Signature)
 `Ticket.jsx`의 `.ticket`. `--house-raised` 위에 아주 옅은 위쪽 그라디언트, 1px `--line`, 14px 모서리. 위에서부터 제목 없는 포스터(분위기 색면·모티프·주제), 절취선과 펀치 구멍, 본문(`n번째 상영작` 호박색 라벨 → serif 제목 → 전체관람가 → "고른 이유" 태그와 문장). 줄거리·볼 수 있는 곳 `dl`은 검수된 값(`synopsis`, `ott`)이 있는 행만 그린다. 하나라도 비면 입장권 줄 아래에 `.tickets__note` "줄거리와 볼 수 있는 곳은 검수를 마친 작품에만 보여 드려요."를 한 번만 쓴다. 등장 모션은 아래 Motion 참고.
@@ -313,7 +313,7 @@ components:
 - **색 분산:** `fieldFor()`는 FNV-1a + 마지막 avalanche 해시다. 40편 기준 velvet 4 · teal 6 · ochre 9 · moss 7 · dusk 6 · plum 8편이고, 같은 시리즈(지브리 등)는 같은 색면을 공유한다.
 
 ### Reading, notices, correction
-- **`.reading`**: 상자 없이 결과 머리 아래에 놓인다. serif 큐레이터 한 줄(`.reading__line`: "일기를 읽고 …으로 골라 봤어요." / "바라는 방향이 뚜렷하지 않아 고루 골랐어요."), 걸러 낸 요소 칩(`.reading__axes`, 있을 때만), 상태 알림, 그리고 `<details class="reading__more">` "일기에서 읽어 낸 근거 보기"(눈여겨본 문장 60자 말줄임 인용, 뺀 요소 없음 안내, 고쳐 쓰기 안내). 접히는 것은 근거뿐이고 `.notice`는 절대 접지 않는다.
+- **`.reading`**: 상자 없이 결과 머리 아래에 놓인다. serif 큐레이터 한 줄(`.reading__line`: "일기를 읽고 …으로 골라 봤어요." / "바라는 방향이 뚜렷하지 않아 고루 골랐어요."; 추천 보류(0편)일 때는 고른 척하지 않고 "일기를 읽고 …으로 찾아봤지만, 이번에는 추천을 잠시 멈췄어요." / "일기를 읽었지만, 이번에는 상영작 추천을 잠시 멈췄어요."), 걸러 낸 요소 칩(`.reading__axes`, 있을 때만), 상태 알림, 그리고 `<details class="reading__more">` "일기에서 읽어 낸 근거 보기"(눈여겨본 문장 60자 말줄임 인용, 뺀 요소 없음 안내, 고쳐 쓰기 안내). 접히는 것은 근거뿐이고 `.notice`는 절대 접지 않는다.
 - **`.notice`**: 아이콘 + 굵은 문장 + 힌트. `--kept`/`--caution`/`--hold` 세 톤, `role="status"`.
 - **`.correction`**: 1px `--line` 테두리 상자. 축 칩 6개와 ghost 실행 버튼. 교정 후에는 `.correction--done`(`--house-raised` 면, 잠금 아이콘, 호박색 제목)으로 잠긴다. 결과 머리에 `.stamp` "1회 교정 반영".
 

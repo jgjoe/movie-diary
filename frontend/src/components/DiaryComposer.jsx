@@ -24,7 +24,7 @@ function today() {
   })
 }
 
-export default function DiaryComposer({ value, onChange, onSubmit, textareaRef }) {
+export default function DiaryComposer({ value, onChange, onSubmit, textareaRef, dirty = false }) {
   const empty = !value.trim()
   useAutoHeight(textareaRef, value)
   const submit = (e) => {
@@ -78,9 +78,13 @@ export default function DiaryComposer({ value, onChange, onSubmit, textareaRef }
           ))}
         </div>
         <button type="submit" className="btn btn--lamp" disabled={empty}>
-          오늘의 상영작 고르기
+          {dirty ? '고친 일기로 다시 고르기' : '오늘의 상영작 고르기'}
         </button>
       </div>
+      {/* Always mounted so the polite live region announces the change. */}
+      <p className="composer__dirty" role="status">
+        {dirty && '일기를 고쳤어요. 버튼을 누르면 고친 내용으로 다시 골라 드려요.'}
+      </p>
     </form>
   )
 }
