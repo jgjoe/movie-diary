@@ -108,7 +108,7 @@ export function extractAvoid(clauses) {
     const next = clauses[index + 1]
     const tail = next && !next.stop ? next.text : ''
     const allowed = /(?:보고|풀고)\s*싶$|괜찮|잘\s*보|좋$|좋아|좋긴/.test(text)
-    const hesitant = /^(?:지만|는데|은데|,)$/.test(c.link) &&
+    const hesitant = /^(?:지만|는데|은데|한데|,)$/.test(c.link) &&
       /(?:건|은|는|까지)\s*좀\s*(?:그렇|그래|애매)/.test(tail)
     const reserved = hesitant || /(?:쪽|느낌|부분|그런\s*건|건)[은는]?\s*좀(?:\s*그래)?$|어디까지.{0,16}모르/.test(tail)
     if (allowed && reserved && !c.exclude && !negative.test(tail)) {
@@ -134,7 +134,7 @@ export function extractAvoid(clauses) {
       continue
     }
     if (c.target && !c.exclude && /보고\s*싶$|끌리$/.test(text) &&
-        /^(?:지만|는데|은데)$/.test(c.link) && !next?.target &&
+        /^(?:지만|는데|은데|한데)$/.test(c.link) && !next?.target &&
         /(?:보면|봤다간).{0,16}(?:후회|생각날|떠오를|힘들|괴로울).{0,8}(?:같|까)/.test(tail)) {
       const keys = detect(text)
       if (keys.length) {
@@ -227,7 +227,7 @@ export function extractAvoid(clauses) {
       } else if (keys.length) {
         // An implicit subject may cross a contrast connective. A new
         // explicit target must not transfer hesitation to another axis.
-        const contrast = /^(?:지만|는데|은데|,)$/.test(c.link)
+        const contrast = /^(?:지만|는데|은데|한데|,)$/.test(c.link)
         const sameTarget = next?.target && detect(tail).some((key) => keys.includes(key))
         const response = contrast && (!next?.target || sameTarget) ? tail : ''
         const conflicted =
@@ -245,7 +245,7 @@ export function extractAvoid(clauses) {
         uncertain('ambiguous_target', ['폭력', '갈등'])
       } else if (/슬픈\s*(?:영화|이야기|얘기|내용|작품)/.test(prefix)) {
         uncertain('ambiguous_target', ['비극', '상실'])
-      } else if (/^(?:저녁|점심|아침|끼니|식사)(?:도|를|은)?\s*$/.test(prefix) && /^거르/.test(m[0])) {
+      } else if (/^(?:저녁|점심|아침|끼니|식사)(?:도|를|을|은|는)?\s*$/.test(prefix) && /^거르/.test(m[0])) {
         continue
       } else if (/전쟁/.test(prefix)) {
         uncertain('ambiguous_target', ['폭력', '상실'])

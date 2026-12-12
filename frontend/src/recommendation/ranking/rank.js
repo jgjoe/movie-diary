@@ -1,5 +1,13 @@
 import { preferencesFor, toneMatch } from '../rules/preferences.js'
 
+function defaultToneFor(movie) {
+  const warm = /다정|포근|따뜻|친절|유쾌|웃음|즐거|환대|신나|재미있|행복/
+    .test(movie.topics.join(' ') + ' ' + movie.evidence)
+  const present = ['비극', '상실', '공포', '폭력']
+    .filter((axis) => movie.avoid_review[axis] === 'present')
+  return Number(warm) - present.length
+}
+
 export function rank(pool, analysis) {
   const { topic, intent } = analysis
   const preferences = preferencesFor(analysis)
@@ -26,10 +34,12 @@ export function rank(pool, analysis) {
           10 * quality) /
         (known ? 100 : 45)
       const tier = demote ? 3 : explicit ? 0 : matches.length || relevance ? 1 : 2
-      return { m, card, score, direction, matches, tier }
+      const defaultTone = tier === 2 && !known && !preferences.requested.size
+        ? defaultToneFor(m) : 0
+      return { m, card, score, direction, matches, tier, defaultTone }
     })
     .filter((row) => !known || row.direction)
-  scored.sort((a, b) => b.score - a.score || (a.m.id < b.m.id ? -1 : 1))
+  scored.sort((a, b) => b.score - a.score || b.defaultTone - a.defaultTone || (a.m.id < b.m.id ? -1 : 1))
   const result = [],
     groups = new Set()
   for (const tier of [0, 1, 2, 3]) {

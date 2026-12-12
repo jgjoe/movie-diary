@@ -1,3 +1,5 @@
+import { segment } from '../src/recommendation/rules/segment.js'
+import { preferencesFor, toneMatch } from '../src/recommendation/rules/preferences.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { normalize } from '../src/recommendation/rules/normalize.js'
@@ -30,4 +32,24 @@ test('four fields with verbatim topics even at offset zero', () => {
     )
   }
   assert.throws(() => analyzeDiary(' '))
+})
+
+test('한데 connects mood clauses but preserves concessions and gatherings', () => {
+  for (const s of ['친구들이랑 한데 모여서 놀았어', '폭력적인 영화가 보고싶긴 한데 그런 건 좀 그래'])
+    assert.equal(segment(normalize(s)).length, 1)
+  assert.deepEqual(segment(normalize('우울한데 영화 보고싶어')).map((c) => c.text), ['우울', '영화 보고싶어'])
+})
+
+test('negative mood is distinct from an upbeat request', () => {
+  const upbeat = (s) => toneMatch(preferencesFor(analyzeDiary(s)), { topics: ['유쾌'], evidence: '' })
+  for (const s of ['부모님이랑 갈등이 있었어. 기분이 좋지가 않네.', '기분이 안 좋아', '기분 안 좋은 하루']) {
+    assert.equal(analyzeDiary(s).emotion, '슬픔', s)
+    assert.equal(upbeat(s).relevance, 0, s)
+  }
+  for (const s of ['기분 좋게 만들어줄 영화', '기분 좋아지는 영화', '기분이 나아질 영화', '기분 풀리는 영화']) {
+    assert.equal(analyzeDiary(s).intent, '기분전환', s)
+    assert.equal(upbeat(s).explicit, 1, s)
+  }
+  for (const s of ['스트레스 풀릴 영화', '속이 확 풀리는 영화'])
+    assert.equal(analyzeDiary(s).intent, '해소', s)
 })

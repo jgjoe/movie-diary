@@ -1,3 +1,4 @@
+import { rank } from '../src/recommendation/ranking/rank.js'
 import { analyzeDiary } from '../src/recommendation/rules/analyzeDiary.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -62,4 +63,28 @@ test('ordinary past conditions and cooking do not defer recommendations', () => 
   }
   for (const s of ['다큐만 아니면 돼', '뮤지컬만 아니면 괜찮아', '곤충 나오는 장면 넣지 마', '병원 영화만 아니면 돼', '불편한 내용 안 넣어 주세요'])
     assert.equal(recommend(analyzeDiary(s), data).items.length, 0, s)
+})
+
+test('default tone only breaks unmatched ties without direction or request', () => {
+  const movie = (id, tag, evidence, axes = []) => ({
+    m: {
+      id, group: id, topics: [tag], evidence, directions: ['위로'],
+      avoid_review: Object.fromEntries(axes.map((axis) => [axis, 'present'])),
+    },
+    card: { poster: 'placeholder' },
+  })
+  const pool = [movie('a', '일상', ''), movie('b', '일상', '따뜻한 이야기')]
+  const order = (analysis, rows = pool) => rank(rows, analysis).map((row) => row.m.id)
+  assert.deepEqual(order(a), ['b', 'a'])
+  assert.deepEqual(order({ ...a, topic: ['일상'] }), ['a', 'b'])
+  assert.deepEqual(order({ ...a, intent: '위로' }), ['a', 'b'])
+  const requested = analyzeDiary('음악 영화 추천')
+  assert.equal(requested.intent, '미정')
+  assert.deepEqual(order(requested), ['a', 'b'])
+  assert.deepEqual(order(JSON.parse(JSON.stringify(requested))), ['b', 'a'])
+  for (const axis of ['비극', '상실', '공포', '폭력']) {
+    const rows = [movie('0', '일상', '', [axis]), pool[0], movie('c', '유쾌', '')]
+    assert.deepEqual(order(a, rows), ['c', 'a', '0'])
+    assert.deepEqual(rank(rows, a).map((r) => r.score), [0, 0, 0])
+  }
 })

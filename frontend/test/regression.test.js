@@ -29,6 +29,7 @@ test('development minimal pairs', () => {
         assert.equal(rank(pool, a)[0].m.group, r.first, r.diary)
       }
       if (r.reason) assert.equal(a.uncertain_avoid[0]?.reason, r.reason, r.diary)
+      if (r.emotion) assert.equal(a.emotion, r.emotion, r.diary)
       if (r.intent) assert.equal(a.intent, r.intent, r.diary)
       assert.equal(a.uncertain_avoid.length, r.uncertain?.length ?? (r.reason ? 1 : 0), r.diary)
       assert.deepEqual(a.avoid, r.avoid, r.diary)

@@ -2,7 +2,7 @@ export function segment({ text, map }) {
   const parts = []
   // Keep lists together until their shared predicate.
   const boundary =
-    /“[^”]*”|‘[^’]*’|"[^"]*"|'[^']*'|[.!?;\n]+|지만|(?<=괜찮|좋|싶|싫)은데|는데|말고(?!사)|대신|그래도|,/g
+    /“[^”]*”|‘[^’]*’|"[^"]*"|'[^']*'|[.!?;\n]+|지만|(?<=괜찮|좋|싶|싫)은데|(?<=우울|피곤|심심|답답|속상|허전|불안|지루|무기력|울적|쓸쓸)한데|는데|말고(?!사)|대신|그래도|,/g
   let start = 0
   function add(end, link) {
     const value = text.slice(start, end).trim()

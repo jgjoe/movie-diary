@@ -1,7 +1,7 @@
 import { negative } from './lexicon.js'
 
 // Input cues and corresponding reviewed movie descriptors.
-const upbeat = /신나|신난|들뜬|경쾌|텐션|밝은|즐거/
+const upbeat = /신나|신난|들뜬|경쾌|텐션|밝은|즐거|기분\s*좋게\s*(?:만드|만들|해주|해\s*주)|기분[이가]?\s*(?:좋아[지질져]|나아[지질져]|풀[리릴려])|기분[이가]?\s*(?!안\s*)좋(?!지)/
 const tones = [
   [/웃|코미디|유쾌|개그/, /웃음|웃기|코미디|유머|개그|소동/, /유쾌|재미있/],
   [/로맨스|멜로|설[레렘]|연애|사랑/, /로맨스|멜로|설렘|첫사랑|연인|(?:^|\s)사랑(?:\s|$)/],

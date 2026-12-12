@@ -248,3 +248,11 @@
 {"evaluation_eligible":false,"left":{"diary":"다큐만 아니면 돼","avoid":[],"reason":"unmapped_target"},"right":{"diary":"다큐만 아니면 봤을 텐데","avoid":[]}}
 {"evaluation_eligible":false,"left":{"diary":"뮤지컬만 아니면 괜찮아","avoid":[],"reason":"unmapped_target"},"right":{"diary":"뮤지컬만 아니면 봤을 텐데","avoid":[]}}
 {"evaluation_eligible":false,"left":{"diary":"공포만 아니면 볼 수 있다","avoid":["공포"]},"right":{"diary":"공포만 아니면 봤을 텐데","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"폭력적인 영화가 보고싶긴 한데 그런 건 좀 그래","avoid":["폭력"]},"right":{"diary":"폭력적인 영화가 보고싶긴 한데 시간이 없어","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"비 와서 우울한데 기분 좋게 만드는 영화 보고싶어.","avoid":[],"intent":"기분전환","emotion":"슬픔"},"right":{"diary":"비 와서 우울한데 따뜻한 영화 보고싶어.","avoid":[],"intent":"위로","emotion":"슬픔"}}
+{"evaluation_eligible":false,"left":{"diary":"오늘 너무 기분 좋은 하루야. 하루를 완벽하게 마무리해주는 영화 뭐 없을까?","avoid":[],"intent":"이어가기","emotion":"기쁨"},"right":{"diary":"오늘 너무 힘들었어. 하루를 마무리해주는 영화","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"좋은 하루를 마무리해 주는 영화","avoid":[],"intent":"이어가기"},"right":{"diary":"기분 안 좋은 하루를 마무리해 주는 영화","avoid":[],"intent":"미정"}}
+{"evaluation_eligible":false,"left":{"diary":"힘든 하루를 마무리해주는 따뜻한 영화","avoid":[],"intent":"위로"},"right":{"diary":"힘든 하루를 완벽하게 마무리해주는 따뜻한 영화","avoid":[],"intent":"위로"}}
+{"evaluation_eligible":false,"left":{"diary":"기분이 풀릴 영화","avoid":[],"intent":"기분전환"},"right":{"diary":"속이 확 풀릴 영화","avoid":[],"intent":"해소"}}
+{"evaluation_eligible":false,"left":{"diary":"부모님이랑 갈등이 있었어. 기분이 좋지가 않네.","avoid":[],"emotion":"슬픔"},"right":{"diary":"부모님이랑 갈등이 있었어.","avoid":[],"emotion":"상처"}}
+{"evaluation_eligible":false,"left":{"diary":"아침을 거르고 나왔어","avoid":[]},"right":{"diary":"식사는 거르고 일했어","avoid":[]}}
