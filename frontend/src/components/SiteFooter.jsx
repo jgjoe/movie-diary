@@ -12,6 +12,12 @@ export default function SiteFooter() {
           />
           <p lang="en">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
           <p>OTT 시청 정보 제공 · JustWatch</p>
+          <p>
+            글꼴 고운바탕 ·{' '}
+            <a href={`${import.meta.env.BASE_URL}FONT-LICENSES.txt`} className="site-footer__link">
+              SIL Open Font License 1.1
+            </a>
+          </p>
         </div>
         <p className="site-footer__notice">
           <strong>시제품 안내</strong>

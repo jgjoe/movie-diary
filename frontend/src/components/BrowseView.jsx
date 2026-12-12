@@ -77,8 +77,9 @@ export default function BrowseView({ index }) {
                 onClick={() => setSelectedId(m.id)}
                 aria-label={`${m.title} 자세히 보기`}
               >
-                <PosterPlaceholder movie={m} size="sm" />
-                <span className="shelf__title">{m.title}</span>
+                {/* The poster carries title and rating; the caption adds only
+                    the topics, so nothing is printed twice. */}
+                <PosterPlaceholder movie={m} size="sm" showTopics={false} />
                 <span className="shelf__topics">{m.topics.slice(0, 3).join(' · ')}</span>
               </button>
             </li>

@@ -35,7 +35,7 @@ export default function MovieDialog({ movie, onClose }) {
             <X size={20} aria-hidden="true" />
           </button>
           <div className="sheet__poster">
-            <PosterPlaceholder movie={movie} size="lg" />
+            <PosterPlaceholder movie={movie} size="lg" showTitle={false} showRating={false} showTopics={false} />
           </div>
           <div className="sheet__info">
             <h2 id="sheet-title" className="sheet__title">

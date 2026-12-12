@@ -25,6 +25,9 @@
   --radius-sm: 8px;
   --font: 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕',
     'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif;
+  /* Bundled locally (src/fonts/gowun-batang.css); the serif voice for titles,
+     posters and the diary. Installed myeongjo faces cover the swap gap. */
+  --font-serif: 'Gowun Batang', 'AppleMyungjo', 'Batang', '바탕', 'Noto Serif KR', serif;
   color-scheme: dark;
 }
 

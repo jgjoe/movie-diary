@@ -1,14 +1,24 @@
 // Typographic stand-in for a poster that has not been reviewed for display.
 // Colour follows the series (group); a quiet line motif follows the topics.
-// Everything is drawn inline, so no image or font is ever requested.
+// Everything is drawn inline; the only download is the bundled serif title face.
 import { motifFor } from '../lib/posterMotif.js'
 
 const fields = ['velvet', 'teal', 'ochre', 'moss', 'dusk', 'plum']
 
+// FNV-1a with a final avalanche: Hangul code points share their high bits, so
+// a plain multiply-and-add hash piled most of the shelf onto two fields.
 function fieldFor(key) {
-  let h = 0
-  for (const ch of String(key)) h = (h * 31 + ch.codePointAt(0)) >>> 0
-  return fields[h % fields.length]
+  let h = 0x811c9dc5
+  for (const ch of String(key)) {
+    h ^= ch.codePointAt(0)
+    h = Math.imul(h, 0x01000193)
+  }
+  h ^= h >>> 16
+  h = Math.imul(h, 0x85ebca6b)
+  h ^= h >>> 13
+  h = Math.imul(h, 0xc2b2ae35)
+  h ^= h >>> 16
+  return fields[(h >>> 0) % fields.length]
 }
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.2, vectorEffect: 'non-scaling-stroke' }
@@ -77,26 +87,43 @@ export function RatingMark({ size = 'md' }) {
   )
 }
 
-export default function PosterPlaceholder({ movie, size = 'md' }) {
+// The poster sits next to real text that already names the film, so callers
+// switch off whatever that text repeats: a ticket keeps only mood and topics
+// (title and rating are in its body), a shelf drops the topics its caption lists.
+export default function PosterPlaceholder({
+  movie,
+  size = 'md',
+  showTitle = true,
+  showRating = true,
+  showTopics = true,
+}) {
   const field = fieldFor(movie.group && movie.group !== '단독' ? movie.group : movie.id)
   const motif = motifFor(movie.topics)
   const long = movie.title.length > 14
+  const rating = showRating && movie.rating !== null
+  const topics = showTopics && movie.topics?.length ? movie.topics.slice(0, 2).join(' · ') : null
   return (
-    <div className={`poster poster--${field} poster--${size}`} data-motif={motif} aria-hidden="true">
+    <div
+      className={`poster poster--${field} poster--${size}${showTitle ? '' : ' poster--untitled'}`}
+      data-motif={motif}
+      aria-hidden="true"
+    >
       <svg className="poster__art" viewBox="0 0 200 300" preserveAspectRatio="xMidYMin slice">
         <Motif kind={motif} />
       </svg>
       <div className="poster__frame">
         <span className="poster__house">오늘극장</span>
-        <span className={`poster__title${long ? ' poster__title--long' : ''}`}>
-          {movie.title}
-        </span>
-        <span className="poster__foot">
-          {movie.rating !== null && <RatingMark size="sm" />}
-          {movie.topics?.length ? (
-            <span className="poster__topics">{movie.topics.slice(0, 2).join(' · ')}</span>
-          ) : null}
-        </span>
+        {showTitle && (
+          <span className={`poster__title${long ? ' poster__title--long' : ''}`}>
+            {movie.title}
+          </span>
+        )}
+        {(rating || topics) && (
+          <span className="poster__foot">
+            {rating && <RatingMark size="sm" />}
+            {topics && <span className="poster__topics">{topics}</span>}
+          </span>
+        )}
       </div>
     </div>
   )

@@ -23,64 +23,100 @@ function ConfirmRow({ text, confirmLabel, onConfirm, onCancel }) {
   )
 }
 
+// '2026년 12월 13일 일요일' → a big '12.13' on the stub with year and weekday
+// beneath; anything else is shown as written.
+function stubDate(date) {
+  const m = /(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*(\S+)?/.exec(date ?? '')
+  if (!m) return null
+  return { day: `${m[2]}.${m[3].padStart(2, '0')}`, sub: [m[1], m[4]].filter(Boolean).join(' · ') }
+}
+
 function Entry({ entry, onDelete }) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const stub = stubDate(entry.date)
+  const marks = [
+    entry.legacy && { key: 'legacy', className: 'mark', text: '이전 버전 기록' },
+    entry.corrected && { key: 'corrected', className: 'mark', text: '1회 교정' },
+    statusLabel[entry.status] && {
+      key: 'status',
+      className: `mark mark--${entry.status}`,
+      text: statusLabel[entry.status],
+    },
+  ].filter(Boolean)
   return (
     <li className="entry">
-      <div className="entry__head">
-        <p className="entry__date">{entry.date ?? '날짜 기록 없음'}</p>
-        <div className="entry__marks">
-          {entry.legacy && <span className="mark">이전 버전 기록</span>}
-          {entry.corrected && <span className="mark">1회 교정</span>}
-          {statusLabel[entry.status] && (
-            <span className={`mark mark--${entry.status}`}>{statusLabel[entry.status]}</span>
-          )}
-        </div>
+      {/* The stub torn off at the perforation: when this screening happened. */}
+      <div className="entry__stub">
+        {stub ? (
+          <p className="entry__date">
+            <span className="sr-only">{entry.date}</span>
+            <span className="entry__day" aria-hidden="true">
+              {stub.day}
+            </span>
+            <span className="entry__sub" aria-hidden="true">
+              {stub.sub}
+            </span>
+          </p>
+        ) : (
+          <p className="entry__date entry__date--raw">{entry.date ?? '날짜 기록 없음'}</p>
+        )}
       </div>
 
-      <p className={`entry__diary${open ? '' : ' is-clamped'}`}>{entry.diary || '(본문 없음)'}</p>
-
-      {entry.movies.length > 0 && (
-        <div className="entry__movies">
-          <p className="entry__movies-label">그날의 상영작</p>
-          <ul className={open ? 'entry__movie-list is-open' : 'entry__movie-list'}>
-            {entry.movies.map((m) => (
-              <li key={m.id}>
-                <span className="entry__movie-title">{m.title}</span>
-                {open && m.reason && (
-                  <span className="entry__movie-reason">{splitReason(m.reason).sentence}</span>
-                )}
-              </li>
+      <div className="entry__main">
+        {marks.length > 0 && (
+          <div className="entry__marks">
+            {marks.map((m) => (
+              <span key={m.key} className={m.className}>
+                {m.text}
+              </span>
             ))}
-          </ul>
-        </div>
-      )}
+          </div>
+        )}
 
-      {confirming ? (
-        <ConfirmRow
-          text="이 기록을 지울까요? 지우면 되돌릴 수 없어요."
-          confirmLabel="지우기"
-          onConfirm={() => onDelete(entry.id)}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        <div className="entry__actions">
-          <button
-            type="button"
-            className="link-btn"
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <ChevronDown size={16} aria-hidden="true" className={open ? 'is-flipped' : ''} />
-            {open ? '접기' : '펼쳐 보기'}
-          </button>
-          <button type="button" className="icon-btn" onClick={() => setConfirming(true)}>
-            <Trash2 size={16} aria-hidden="true" />
-            <span>지우기</span>
-          </button>
-        </div>
-      )}
+        <p className={`entry__diary${open ? '' : ' is-clamped'}`}>{entry.diary || '(본문 없음)'}</p>
+
+        {entry.movies.length > 0 && (
+          <div className="entry__movies">
+            <p className="entry__movies-label">그날의 상영작</p>
+            <ol className={open ? 'entry__movie-list is-open' : 'entry__movie-list'}>
+              {entry.movies.map((m) => (
+                <li key={m.id}>
+                  <span className="entry__movie-title">{m.title}</span>
+                  {open && m.reason && (
+                    <span className="entry__movie-reason">{splitReason(m.reason).sentence}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {confirming ? (
+          <ConfirmRow
+            text="이 기록을 지울까요? 지우면 되돌릴 수 없어요."
+            confirmLabel="지우기"
+            onConfirm={() => onDelete(entry.id)}
+            onCancel={() => setConfirming(false)}
+          />
+        ) : (
+          <div className="entry__actions">
+            <button
+              type="button"
+              className="link-btn"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+            >
+              <ChevronDown size={16} aria-hidden="true" className={open ? 'is-flipped' : ''} />
+              {open ? '접기' : '펼쳐 보기'}
+            </button>
+            <button type="button" className="icon-btn" onClick={() => setConfirming(true)}>
+              <Trash2 size={16} aria-hidden="true" />
+              <span>지우기</span>
+            </button>
+          </div>
+        )}
+      </div>
     </li>
   )
 }

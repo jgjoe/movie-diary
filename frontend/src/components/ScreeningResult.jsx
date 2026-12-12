@@ -2,6 +2,7 @@ import { forwardRef, useRef } from 'react'
 import {
   BookmarkCheck,
   BookmarkPlus,
+  ChevronDown,
   CircleAlert,
   CircleCheck,
   PauseCircle,
@@ -76,44 +77,28 @@ const ScreeningResult = forwardRef(function ScreeningResult(
         {corrected && <span className="stamp">1회 교정 반영</span>}
       </div>
 
+      {/* One curator line and the filtered axes up front; the quoted sentences
+          fold away so the tickets lead. The claim notice is never folded. */}
       <div className="reading">
-        <h3 className="reading__title">일기에서 읽어 낸 것</h3>
-        <dl className="reading__list">
-          <div>
-            <dt>고른 방향</dt>
-            <dd>
-              {result.intentPhrase
-                ? `${result.intentPhrase}으로 골라 봤어요.`
-                : '바라는 방향이 뚜렷하지 않아 고루 골랐어요.'}
-            </dd>
+        <p className="reading__line">
+          {result.intentPhrase
+            ? `일기를 읽고 ${result.intentPhrase}으로 골라 봤어요.`
+            : '바라는 방향이 뚜렷하지 않아 고루 골랐어요.'}
+        </p>
+        {result.appliedAxes.length > 0 && (
+          <div className="reading__axes">
+            <span className="reading__axes-label" id="reading-axes">
+              걸러 낸 요소
+            </span>
+            <ul className="tags" aria-labelledby="reading-axes">
+              {result.appliedAxes.map((k) => (
+                <li key={k} className="tag tag--axis">
+                  {k}
+                </li>
+              ))}
+            </ul>
           </div>
-          <div>
-            <dt>눈여겨본 문장</dt>
-            <dd>
-              <ul className="quotes">
-                {result.topic.map((t, i) => (
-                  <li key={i}>“{clip(t)}”</li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-          <div>
-            <dt>걸러 낸 요소</dt>
-            <dd>
-              {result.appliedAxes.length ? (
-                <ul className="tags">
-                  {result.appliedAxes.map((k) => (
-                    <li key={k} className="tag tag--axis">
-                      {k}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                '따로 뺀 요소는 없어요.'
-              )}
-            </dd>
-          </div>
-        </dl>
+        )}
         {notice && (
           <div className={`notice notice--${notice.tone}`} role="status">
             <Icon size={18} aria-hidden="true" />
@@ -123,10 +108,31 @@ const ScreeningResult = forwardRef(function ScreeningResult(
             </div>
           </div>
         )}
-        <p className="reading__aside">
-          짐작이 빗나갔다면 일기 문장을 고쳐 다시 골라 보세요. 감정을 단정하지 않고, 적힌 표현만으로
-          골라요.
-        </p>
+        <details className="reading__more">
+          <summary>
+            <ChevronDown size={16} aria-hidden="true" className="reading__chev" />
+            일기에서 읽어 낸 근거 보기
+          </summary>
+          <div className="reading__detail">
+            {result.topic.length > 0 && (
+              <>
+                <p className="reading__detail-label">눈여겨본 문장</p>
+                <ul className="quotes">
+                  {result.topic.map((t, i) => (
+                    <li key={i}>“{clip(t)}”</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {result.appliedAxes.length === 0 && (
+              <p className="reading__detail-note">따로 뺀 요소는 없어요.</p>
+            )}
+            <p className="reading__aside">
+              짐작이 빗나갔다면 일기 문장을 고쳐 다시 골라 보세요. 감정을 단정하지 않고, 적힌
+              표현만으로 골라요.
+            </p>
+          </div>
+        </details>
       </div>
 
       {hasItems && (
@@ -136,6 +142,10 @@ const ScreeningResult = forwardRef(function ScreeningResult(
               <Ticket key={item.id} item={item} meta={metaFor(item.id)} order={i + 1} />
             ))}
           </div>
+          {/* Said once for the row instead of an empty field on every ticket. */}
+          {result.items.some((m) => !m.synopsis || !m.ott) && (
+            <p className="tickets__note">줄거리와 볼 수 있는 곳은 검수를 마친 작품에만 보여 드려요.</p>
+          )}
           <div className="reroll">
             <button
               type="button"

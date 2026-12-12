@@ -1,7 +1,19 @@
+import { useLayoutEffect } from 'react'
 import { Lock } from 'lucide-react'
 import { EXAMPLES } from '../lib/examples.js'
 
 const MAX = 2000
+
+// The page grows with the diary instead of offering a resize grip; past the
+// CSS max-height it scrolls inside the ruled paper.
+function useAutoHeight(ref, value) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [ref, value])
+}
 
 function today() {
   return new Date().toLocaleDateString('ko-KR', {
@@ -14,6 +26,7 @@ function today() {
 
 export default function DiaryComposer({ value, onChange, onSubmit, textareaRef }) {
   const empty = !value.trim()
+  useAutoHeight(textareaRef, value)
   const submit = (e) => {
     e.preventDefault()
     if (!empty) onSubmit()

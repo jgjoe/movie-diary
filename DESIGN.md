@@ -24,29 +24,34 @@ colors:
   rating-all: "#2f9a52"
 typography:
   display:
-    fontFamily: "'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif"
-    fontSize: "1.75rem"
-    fontWeight: 800
+    fontFamily: "'Gowun Batang', 'AppleMyungjo', 'Batang', '바탕', 'Noto Serif KR', serif"
+    fontSize: "1.875rem"
+    fontWeight: 700
     lineHeight: 1.3
-    letterSpacing: "-0.03em"
+    letterSpacing: "-0.02em"
   headline:
-    fontFamily: "'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif"
-    fontSize: "1.375rem"
-    fontWeight: 800
+    fontFamily: "'Gowun Batang', 'AppleMyungjo', 'Batang', '바탕', 'Noto Serif KR', serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
     letterSpacing: "-0.02em"
   title:
-    fontFamily: "'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 800
+    fontFamily: "'Gowun Batang', 'AppleMyungjo', 'Batang', '바탕', 'Noto Serif KR', serif"
+    fontSize: "1.375rem"
+    fontWeight: 700
     lineHeight: 1.35
     letterSpacing: "-0.02em"
+  curator:
+    fontFamily: "'Gowun Batang', 'AppleMyungjo', 'Batang', '바탕', 'Noto Serif KR', serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.6
   body:
     fontFamily: "'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.65
   diary:
-    fontFamily: "'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif"
+    fontFamily: "'Gowun Batang', 'AppleMyungjo', 'Batang', '바탕', 'Noto Serif KR', serif"
     fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: "2rem"
@@ -145,7 +150,7 @@ components:
 
 오늘극장은 불 꺼진 작은 상영관에 일기장 한 장만 등불 아래 놓인 장면을 화면으로 옮긴다. 바탕은 따뜻한 검은 갈색(`--house`)이고, 빛은 호박색 등불(`--lamp`) 한 가지뿐이다. 일기를 쓰는 곳만 종이색(`--paper`)으로 밝고, 추천 결과는 절취선과 펀치 구멍이 있는 종이 입장권(`.ticket`)으로 나온다. 로고(`frontend/public/logo.svg`)도 같은 이야기를 한다. 호박색 입장권에 그믐달이 뚫려 있다.
 
-화면은 조용하고 손으로 쓰는 느낌을 지킨다. 장식은 등불이 비치는 방향(위쪽 호박빛, 아래쪽 벨벳빛의 `radial-gradient`)과 종이의 결 정도에 그친다. 포스터는 검수 전 이미지를 쓰지 않고 색면과 선 모티프로 그린 타이포그래피 포스터(`PosterPlaceholder`)로 대신한다. 모든 그림은 인라인 SVG와 CSS로 그리므로 화면을 그리는 데 외부 요청이 하나도 나가지 않는다.
+화면은 조용하고 손으로 쓰는 느낌을 지킨다. 장식은 등불이 비치는 방향(위쪽 호박빛, 아래쪽 벨벳빛의 `radial-gradient`)과 종이의 결 정도에 그친다. 포스터는 검수 전 이미지를 쓰지 않고 색면과 선 모티프로 그린 타이포그래피 포스터(`PosterPlaceholder`)로 대신한다. 모든 그림은 인라인 SVG와 CSS로 그리고, 글꼴은 같은 사이트에서 내려받는 고운바탕 하나뿐이라 화면을 그리는 데 외부 도메인 요청이 하나도 나가지 않는다.
 
 이 North Star는 `frontend/src/App.css` 첫 줄 주석("a small dark auditorium, one lit diary page, paper-stub tickets")과 로고 주석("an amber admit-one ticket with a late-night crescent")에서 가져온 것이다. 사용자 인터뷰로 확정한 이름은 아니다.
 
@@ -153,7 +158,7 @@ components:
 - 어두운 갈색 극장, 빛은 호박색 등불 하나(`--lamp`)
 - 밝은 면은 일기 종이(`.page`) 하나뿐
 - 결과는 절취선 입장권(`.ticket`), 포스터는 직접 그린 타이포그래피 포스터
-- 웹폰트·이미지·외부 요청 없이 시스템 한글 글꼴과 인라인 SVG로만 그림
+- 외부 요청 없이 그림: 글꼴은 사이트에 함께 담은 고운바탕(OFL) 하나와 시스템 한글 산세리프, 그림은 인라인 SVG
 - 작은 화면에서는 한 손 하단 탭 바(`.tab-bar`)와 44px 터치 영역
 
 ## Colors
@@ -202,32 +207,39 @@ components:
 
 ## Typography
 
-**Body Font:** `--font` = 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif. 기기에 설치된 한글 글꼴을 순서대로 쓴다. `@font-face`나 웹폰트 요청은 없다(외부 전송 0건 원칙). 제목과 본문 모두 이 한 가지 글꼴을 쓰고, 위계는 굵기(400–800)와 크기로만 만든다.
+**두 목소리.** 제목·포스터·일기는 붓으로 쓴 듯한 명조 `--font-serif`, 나머지 UI는 기기 한글 산세리프 `--font`가 맡는다.
+
+- **`--font-serif`** = 'Gowun Batang', 'AppleMyungjo', 'Batang', '바탕', 'Noto Serif KR', serif. 고운바탕(SIL OFL 1.1) 400·700을 `@fontsource/gowun-batang`에서 woff2 unicode-range 조각으로 가져와 `frontend/src/fonts/gowun-batang.css`(woff2 소스만 남긴 사본)로 번들한다. 조각은 화면에 그 글자가 나올 때만 같은 사이트에서 내려받는다. 교체 동안(`font-display: swap`)은 기기의 명조가 대신한다.
+- **`--font`** = 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Nanum Gothic', system-ui, sans-serif. 본문·라벨·버튼·칩·메타. 내려받는 글꼴 파일이 없다.
+- 쓰는 곳(serif): `.brand__name`, `.today__title`·`.view__title`, `.screening__title`, `.reading__line`, `.quotes`, `.ticket__title`, `.sheet__title`, `.poster__title`, `.page__text`(일기), `.entry__day`·`.entry__diary`(일기장). 고운바탕은 400·700뿐이므로 serif 제목은 700, 일기와 큐레이터 문장은 400이다. 800을 serif에 쓰지 않는다(가짜 굵기).
 
 `body`는 `word-break: keep-all`과 `overflow-wrap: anywhere`로 한국어 어절 단위 줄바꿈을 지키면서 긴 문자열 넘침을 막는다. 큰 제목은 `text-wrap: balance`, 소개 문장은 `text-wrap: pretty`를 쓴다.
 
 ### Hierarchy
-- **Display** (800, 1.75rem/28px, line-height 1.3, -0.03em; 560px 이하 1.5rem): 화면 제목 `.today__title`, `.view__title`.
-- **Sheet title** (800, 1.5rem, 1.3, -0.03em): 상세 시트 `.sheet__title`.
-- **Headline** (800, 1.375rem, -0.02em): `.screening__title`("오늘의 상영작").
-- **Title** (800, 1.25rem, 1.35, -0.02em): 입장권 제목 `.ticket__title`. 브랜드 `.brand__name`은 800, 1.125rem, -0.02em.
-- **Section** (800, 1.0625rem): `.correction__title`, `.empty__title`(700).
-- **Body** (400, 1rem, 1.65): 기본 본문. 긴 문단은 line-height를 올린다(`.ticket__reason` 1.7, `.sheet__note` 1.75, `.entry__diary` 1.8). 소개 문장 폭은 `max-width: 34em`.
-- **Diary** (400, 1.0625rem, line-height 2rem): 일기 textarea. 2rem 간격의 종이 줄 배경과 행간이 맞물린다.
-- **Button** (700, 0.9375rem/15px): `.btn`, `.link-btn`(600). `.btn--sm`은 0.875rem.
-- **Label** (600, 0.8125rem/13px): `.tag`, `.examples__label`, `.ticket__order`(700), 메타 문구. 가장 작은 글자는 0.75rem(`.mark`, `.chip__note`, 탭 바 라벨, 개수 배지 `.tabs__count`)과 0.6875rem(`.tab-bar__count`)이다.
-- **Poster** (container query 단위): `.poster__title` 800, 11.5cqi, line-height 1.22, -0.03em; 14자를 넘는 제목은 `.poster__title--long` 9cqi. `.poster__house` max(9px, 5.4cqi), 자간 0.12em. `.poster__topics` max(10px, 5.6cqi), line-height 1.35. 560px 이하 입장권의 가로형 포스터는 더 촘촘한 단계(제목 9cqi, 긴 제목 7cqi, 극장명 max(9px, 4.2cqi))를 쓴다.
+- **Display** (serif 700, 1.875rem, line-height 1.3, -0.02em; 560px 이하 1.625rem): 화면 제목 `.today__title`, `.view__title`.
+- **Sheet title** (serif 700, 1.625rem, 1.3, -0.02em): 상세 시트 `.sheet__title`.
+- **Headline** (serif 700, 1.5rem, -0.02em): `.screening__title`("오늘의 상영작").
+- **Title** (serif 700, 1.375rem, 1.35, -0.02em): 입장권 제목 `.ticket__title`. 브랜드 `.brand__name`은 serif 700, 1.1875rem, -0.01em.
+- **Curator** (serif 400, 1.125rem, 1.6, `--text-2`; 560px 이하 1.0625rem): 결과 위 한 줄 `.reading__line`.
+- **Section** (sans 800, 1.0625rem): `.correction__title`, `.empty__title`(700).
+- **Body** (sans 400, 1rem, 1.65): 기본 본문. 긴 문단은 line-height를 올린다(`.ticket__reason` 1.7, `.sheet__note` 1.75, `.entry__diary` serif 1.8). 소개 문장 폭은 `max-width: 34em`.
+- **Diary** (serif 400, 1.0625rem, line-height 2rem): 일기 textarea. 2rem 간격의 종이 줄 배경과 행간이 맞물린다.
+- **Button** (sans 700, 0.9375rem/15px): `.btn`, `.link-btn`(600). `.btn--sm`은 0.875rem.
+- **Label** (sans 600, 0.8125rem/13px): `.tag`, `.examples__label`, `.reading__axes-label`, `.ticket__order`(700), 메타 문구. 가장 작은 글자는 0.75rem(`.mark`, `.chip__note`, 탭 바 라벨, 개수 배지 `.tabs__count`, 일기장 순번)과 0.6875rem(`.tab-bar__count`)이다.
+- **Poster** (container query 단위): `.poster__title` serif 700, 11.5cqi, line-height 1.25, -0.02em; 14자를 넘는 제목은 `.poster__title--long` 9cqi. `.poster__house` max(9px, 5.4cqi), 자간 0.12em. `.poster__topics` max(10px, 5.6cqi), line-height 1.35. 560px 이하 입장권의 가로형 포스터는 더 촘촘한 단계(긴 제목 7cqi, 극장명 max(9px, 4.2cqi))를 쓴다.
 
-숫자(글자 수, 편 수, 개수 배지)는 `font-variant-numeric: tabular-nums`로 쓴다.
+숫자(글자 수, 편 수, 개수 배지, 일기장 날짜)는 `font-variant-numeric: tabular-nums`로 쓴다.
 
-**The No Webfont Rule.** 글꼴 파일을 내려받지 않는다. 브랜드 표현이 필요해도 `--font` 스택 안에서 굵기와 자간으로 해결한다.
+**The Bundled Serif Rule.** 내려받는 글꼴은 사이트 안에 번들한 고운바탕 하나다. 글꼴을 다른 도메인(CDN·Google Fonts)에서 불러오지 않는다. 두 번째 글꼴을 들이기 전에 빌드 `dist/assets/*.woff2` 합계와 첫 화면 실제 전송 바이트를 잰다. 2026-12-13 실측: 고운바탕만 쓸 때 첫 화면 글꼴 11개 177,664B(전체 전송 317,587B), 모든 화면을 돌아도 32개 556,520B. IBM Plex Sans KR 400·600·700을 본문에 더하면 첫 화면 글꼴 36개 541,004B(전체 779,420B), CSS gzip 45KB→143KB로 늘어 들이지 않았다. 고지는 `frontend/public/FONT-LICENSES.txt`(OFL 전문)와 푸터 "글꼴 고운바탕 · SIL Open Font License 1.1" 링크다.
 
 ## Layout
 
 - **셸:** `.site-header__inner`, `.main`, `.site-footer__inner`가 `max-width: 1040px` 가운데 정렬이다. 좌우 여백은 `.app`의 `--gutter-l`/`--gutter-r` = `max(20px, env(safe-area-inset-left/right))`, 560px 이하에서는 `max(16px, …)`.
-- **읽기 단:** 오늘 화면, 결과의 `.reading`·`.correction`·`.screening__actions`, 일기장(`.view`)은 `max-width: 720px` 한 단이다. 둘러보기(`.view--wide`)만 셸 너비 전체를 쓴다.
-- **세로 리듬:** `.main` 패딩 40px/72px(560px 이하 28px/56px). 결과 영역 `.screening`은 위로 56px 띄우고, 머리에 32px 패딩과 `--line` 위 선을 둔다. 묶음 안은 6–16px, 묶음 사이는 20–28px.
-- **입장권:** `.tickets`는 가로 3장(gap 20px, 한 장 `max-width: 340px`). 860px 이하는 세로로 쌓고 한 장이 가로형(포스터 132px + 본문)이 된다. 560px 이하는 다시 세로형이 되고 포스터는 `aspect-ratio: 2 / 1` 가로 띠가 된다.
+- **읽기 단:** 오늘 화면(`.today`)과 일기장(`.view`)은 `max-width: 720px` 한 단이다. 둘러보기(`.view--wide`)는 셸 너비 전체를 쓴다.
+- **결과 열:** `.screening`은 입장권 줄과 같은 폭 한 열(`max-width: 1000px`, 860px 이하 720px)이고, 머리·큐레이터 문장·알림·입장권·교정·행동 줄이 모두 같은 왼쪽·오른쪽 끝에 맞는다. 안쪽 블록에 따로 `max-width`를 걸지 않는다(펼친 근거 `.reading__detail`만 720px).
+- **세로 리듬:** `.main` 패딩 40px/72px(560px 이하 28px/56px). 결과 영역 `.screening`은 위로 56px 띄우고, 머리에 32px 패딩과 `--line` 위 선을 둔다. 묶음 안은 6–16px, 묶음 사이는 20–28px(큐레이터 묶음→입장권 24px, 입장권→교정 28px).
+- **입장권:** `.tickets`는 가로 3장(gap 20px, 한 장 `max-width: 340px`, 포스터 `16 / 9`). 860px 이하는 세로로 쌓고 한 장이 가로형(포스터 132px, `2 / 3` + 본문)이 된다. 560px 이하는 다시 세로형이 되고 포스터는 `aspect-ratio: 5 / 2` 가로 띠가 된다.
+- **교정 상자:** 861px 이상에서는 축 칩과 실행 버튼이 한 줄(버튼 오른쪽 끝)에 놓인다.
 - **둘러보기 선반:** `.shelf`는 `repeat(auto-fill, minmax(156px, 1fr))`, gap 24px/16px. 560px 이하는 2열, gap 20px/12px.
 - **상세 시트:** `.sheet`는 `width: min(760px, calc(100% - 32px))`, 본문은 220px 포스터 + 정보 2단(gap 24px). 560px 이하는 1단, 포스터 140px.
 - **헤더:** sticky, 높이 60px(560px 이하 56px), 위쪽 `env(safe-area-inset-top)` 패딩.
@@ -235,9 +247,10 @@ components:
 ### Breakpoints
 | 조건 | 바뀌는 것 |
 |---|---|
-| `max-width: 860px` | 입장권 세로 쌓기, 가로형 입장권 |
-| `max-width: 640px` | 상단 `.top-nav` 숨김 → 하단 `.tab-bar`(58px), 44px 터치 영역, `.btn` 줄바꿈, `scroll-padding-bottom` |
-| `max-width: 560px` | 좁은 여백, 헤더 56px, 세로형 입장권과 2:1 포스터, 선반 2열, 시트 1단, `.reading`·`.sheet__facts` 1열 |
+| `min-width: 861px` | 교정 상자의 칩과 실행 버튼 한 줄 |
+| `max-width: 860px` | 결과 열 720px, 입장권 세로 쌓기, 가로형 입장권 |
+| `max-width: 640px` | 상단 `.top-nav` 숨김 → 하단 `.tab-bar`(58px), 44px 터치 영역(근거 펼치기 포함), `.btn` 줄바꿈, 예시 칩 한 줄 grid, `scroll-padding-bottom` |
+| `max-width: 560px` | 좁은 여백, 헤더 56px, 세로형 입장권과 5:2 포스터, 일기장 스텁이 위 띠로, 선반 2열, 시트 1단, `.sheet__facts` 1열 |
 | `prefers-reduced-motion: reduce` | 아래 Motion 참고 |
 
 ### 가림 방지
@@ -263,10 +276,10 @@ components:
 
 ## Shapes
 
-- **모서리:** 큰 면은 `--radius`(14px: 종이, 입장권, `.reading`, `.correction`, `.entry`, `.empty`, `.device-note`), 작은 요소는 `--radius-sm`(8px: 브랜드 버튼, `.icon-btn`, `.skip-link`). 토큰 없이 쓰는 값은 버튼·`.notice`·`.confirm`·`.store-error`·`.shelf__item` 10px, 검색 입력 12px, 시트 16px, `.tag`·`.stamp`·`.mark` 6px, 칩·개수 배지 999px, 포스터 8px(안쪽 틀 4px).
-- **입장권:** 포스터와 본문 사이에 `2px dashed var(--line-strong)` 절취선, 그 양 끝에 `--house`색 20px 원(`::before`/`::after`)을 반쯤 걸쳐 펀치 구멍을 낸다. 레이아웃이 바뀌면 절취선과 구멍이 위(세로형)↔왼쪽(가로형)으로 옮겨 간다.
+- **모서리:** 큰 면은 `--radius`(14px: 종이, 입장권, `.correction`, `.entry`, `.empty`, `.device-note`), 작은 요소는 `--radius-sm`(8px: 브랜드 버튼, `.icon-btn`, `.skip-link`). 토큰 없이 쓰는 값은 버튼·`.notice`·`.confirm`·`.store-error`·`.shelf__item`·`.reading__detail` 10px, 검색 입력 12px, 시트 16px, `.tag`·`.stamp`·`.mark` 6px, 칩·개수 배지 999px, 포스터 8px(안쪽 틀 4px).
+- **입장권:** 포스터와 본문 사이에 `2px dashed var(--line-strong)` 절취선, 그 양 끝에 `--house`색 20px 원(`::before`/`::after`)을 반쯤 걸쳐 펀치 구멍을 낸다. 레이아웃이 바뀌면 절취선과 구멍이 위(세로형)↔왼쪽(가로형)으로 옮겨 간다. 일기장 `.entry`도 같은 절취선으로 날짜 스텁과 본문을 나눈다.
 - **포스터:** 기본 `aspect-ratio: 2 / 3`(데스크톱 입장권 3 / 2, 560px 이하 입장권 2 / 1). `overflow: clip`과 흐름 안의 `.poster__frame`(margin 7px, 1px 테두리 + 안쪽 outline)을 쓰므로 비율은 최소값이다. 긴 제목은 잘리지 않고 포스터가 길어진다. 모티프 SVG는 `mask-image`로 제목 블록 전에 사라진다.
-- **점선 = 아직 아님:** 비활성 ghost 버튼과 이미 적용된 축 칩(`.chip.is-applied`)은 테두리를 dashed로 바꾼다. 빈 상태(`.empty`)도 1px dashed 테두리다.
+- **점선 = 아직 아님:** 비활성 ghost 버튼과 이미 적용된 축 칩(`.chip.is-applied`)은 테두리를 dashed로 바꾼다. 빈 상태(`.empty`)도 1px dashed 테두리다. 2px dashed `--line-strong`은 절취선 전용이다.
 
 ## Components
 
@@ -286,23 +299,26 @@ components:
 - **`.is-on`** (`aria-pressed="true"`): `--lamp` 면, `--lamp-ink` 글자, 체크 아이콘.
 - **`.is-applied`** (이미 걸러진 축, `disabled`): dashed 테두리, `--text-3` 글자, `.chip__note` "이미 걸렀어요".
 - 쓰임: 예시 채우기(`.chip--quiet`), 둘러보기 빠른 주제, 교정 축(`.chip--axis`). `--quiet`·`--axis`는 선택자용 표식이고 따로 스타일이 없다.
+- 640px 이하 예시 채우기(`.examples`)는 라벨 한 줄 + 칩 3개 한 줄 grid(`repeat(3, auto)`, 칩 13px·좌우 8px)다. 320px에서도 2+1로 꺾이지 않는다.
 
 ### Diary page (Signature)
-`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 아래에 잠금 아이콘과 "이 글은 이 기기에서만 읽어요. 어디로도 보내지 않아요." 안내(`.page__privacy`).
+`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 아래에 잠금 아이콘과 "이 글은 이 기기에서만 읽어요. 어디로도 보내지 않아요." 안내(`.page__privacy`).
 
 ### Ticket (Signature)
-`Ticket.jsx`의 `.ticket`. `--house-raised` 위에 아주 옅은 위쪽 그라디언트, 1px `--line`, 14px 모서리. 위에서부터 포스터, 절취선과 펀치 구멍, 본문(`n번째 상영작` 호박색 라벨 → 제목 → 전체관람가 → "고른 이유" 태그와 문장 → 줄거리·볼 수 있는 곳 `dl`). 등장 모션은 아래 Motion 참고.
+`Ticket.jsx`의 `.ticket`. `--house-raised` 위에 아주 옅은 위쪽 그라디언트, 1px `--line`, 14px 모서리. 위에서부터 제목 없는 포스터(분위기 색면·모티프·주제), 절취선과 펀치 구멍, 본문(`n번째 상영작` 호박색 라벨 → serif 제목 → 전체관람가 → "고른 이유" 태그와 문장). 줄거리·볼 수 있는 곳 `dl`은 검수된 값(`synopsis`, `ott`)이 있는 행만 그린다. 하나라도 비면 입장권 줄 아래에 `.tickets__note` "줄거리와 볼 수 있는 곳은 검수를 마친 작품에만 보여 드려요."를 한 번만 쓴다. 등장 모션은 아래 Motion 참고.
 
 ### Poster placeholder
 `PosterPlaceholder.jsx`의 `.poster`. 검수된 포스터 이미지를 쓰지 않는 자리에 색면(위 표) + 선 모티프(`stage`·`waves`·`hills`·`stars`·`window`·`beam`, `lib/posterMotif.js`가 주제어로 고름) + "오늘극장" 극장명 + 제목 + 하단(전체관람가 배지, 주제 최대 2개)을 그린다. `aria-hidden="true"`이고 제목은 옆 텍스트가 따로 읽어 준다. 크기와 글자는 `container-type: inline-size` 기준 `cqi`로 비례한다. 주제는 말줄임 없이 줄바꿈한다. 지금 둘러보기·입장권·상세 시트 모두 이 컴포넌트를 쓰고, 포스터 `<img>`는 없다.
+- **겹침 끄기:** `showTitle`·`showRating`·`showTopics`로 옆 텍스트가 이미 말하는 것을 뺀다. 입장권은 제목·등급을 빼고(본문에 있음) 주제만, 둘러보기 선반은 주제를 빼고(캡션 `.shelf__topics`에 있음) 제목·등급만, 상세 시트는 셋 다 뺀다. 제목이 없으면 `.poster--untitled`가 하단 줄을 바닥에 붙이고 모티프를 더 아래까지 보인다.
+- **색 분산:** `fieldFor()`는 FNV-1a + 마지막 avalanche 해시다. 40편 기준 velvet 4 · teal 6 · ochre 9 · moss 7 · dusk 6 · plum 8편이고, 같은 시리즈(지브리 등)는 같은 색면을 공유한다.
 
 ### Reading, notices, correction
-- **`.reading`**: "일기에서 읽어 낸 것" — 고른 방향, 눈여겨본 문장(60자 말줄임 인용), 걸러 낸 요소(`.tag--axis`)를 `dl` 2열(7.5rem + 1fr, 560px 이하 1열)로 보여 준다.
+- **`.reading`**: 상자 없이 결과 머리 아래에 놓인다. serif 큐레이터 한 줄(`.reading__line`: "일기를 읽고 …으로 골라 봤어요." / "바라는 방향이 뚜렷하지 않아 고루 골랐어요."), 걸러 낸 요소 칩(`.reading__axes`, 있을 때만), 상태 알림, 그리고 `<details class="reading__more">` "일기에서 읽어 낸 근거 보기"(눈여겨본 문장 60자 말줄임 인용, 뺀 요소 없음 안내, 고쳐 쓰기 안내). 접히는 것은 근거뿐이고 `.notice`는 절대 접지 않는다.
 - **`.notice`**: 아이콘 + 굵은 문장 + 힌트. `--kept`/`--caution`/`--hold` 세 톤, `role="status"`.
 - **`.correction`**: 1px `--line` 테두리 상자. 축 칩 6개와 ghost 실행 버튼. 교정 후에는 `.correction--done`(`--house-raised` 면, 잠금 아이콘, 호박색 제목)으로 잠긴다. 결과 머리에 `.stamp` "1회 교정 반영".
 
 ### Journal
-`.entry` 카드(`--house-raised`, 14px)에 날짜, 표식(`.mark`: 이전 버전 기록, 1회 교정, `.mark--honored` 제외 조건 지킴, `.mark--unconfirmed` 제외 조건 확정 못 함), 3줄로 접힌 일기(`.is-clamped`), 그날의 상영작 목록. 삭제는 모달 없이 그 자리의 `.confirm` 줄(`role="alertdialog"`, `--hold` 45% 테두리, 확인 버튼에 `autoFocus`)로 묻는다. 위에 `.device-note`로 저장 위치를 알린다.
+`.entry`는 상영 기록 한 장이다. 왼쪽 7rem 날짜 스텁(`.entry__stub`, 종이색 2.5% 틴트, serif `12.13` + `2026 · 일요일`; 형식이 다르면 원문 그대로), 입장권과 같은 2px 절취선과 펀치 구멍, 오른쪽 본문(`.entry__main`). 본문은 표식(`.mark`: 이전 버전 기록, 1회 교정, `.mark--honored` 제외 조건 지킴, `.mark--unconfirmed` 제외 조건 확정 못 함), serif로 3줄 접힌 일기(`.is-clamped`), 호박색 순번이 붙은 그날의 상영작 `ol` 순서다. 560px 이하는 스텁이 위 띠가 되고 절취선·구멍이 위로 옮겨 간다. 종이색 면(`--paper`)은 쓰지 않는다. 삭제는 모달 없이 그 자리의 `.confirm` 줄(`role="alertdialog"`, `--hold` 45% 테두리, 확인 버튼에 `autoFocus`)로 묻는다. 위에 `.device-note`로 저장 위치를 알린다.
 
 ### Navigation
 - **`.top-nav` / `.tabs`** (641px 이상): 헤더 오른쪽 텍스트 탭, 높이 60px, `--text-3` → 현재 탭 `--text` + 아래 2px `--lamp` 밑줄. 일기장 개수 `.tabs__count`.
@@ -315,10 +331,10 @@ components:
 `MovieDialog.jsx`의 네이티브 `<dialog class="sheet">`. `showModal()`로 열고 Escape·backdrop 클릭·닫기 버튼(40px, 640px 이하 44px)으로 닫는다.
 
 ### Footer
-`.site-footer`: #120e0b 면, 13px `--text-3`. 왼쪽 출처(TMDB 로고 96px + 영문 고지 + "OTT 시청 정보 제공 · JustWatch"), 오른쪽 `.site-footer__notice` 시제품 안내.
+`.site-footer`: #120e0b 면, 13px `--text-3`. 왼쪽 출처(TMDB 로고 96px + 영문 고지 + "OTT 시청 정보 제공 · JustWatch" + "글꼴 고운바탕 · SIL Open Font License 1.1" 링크 → `FONT-LICENSES.txt`), 오른쪽 `.site-footer__notice` 시제품 안내.
 
 ### Motion
-- 색 변화: `160ms ease-out`(버튼, 칩, 상단 탭), 탭 바 150ms.
+- 색 변화: `160ms ease-out`(버튼, 칩, 상단 탭, 근거 펼치기 글자와 화살표 회전), 탭 바 150ms.
 - 누름: 버튼 `translateY(1px)` 120ms, 칩 `scale(0.96)` 100ms, 탭 바 아이콘 `scale(0.9)` 100ms.
 - **입장권 발권** (단 하나의 주연 모션): `@keyframes issue`, 240ms `cubic-bezier(0.16, 1, 0.3, 1)`, `clip-path: inset(0 0 100% 0)` → `inset(0)`과 `translateY(-8px)` → 0. 둘째·셋째 장은 60ms·120ms 늦게 나온다.
 - 시트 등장: `@keyframes sheet-in` 220ms 같은 곡선, opacity 0 + `translateY(10px) scale(0.98)`에서.
@@ -329,7 +345,7 @@ components:
 ### Accessibility
 - 포커스: 전역 `:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px }`. 헤더 탭은 offset -6px, 탭 바는 -4px로 안쪽에 그린다.
 - `.skip-link` "본문으로 건너뛰기": 평소 화면 밖(top -48px), 포커스하면 top 12px에 호박색으로 헤더 위(z-index 60)에 나타난다.
-- 터치 영역: 640px 이하에서 `.chip`, `.link-btn`, `.icon-btn`, `.btn--sm` 최소 44px, `.search__clear`·`.sheet__close` 44×44. `.btn`은 원래 46px, 탭 바 칸은 58px.
+- 터치 영역: 640px 이하에서 `.chip`, `.link-btn`, `.icon-btn`, `.btn--sm`, `.reading__more > summary` 최소 44px, `.search__clear`·`.sheet__close` 44×44. `.btn`은 원래 46px, 탭 바 칸은 58px.
 - 결과가 나오면 `.screening__title`(`tabIndex={-1}`)에 포커스를 옮기고 헤더 아래로 스크롤한다. 오류·저장 실패는 `role="alert"`.
 - 브라우저 표면: `::selection` 호박색, 스크롤바 `--line-strong`/`--house`, `-webkit-text-size-adjust: 100%`.
 
@@ -344,14 +360,14 @@ components:
 - **Do** 긴 한국어 제목과 라벨(최장 27자 "핑크퐁 시네마 콘서트 2: 원더스타 콘서트 대작전")을 320px에서 확인한다. 고정 높이로 자르지 말고 높이가 늘어나게 둔다.
 - **Do** 일기는 자유 글쓰기와 예시 채우기(`.chip--quiet`)로만 받는다.
 - **Do** 제외 조건 문구는 `claimNotice()`가 `avoid_claim_status`에 따라 정한 그대로 보여 준다. `'honored'`일 때만 "요청한 제외 조건을 지켰어요"(`.notice--kept`, `.mark--honored`)를 쓰고, `'unconfirmed'`는 "(확정 보장 아님)" 주의(`.notice--caution`, `.mark--unconfirmed`)나 보류(`.notice--hold`)로 쓴다. 교정을 해도 `'unconfirmed'`가 `'honored'`로 바뀌지 않는다.
-- **Do** 카드 필드는 `toDisplayCard()`의 `display_safety` 판정을 따른다. 제목이 `'safe'`가 아니면 카드를 빼고, 줄거리·시청처가 `'safe'`가 아니면 "검수 전이라 아직 보여 드리지 않아요." / "시청처 정보는 확인 중이에요."를 보여 준다. 전체관람가 배지는 `kr_rating`이 `ALL`이고 `verified`일 때만 붙는다.
+- **Do** 카드 필드는 `toDisplayCard()`의 `display_safety` 판정을 따른다. 제목이 `'safe'`가 아니면 카드를 빼고, 줄거리·시청처가 `'safe'`가 아니면 입장권에서는 그 행을 그리지 않고 줄 아래 `.tickets__note`로 한 번 알리며, 상세 시트에서는 "검수 전이라 아직 보여 드리지 않아요." / "시청처 정보는 확인 중이에요."를 보여 준다. 전체관람가 배지는 `kr_rating`이 `ALL`이고 `verified`일 때만 붙는다.
 - **Do** 푸터의 TMDB 로고(로컬 `tmdb.svg`), "This product uses the TMDB API but is not endorsed or certified by TMDB."(`lang="en"`), "OTT 시청 정보 제공 · JustWatch" 표기를 유지한다. 시청처 링크는 `target="_blank" rel="noopener noreferrer"`로 "JustWatch에서 확인"이라고 쓴다.
 
 ### Don't:
 - **Don't** 감정·기분을 고르는 UI(감정 버튼, 이모지 척도, 기분 선택 칩)를 만들지 않는다. 오늘 화면은 "기분을 고를 필요 없이" 쓰는 곳이다.
 - **Don't** `avoid_claim_status`가 `'honored'`가 아닌데 "지켰어요" 같은 확정 문구나 `.notice--kept`·`.mark--honored` 스타일을 쓰지 않는다.
 - **Don't** `display_safety`를 통과하지 않은 줄거리·시청처·포스터 이미지를 화면에 올리지 않는다. 포스터 자리는 `PosterPlaceholder`로 그린다.
-- **Don't** 웹폰트, CDN 아이콘, 원격 이미지, 분석·광고 스크립트를 넣지 않는다. 화면을 그리는 동안 외부 도메인 요청은 0건이어야 한다. 일기는 기기 밖으로 보내지 않는다.
+- **Don't** 다른 도메인의 웹폰트, CDN 아이콘, 원격 이미지, 분석·광고 스크립트를 넣지 않는다. 글꼴은 번들한 고운바탕만 같은 사이트에서 받는다. 화면을 그리는 동안 외부 도메인 요청은 0건이어야 한다. 일기는 기기 밖으로 보내지 않는다.
 - **Don't** `--lamp` 말고 두 번째 강조색이나 그라디언트 글자를 쓰지 않는다. `--paper`를 일기 종이 밖에 쓰지 않는다.
 - **Don't** 삭제 확인에 모달을 띄우지 않는다. 그 자리의 `.confirm` 줄로 묻는다.
 - **Don't** 포스터나 카드에 고정 높이와 `overflow: hidden`을 함께 걸어 제목·등급·주제를 자르지 않는다. 포스터 주제를 말줄임으로 자르지 않는다.

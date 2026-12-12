@@ -4,10 +4,13 @@ import { splitReason } from '../lib/prototypeRecommender.js'
 export default function Ticket({ item, meta, order }) {
   const { tags, sentence } = splitReason(item.reason)
   const movie = { id: item.id, title: item.title, group: meta?.group, topics: meta?.topics, rating: meta?.rating ?? null }
+  // Only reviewed values earn a row; the row of tickets says once what is
+  // still waiting for review (ScreeningResult .tickets__note).
+  const hasFacts = Boolean(item.synopsis || item.ott)
   return (
     <article className="ticket" aria-labelledby={`ticket-${item.id}`}>
       <div className="ticket__poster">
-        <PosterPlaceholder movie={movie} size="md" />
+        <PosterPlaceholder movie={movie} size="md" showTitle={false} showRating={false} />
       </div>
       <div className="ticket__body">
         <p className="ticket__order">{order}번째 상영작</p>
@@ -32,24 +35,26 @@ export default function Ticket({ item, meta, order }) {
           )}
           <p className="ticket__reason">{sentence}</p>
         </div>
-        <dl className="ticket__facts">
-          <div>
-            <dt>줄거리</dt>
-            <dd>{item.synopsis ?? '검수 전이라 아직 보여 드리지 않아요.'}</dd>
-          </div>
-          <div>
-            <dt>볼 수 있는 곳</dt>
-            <dd>
-              {item.ott ? (
-                <a href={item.ott} target="_blank" rel="noopener noreferrer">
-                  JustWatch에서 확인
-                </a>
-              ) : (
-                '시청처 정보는 확인 중이에요.'
-              )}
-            </dd>
-          </div>
-        </dl>
+        {hasFacts && (
+          <dl className="ticket__facts">
+            {item.synopsis && (
+              <div>
+                <dt>줄거리</dt>
+                <dd>{item.synopsis}</dd>
+              </div>
+            )}
+            {item.ott && (
+              <div>
+                <dt>볼 수 있는 곳</dt>
+                <dd>
+                  <a href={item.ott} target="_blank" rel="noopener noreferrer">
+                    JustWatch에서 확인
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
       </div>
     </article>
   )
