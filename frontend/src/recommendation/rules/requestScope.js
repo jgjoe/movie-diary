@@ -12,7 +12,7 @@ export function requestScope(parts) {
         s,
       )
     const target =
-      Object.values(targets).some((p) => p.test(s)) || /싸우/.test(s)
+      Object.values(targets).some((p) => p.test(s)) || /싸[우움운울웠]/.test(s)
     const exclude = negative.test(s)
     const stop = part.quoted || (event && !/영화|장면|추천/.test(s))
     const request =

@@ -40,3 +40,29 @@ test('saturation suggests a candidate, not a confirmed exclusion', () => {
   assert.deepEqual(a.uncertain_avoid[0].candidate_axes, ['공포'])
   assert.equal(a.intent, '기분전환')
 })
+
+test('colloquial refusal and inflected verbs', () => {
+  for (const [text, expected] of [
+    ['주인공이 죽는 영화는 안 봐', '상실'],
+    ['잔혹한 건 안 봄', '폭력'],
+    ['연애물 노노, 가족 영화 좋아', '로맨스'],
+    ['괴롭히는 장면은 진짜 보기 힘들 것 같아', '갈등'],
+    ['귀신 나오는 건 보기 싫어', '공포'],
+    ['헤어지는 얘기는 좀...', '상실'],
+    ['몸싸움은 제외', '폭력'],
+    ['말로 싸우는 장면은 안 봐', '갈등'],
+  ]) {
+    const a = analyze(text)
+    assert.deepEqual(a.avoid, [expected], text)
+    assert.deepEqual(a.uncertain_avoid, [], text)
+  }
+})
+
+test('unqualified fights have two possible axes', () => {
+  for (const text of ['싸우는 장면 없는 걸로 부탁', '싸움 빼줘', '싸우는 거 없이']) {
+    const a = analyze(text)
+    assert.deepEqual(a.avoid, [], text)
+    assert.equal(a.uncertain_avoid[0].reason, 'ambiguous_target', text)
+    assert.deepEqual(a.uncertain_avoid[0].candidate_axes, ['폭력', '갈등'], text)
+  }
+})
