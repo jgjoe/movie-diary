@@ -1,4 +1,4 @@
-import { wants, negative, reluctance, targets } from './lexicon.js'
+import { genre, wants, negative, reluctance, targets } from './lexicon.js'
 
 export function requestScope(parts) {
   const clauses = parts.map((part) => {
@@ -21,7 +21,7 @@ export function requestScope(parts) {
       (explicit || viewing ||
         (target && /괜찮|좋|잘\s*보|참고가|웃기긴|보고\s*싶/.test(s)) ||
         /그대로|엉엉\s*울|펑펑\s*울/.test(s) ||
-        (exclude && (target || /제외|빼줘|금지|그건|그런 건/.test(s))))
+        (exclude && (target || genre.test(s) || /제외|빼줘|금지|그건|그런 건/.test(s))))
     return { ...part, event, exclude, request, stop, target, explicit: explicit || /싶어/.test(s) }
   })
   return clauses.map((c, i) => {

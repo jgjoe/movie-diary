@@ -240,4 +240,11 @@
 {"evaluation_eligible":false,"left":{"diary":"라면에 계란 안 넣어 먹었다. 웃긴 영화 추천","avoid":[]},"right":{"diary":"주먹질 안 넣어 주셨으면 해요. 웃긴 영화 추천","avoid":["폭력"]}}
 {"evaluation_eligible":false,"left":{"diary":"엄마가 국에 파 넣지 말래서 웃었다. 웃긴 영화 추천","avoid":[]},"right":{"diary":"연애물 넣지 말아 주세요. 웃긴 영화 추천","avoid":["로맨스"]}}
 {"evaluation_eligible":false,"left":{"diary":"공포만 아니면 보러 갔을 텐데. 웃긴 영화 추천","avoid":[]},"right":{"diary":"공포만 아니면 보러 가요. 웃긴 영화 추천","avoid":["공포"]}}
-{"evaluation_eligible":false,"left":{"diary":"갈등만 아니면 완벽했다. 웃긴 영화 추천","avoid":[]},"right":{"diary":"갈등만 아니면 완벽해요. 웃긴 영화 추천","avoid":["갈등"]}}
+{"evaluation_eligible":false,"left":{"diary":"갈등만 아니면 완벽했을 텐데. 웃긴 영화 추천","avoid":[]},"right":{"diary":"갈등만 아니면 완벽해요. 웃긴 영화 추천","avoid":["갈등"]}}
+{"evaluation_eligible":false,"left":{"diary":"공포만 아니면 됐어","avoid":["공포"]},"right":{"diary":"공포만 아니면 봤을 텐데","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"좀비만 아니면 됐어요","avoid":["공포"]},"right":{"diary":"좀비만 아니면 봤을 텐데","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"잔인한 것만 아니면 다 볼 수 있어요","avoid":["폭력"]},"right":{"diary":"잔인한 것만 아니면 봤을 텐데","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"로맨스만 아니면 볼 수 있어","avoid":["로맨스"]},"right":{"diary":"로맨스만 아니면 봤을 텐데","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"다큐만 아니면 돼","avoid":[],"reason":"unmapped_target"},"right":{"diary":"다큐만 아니면 봤을 텐데","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"뮤지컬만 아니면 괜찮아","avoid":[],"reason":"unmapped_target"},"right":{"diary":"뮤지컬만 아니면 봤을 텐데","avoid":[]}}
+{"evaluation_eligible":false,"left":{"diary":"공포만 아니면 볼 수 있다","avoid":["공포"]},"right":{"diary":"공포만 아니면 봤을 텐데","avoid":[]}}

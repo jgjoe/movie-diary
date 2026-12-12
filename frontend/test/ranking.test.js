@@ -60,6 +60,6 @@ test('ordinary past conditions and cooking do not defer recommendations', () => 
     assert.deepEqual(a.uncertain_avoid, [], diary)
     assert.ok(recommend(a, data).items.length, diary)
   }
-  for (const s of ['곤충 나오는 장면 넣지 마', '병원 영화만 아니면 돼', '불편한 내용 안 넣어 주세요'])
+  for (const s of ['다큐만 아니면 돼', '뮤지컬만 아니면 괜찮아', '곤충 나오는 장면 넣지 마', '병원 영화만 아니면 돼', '불편한 내용 안 넣어 주세요'])
     assert.equal(recommend(analyzeDiary(s), data).items.length, 0, s)
 })
