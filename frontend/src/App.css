@@ -721,6 +721,19 @@
   max-width: 720px;
   margin: 24px auto 0;
 }
+.store-error {
+  max-width: 720px;
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(235, 154, 133, 0.45);
+  border-radius: 10px;
+  background: rgba(235, 154, 133, 0.08);
+  color: var(--hold);
+  font-size: 0.9375rem;
+}
+.view .store-error {
+  margin: 16px 0 0;
+}
 .saved {
   display: inline-flex;
   align-items: center;

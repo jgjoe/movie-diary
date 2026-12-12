@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Check, LockKeyhole } from 'lucide-react'
-import { AXES } from '../lib/prototypeRecommender.js'
+import { AXES, correctionAxes } from '../lib/prototypeRecommender.js'
 
 export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onApply }) {
   const [picked, setPicked] = useState([])
   const toggle = (k) =>
     setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
+  const chosen = correctionAxes(picked, appliedAxes)
 
   if (corrected) {
     return (
@@ -33,7 +34,7 @@ export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onA
       <div className="axis-chips" role="group" aria-label="뺄 요소">
         {AXES.map((k) => {
           const applied = appliedAxes.includes(k)
-          const on = picked.includes(k)
+          const on = chosen.includes(k)
           return (
             <button
               key={k}
@@ -53,10 +54,10 @@ export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onA
       <button
         type="button"
         className="btn btn--ghost"
-        disabled={!picked.length}
-        onClick={() => onApply(picked)}
+        disabled={!chosen.length}
+        onClick={() => chosen.length && onApply(chosen)}
       >
-        {picked.length ? `${picked.join(', ')} 빼고 다시 고르기` : '뺄 요소를 골라 주세요'}
+        {chosen.length ? `${chosen.join(', ')} 빼고 다시 고르기` : '뺄 요소를 골라 주세요'}
       </button>
     </section>
   )

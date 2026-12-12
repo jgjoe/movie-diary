@@ -10,10 +10,18 @@ import { runCorrection, runRecommendation } from './lib/prototypeRecommender.js'
 import {
   createEntry,
   loadHistory,
+  newEntryId,
   removeEntry,
   saveHistory,
   upsertEntry,
 } from './lib/diaryStore.js'
+
+const SAVE_FAILED =
+  '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 저장이 막혀 있어요. 오래된 기록을 지운 뒤 다시 시도해 주세요.'
+const UPDATE_FAILED =
+  '교정한 상영작을 일기장에 반영하지 못했어요. 일기장에는 교정 전 기록이 그대로 있어요.'
+const DELETE_FAILED =
+  '기록을 지우지 못했어요. 브라우저 저장 공간에 접근할 수 없어 화면도 그대로 두었어요.'
 
 function browserStorage() {
   try {
@@ -21,12 +29,6 @@ function browserStorage() {
   } catch {
     return null
   }
-}
-
-function newId() {
-  return typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 const reducedMotion = () =>
@@ -42,15 +44,20 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(() => loadHistory(storage))
-  const [storageOk, setStorageOk] = useState(true)
+  const storageOk = storage !== null
+  const [saveError, setSaveError] = useState(null)
+  const [journalError, setJournalError] = useState(null)
+  const runCounter = useRef(0)
   const headingRef = useRef(null)
   const textareaRef = useRef(null)
   const pendingFocus = useRef(false)
 
+  // The screen only shows a list that was actually written.
   const persist = useCallback(
     (next) => {
-      setEntries(next)
-      setStorageOk(saveHistory(storage, next))
+      const ok = saveHistory(storage, next)
+      if (ok) setEntries(next)
+      return ok
     },
     [storage],
   )
@@ -69,8 +76,17 @@ export default function App() {
     try {
       const result = runRecommendation(draft, catalogData)
       setError(null)
+      setSaveError(null)
       pendingFocus.current = true
-      setSession({ id: newId(), diary: draft, result, corrected: false, saved: false })
+      runCounter.current += 1
+      setSession({
+        id: newEntryId(),
+        runId: runCounter.current,
+        diary: draft,
+        result,
+        corrected: false,
+        saved: false,
+      })
     } catch {
       setError('일기를 읽지 못했어요. 문장을 조금 바꿔 다시 시도해 주세요.')
     }
@@ -79,11 +95,13 @@ export default function App() {
   const correct = (axes) => {
     if (!session || session.corrected) return
     try {
-      const result = runCorrection(session.diary, axes, catalogData)
+      const result = runCorrection(session.diary, axes, catalogData, session.result.appliedAxes)
       const next = { ...session, result, corrected: true }
       setSession(next)
       if (session.saved)
-        persist(upsertEntry(entries, createEntry({ ...next, corrected: true })))
+        setSaveError(
+          persist(upsertEntry(entries, createEntry(next))) ? null : UPDATE_FAILED,
+        )
     } catch {
       setError('다시 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
     }
@@ -91,8 +109,9 @@ export default function App() {
 
   const save = () => {
     if (!session) return
-    persist(upsertEntry(entries, createEntry(session)))
-    setSession({ ...session, saved: true })
+    const ok = persist(upsertEntry(entries, createEntry(session)))
+    setSaveError(ok ? null : SAVE_FAILED)
+    if (ok) setSession({ ...session, saved: true })
   }
 
   const focusDiary = () => {
@@ -107,11 +126,13 @@ export default function App() {
     setSession(null)
     setDraft('')
     setError(null)
+    setSaveError(null)
     requestAnimationFrame(focusDiary)
   }
 
   const changeTab = (next) => {
     setTab(next)
+    setJournalError(null)
     window.scrollTo({ top: 0 })
   }
 
@@ -153,7 +174,9 @@ export default function App() {
                 ref={headingRef}
                 result={session.result}
                 corrected={session.corrected}
+                runId={session.runId}
                 saved={session.saved}
+                saveError={saveError}
                 metaFor={index.get}
                 onCorrect={correct}
                 onSave={save}
@@ -169,13 +192,16 @@ export default function App() {
           <JournalView
             entries={entries}
             storageOk={storageOk}
+            storeError={journalError}
             onDelete={(id) => {
-              persist(removeEntry(entries, id))
-              if (session?.id === id) setSession({ ...session, saved: false })
+              const ok = persist(removeEntry(entries, id))
+              setJournalError(ok ? null : DELETE_FAILED)
+              if (ok && session?.id === id) setSession({ ...session, saved: false })
             }}
             onDeleteAll={() => {
-              persist([])
-              if (session?.saved) setSession({ ...session, saved: false })
+              const ok = persist([])
+              setJournalError(ok ? null : DELETE_FAILED)
+              if (ok && session?.saved) setSession({ ...session, saved: false })
             }}
             onWrite={() => changeTab('today')}
           />

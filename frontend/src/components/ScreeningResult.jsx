@@ -11,7 +11,7 @@ function clip(s, n = 60) {
 }
 
 const ScreeningResult = forwardRef(function ScreeningResult(
-  { result, corrected, saved, metaFor, onCorrect, onSave, onOpenJournal, onEdit, onNew },
+  { runId, result, corrected, saved, saveError, metaFor, onCorrect, onSave, onOpenJournal, onEdit, onNew },
   headingRef,
 ) {
   const notice = claimNotice(result)
@@ -99,7 +99,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
 
       {(hasItems || corrected) && (
         <CorrectionPanel
-          key={result.extraAxes.join() || 'first'}
+          key={runId}
           appliedAxes={result.appliedAxes}
           corrected={corrected}
           extraAxes={result.extraAxes}
@@ -126,6 +126,11 @@ const ScreeningResult = forwardRef(function ScreeningResult(
           새 일기 쓰기
         </button>
       </div>
+      {saveError && (
+        <p className="store-error" role="alert">
+          {saveError}
+        </p>
+      )}
     </section>
   )
 })

@@ -33,13 +33,22 @@ export function runRecommendation(diary, data) {
   return summarize(analysis, recommend(analysis, data))
 }
 
+// Axes the visitor picked that are valid and not already filtered by the
+// first pass. An already-applied axis never spends the single correction.
+export function correctionAxes(picked, appliedAxes = []) {
+  const applied = new Set(Array.isArray(appliedAxes) ? appliedAxes : [])
+  return [...new Set(Array.isArray(picked) ? picked : [])].filter(
+    (k) => AXES.includes(k) && !applied.has(k),
+  )
+}
+
 // One correction round. A fresh analysis keeps its WeakMap preference entry,
 // so the added axes are merged into that same object before ranking.
 // uncertain_avoid stays as analysed: an unconfirmed claim never turns into 'honored'.
-export function runCorrection(diary, extraAxes, data) {
+export function runCorrection(diary, extraAxes, data, appliedAxes = []) {
   const text = String(diary ?? '')
   if (!text.trim()) throw new TypeError('empty diary')
-  const extra = [...new Set(extraAxes ?? [])].filter((k) => AXES.includes(k))
+  const extra = correctionAxes(extraAxes, appliedAxes)
   if (!extra.length) throw new TypeError('no axes selected')
   const analysis = analyzeDiary(text)
   analysis.avoid = [...new Set([...analysis.avoid, ...extra])]

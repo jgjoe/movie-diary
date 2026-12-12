@@ -85,7 +85,7 @@ function Entry({ entry, onDelete }) {
   )
 }
 
-export default function JournalView({ entries, storageOk, onDelete, onDeleteAll, onWrite }) {
+export default function JournalView({ entries, storageOk, storeError, onDelete, onDeleteAll, onWrite }) {
   const [confirmAll, setConfirmAll] = useState(false)
   return (
     <section className="view" aria-labelledby="journal-title">
@@ -104,11 +104,17 @@ export default function JournalView({ entries, storageOk, onDelete, onDeleteAll,
           {!storageOk && (
             <strong className="device-note__warn">
               {' '}
-              지금은 이 브라우저에 저장할 수 없어 새로 고침하면 기록이 사라져요.
+              지금은 이 브라우저 저장 공간을 쓸 수 없어 일기를 담거나 지울 수 없어요.
             </strong>
           )}
         </p>
       </div>
+
+      {storeError && (
+        <p className="store-error" role="alert">
+          {storeError}
+        </p>
+      )}
 
       {entries.length === 0 ? (
         <div className="empty">

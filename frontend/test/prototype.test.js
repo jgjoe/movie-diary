@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import {
   AXES,
   claimNotice,
+  correctionAxes,
   runCorrection,
   runRecommendation,
   splitReason,
@@ -122,4 +123,18 @@ test('browse cards never expose unreviewed fields', () => {
   assert.equal(leaked.synopsis, null)
   assert.equal(leaked.ott, null)
   assert.equal(toDisplayCard({ ...m, display_safety: { ...m.display_safety, title: 'unknown' } }), null)
+})
+
+test('already applied axes never spend the single correction', () => {
+  assert.deepEqual(correctionAxes(['공포', '상실', '상실', '없는축'], ['공포']), ['상실'])
+  assert.deepEqual(correctionAxes(['공포'], ['공포']), [])
+  assert.deepEqual(correctionAxes(null, null), [])
+  const diary = '친구랑 다퉜다. 시원하게 풀리는 영화 보고 싶다. 무서운 건 빼고.'
+  const first = runRecommendation(diary, catalogData)
+  assert.deepEqual(first.appliedAxes, ['공포'])
+  // A stale pick from the previous diary that this diary already applies.
+  assert.throws(() => runCorrection(diary, ['공포'], catalogData, first.appliedAxes))
+  const fixed = runCorrection(diary, ['공포', '갈등'], catalogData, first.appliedAxes)
+  assert.deepEqual(fixed.extraAxes, ['갈등'])
+  assert.deepEqual(fixed.appliedAxes.toSorted(), ['갈등', '공포'])
 })

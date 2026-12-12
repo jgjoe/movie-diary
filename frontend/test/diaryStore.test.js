@@ -4,6 +4,7 @@ import {
   STORAGE_KEY,
   createEntry,
   loadHistory,
+  newEntryId,
   normalizeEntry,
   removeEntry,
   saveHistory,
@@ -79,4 +80,64 @@ test('save, update after correction, delete one and delete all', () => {
   saveHistory(storage, [])
   assert.equal(storage.raw(), '[]')
   assert.equal(normalizeEntry({ id: 'z', status: 'kept', diary: 'a' }).status, null)
+})
+
+test('object ids never reach String() and get a fresh id', () => {
+  const raw = JSON.stringify([
+    { id: { toString: null }, diary: '손상된 기록 하나', movies: [{ id: { toString: null }, title: '라따뚜이' }] },
+    { id: { valueOf: null, toString: null }, diary: '손상된 기록 둘' },
+    { id: ['x'], diary: '배열 id' },
+    { id: '  ', diary: '빈 id' },
+    { id: 42, diary: '숫자 id', status: { toString: null } },
+  ])
+  let entries
+  assert.doesNotThrow(() => (entries = loadHistory(memoryStorage(raw))))
+  assert.equal(entries.length, 5)
+  assert.equal(new Set(entries.map((e) => e.id)).size, 5)
+  for (const e of entries) {
+    assert.equal(typeof e.id, 'string')
+    assert.ok(e.id && !e.id.includes('[object'))
+  }
+  assert.equal(entries[4].id, '42')
+  assert.equal(entries[4].status, null)
+  assert.equal(entries[0].movies[0].id, '라따뚜이')
+
+  const bare = Object.create(null)
+  Object.assign(bare, { id: Object.create(null), diary: Object.create(null), diaryPreview: '널 프로토타입', movies: [Object.assign(Object.create(null), { id: Object.create(null), title: '모아나' })] })
+  let entry
+  assert.doesNotThrow(() => (entry = normalizeEntry(bare)))
+  assert.equal(typeof entry.id, 'string')
+  assert.equal(entry.diary, '')
+  assert.deepEqual(entry.movies, [{ id: '모아나', title: '모아나', reason: null }])
+  assert.equal(normalizeEntry({ id: Infinity, diary: 'x' }).id === 'Infinity', false)
+  assert.notEqual(newEntryId(), newEntryId())
+})
+
+test('save reports false when storage is missing, blocked or full', () => {
+  assert.equal(saveHistory(null, []), false)
+  assert.equal(saveHistory(undefined, []), false)
+  assert.equal(saveHistory({}, []), false)
+  const quota = {
+    setItem: () => {
+      throw Object.assign(new Error('full'), { name: 'QuotaExceededError' })
+    },
+  }
+  assert.equal(saveHistory(quota, [{ id: 'a', diary: 'x' }]), false)
+})
+
+test('no silent truncation: every entry is written or the save fails', () => {
+  const entries = Array.from({ length: 250 }, (_, i) => ({ id: `e${i}`, diary: `일기 ${i}`, movies: [] }))
+  const storage = memoryStorage()
+  assert.equal(saveHistory(storage, entries), true)
+  assert.equal(loadHistory(storage).length, 250)
+
+  // A storage that refuses writes past a size keeps its previous content.
+  const limited = memoryStorage(JSON.stringify(entries.slice(0, 2)))
+  const write = limited.setItem
+  limited.setItem = (k, v) => {
+    if (v.length > 200) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' })
+    write(k, v)
+  }
+  assert.equal(saveHistory(limited, entries), false)
+  assert.equal(loadHistory(limited).length, 2)
 })

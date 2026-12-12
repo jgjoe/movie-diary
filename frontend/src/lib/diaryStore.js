@@ -1,37 +1,52 @@
 export const STORAGE_KEY = 'movie_diary_history'
-const MAX_ENTRIES = 200
 
 const text = (v) => (typeof v === 'string' ? v : '')
 
+// Only primitive ids are converted. Objects (including ones whose toString is
+// broken or missing) never reach String(), which could throw.
+function idOf(v) {
+  if (typeof v === 'string') return v.trim() || null
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v)
+  return null
+}
+
+export function newEntryId() {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `e-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
+
 function normalizeMovie(raw) {
-  if (!raw || typeof raw !== 'object') return null
+  if (!isRecord(raw)) return null
   const title = text(raw.title).trim()
   if (!title) return null
   // Only id, title and the reviewed reason survive. Legacy poster_path and any
   // remote URL are dropped so the journal never requests an external image.
   return {
-    id: raw.id == null ? title : String(raw.id),
+    id: idOf(raw.id) ?? title,
     title,
     reason: text(raw.reason).trim() || null,
   }
 }
 
 export function normalizeEntry(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const legacy = !('diary' in raw) && 'diaryPreview' in raw
-  const diary = text(raw.diary ?? raw.diaryPreview).trim()
+  if (!isRecord(raw)) return null
+  const legacy = !has(raw, 'diary') && has(raw, 'diaryPreview')
+  const diary = text(has(raw, 'diary') ? raw.diary : raw.diaryPreview).trim()
   const movies = (Array.isArray(raw.movies) ? raw.movies : [])
     .map(normalizeMovie)
     .filter(Boolean)
   if (!diary && !movies.length) return null
-  const id = raw.id == null || raw.id === '' ? null : String(raw.id)
   return {
-    id: id ?? `legacy-${diary.slice(0, 12)}-${movies.length}`,
+    id: idOf(raw.id) ?? newEntryId(),
     savedAt: text(raw.savedAt) || null,
     date: text(raw.date) || null,
     diary,
     movies,
-    status: ['honored', 'unconfirmed', 'none'].includes(raw.status) ? raw.status : null,
+    status: ['honored', 'unconfirmed', 'none'].includes(text(raw.status)) ? raw.status : null,
     corrected: raw.corrected === true,
     appliedAxes: Array.isArray(raw.appliedAxes)
       ? raw.appliedAxes.filter((k) => typeof k === 'string')
@@ -59,9 +74,13 @@ export function loadHistory(storage) {
   return entries
 }
 
+// Returns whether the whole list was really written. No silent truncation:
+// a full storage (QuotaExceededError) or a blocked one reports false, and the
+// caller keeps the screen on the last list that was written.
 export function saveHistory(storage, entries) {
+  if (!storage || typeof storage.setItem !== 'function') return false
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_ENTRIES)))
+    storage.setItem(STORAGE_KEY, JSON.stringify(entries))
     return true
   } catch {
     return false
