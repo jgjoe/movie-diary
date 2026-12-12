@@ -25,8 +25,14 @@ export function rememberPreferences(analysis, clauses) {
   let children = false
   for (const { text, request, quoted, exclude } of clauses) {
     if (quoted) continue
-    if (/(?:아이(?!디어|스|돌)|딸(?!기)|아들|조카|아기|유치원|초등|어린이)(?:들)?(?:이?랑|와|과|하고|도|를?\s*위해|.{0,10}(?:함께|같이|볼|보는|보려고|보자|보게))/.test(text))
-      children = true
+    // Require a noun boundary before looking for a viewing cue.
+    const companion = /(?:^|[^가-힣])(?:우리\s*)?(?:아이|애|딸|아들|조카|아기|유치원생?|초등(?:학생|생)?|어린이)(?:들)?(?=이?랑|와|과|하고|도|[을를이가은는]?(?:\s|$))/
+    const child = text.match(companion)
+    if (child) {
+      const after = text.slice(child.index + child[0].length)
+      if (/^(?:이?랑|와|과|하고|도|[을를]?\s*위해|.{0,10}(?:함께|같이|볼|보는|보려고|보자|보게))/.test(after))
+        children = true
+    }
     // Do not reward a rejected genre. Consider the effect following it.
     const cue = exclude ? text.split(negative).at(-1) : text
     for (const [i, [pattern]] of tones.entries())

@@ -8,6 +8,14 @@ function detect(s) {
   return found
 }
 
+// Uncertainty about what to watch is independent of a settled exclusion.
+function doubtsExclusion(clause, response) {
+  const question = clause + ' ' + response
+  if (!/모르겠/.test(question) || /뭐|뭘|무엇|어떤|어느/.test(question)) return false
+  return /그(?:게|건|거)|괜찮을지|볼\s*수\s*있을지|봐도\s*될지|(?:뺄|피할|볼)지/.test(question) ||
+    /(?:피하고|빼고)\s*싶$/.test(clause.trim())
+}
+
 function unclearFight(s) {
   return /싸[우움운울웠]/.test(s) && !targets.폭력.test(s) && !targets.갈등.test(s)
 }
@@ -169,11 +177,12 @@ export function extractAvoid(clauses) {
         // An implicit subject may cross a contrast connective. A new
         // explicit target must not transfer hesitation to another axis.
         const contrast = /^(?:지만|는데|은데|,)$/.test(c.link)
-        const response = contrast && !next?.target ? tail : ''
+        const sameTarget = next?.target && detect(tail).some((key) => keys.includes(key))
+        const response = contrast && (!next?.target || sameTarget) ? tail : ''
         const conflicted =
           /그래야.{0,12}(?:울|풀|웃|될)|보고\s*싶기도|참고가\s*될|웃기긴/.test(response) ||
-          /(?:싫|싶|좋)기도|(?:싫|피하고|빼고).{0,12}모르/.test(text.slice(m.index)) ||
-          /모르겠/.test(response)
+          /(?:싫|싶|좋)기도/.test(text.slice(m.index)) ||
+          doubtsExclusion(text.slice(m.index), response)
         for (const key of keys) {
           avoid.set(key, span)
           if (conflicted) positive.add(key)

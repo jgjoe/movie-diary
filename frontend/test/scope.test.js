@@ -94,3 +94,24 @@ test('implicit contrast inherits the subject only within its scope', () => {
   for (const start of ['넷플 켰는데', 'OTT 틀고', '왓챠 켰는데', '티빙 켰는데', '디즈니 켰는데', '보고 잘까?'])
     assert.equal(analyze(start + ' 다큐 말고').uncertain_avoid[0]?.reason, 'unmapped_target', start)
 })
+
+test('selection doubt does not cancel the filter, target doubt still blocks the axis', () => {
+  for (const [text, axis] of [
+    ['공포는 빼 줘, 근데 뭘 볼지 잘 모르겠어', '공포'],
+    ['폭력적인 건 빼고, 잘 모르겠지만 웃긴 걸로', '폭력'],
+    ['부부가 싸우는 장면 빼 주세요', '갈등'],
+    ['연인이 헤어지는 내용 없었으면 좋겠어요', '상실'],
+    ['좀비만 아니면 상관없어', '공포'],
+    ['주먹질은 안 넣어 주셨으면 해요', '폭력'],
+  ]) {
+    const a = analyze(text)
+    assert.deepEqual(a.avoid, [axis], text)
+    assert.deepEqual(a.uncertain_avoid, [], text)
+  }
+  assert.equal(analyze('공포는 싫은데 귀신을 볼 수 있을지 모르겠어')
+    .uncertain_avoid[0]?.reason, 'conflicting_request')
+  const a = analyze('공포는 싫은데 그게 괜찮을지 잘 모르겠어')
+  assert.deepEqual(a.avoid, [])
+  assert.deepEqual(a.uncertain_avoid[0].candidate_axes, ['공포'])
+  assert.equal(a.uncertain_avoid[0].reason, 'conflicting_request')
+})
