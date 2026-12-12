@@ -53,3 +53,16 @@ test('negative mood is distinct from an upbeat request', () => {
   for (const s of ['스트레스 풀릴 영화', '속이 확 풀리는 영화'])
     assert.equal(analyzeDiary(s).intent, '해소', s)
 })
+
+test('wishing for a better mood does not describe current joy', () => {
+  assert.equal(analyzeDiary('우울해. 기분 좋아지고 싶어').emotion, '슬픔')
+  assert.equal(analyzeDiary('우울하다. 기분이 좋아질까?').emotion, '슬픔')
+  assert.equal(analyzeDiary('오늘 하루 최악이었어. 기분 좋게 마무리하고 싶어').emotion, '중립')
+  assert.equal(analyzeDiary('기분이 좋아').emotion, '기쁨')
+})
+
+test('a generic day ending request refers to the preceding day', () => {
+  const request = '하루를 완벽하게 마무리해주는 영화'
+  assert.equal(analyzeDiary('오늘 너무 힘들었어. ' + request).intent, '미정')
+  assert.equal(analyzeDiary('오늘 정말 행복했어. ' + request).intent, '이어가기')
+})
