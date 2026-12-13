@@ -56,7 +56,7 @@ TMDB 응답에는 포스터·줄거리·OTT 정보가 빠진 항목이 섞여 �
 
 | 영역 | 기술 |
 |---|---|
-| 프론트 | React 19, Vite, Tailwind CSS, Framer Motion, Lucide React |
+| 프론트 | React 19, Vite, Tailwind CSS, Lucide React |
 | 백엔드 | Python, FastAPI (async) |
 | AI | Google Gemini (사용 가능 모델 자동 선택) |
 | 데이터 | TMDB API |
