@@ -1,59 +1,118 @@
 # 오늘극장 (DiaryFilm)
 
-오늘 쓴 일기에서 상황과 분위기, 보고 싶은 이야기와 피하고 싶은 장면을 읽고 영화 **최대 3편**을 추천 이유와 함께 보여 줍니다. 감정을 따로 선택할 필요가 없습니다. 오늘극장은 광고 없이 운영하는 비상업 개인 프로젝트입니다.
+감정을 따로 선택할 필요 없이, 일기에서 오늘의 상황과 보고 싶은 이야기, 피하고 싶은 장면을 읽어 **영화 최대 3편**을 추천합니다. 광고 없는 비상업 웹 프로젝트입니다.
 
-- [라이브 웹 · Cloudflare Pages](https://diaryfilm.pages.dev)에서 온라인 추천을 이용할 수 있습니다.
-- [GitHub Pages · 로컬 전용 데모 배포 주소](https://jgjoe.github.io/movie-diary/)는 [main 브랜치에서 자동 배포](.github/workflows/deploy.yml)됩니다. 이 브랜치를 같은 설정으로 빌드하면 `VITE_RECOMMEND_API`가 없어 브라우저 안에서만 180편을 대상으로 추천합니다. 현재 공개된 GitHub Pages 버전에는 이 브랜치의 장면 교정과 재추천 기능이 없습니다.
+[![Live · Cloudflare Pages](https://img.shields.io/badge/Live-Cloudflare%20Pages-F38020)](https://diaryfilm.pages.dev)
+[![Local Demo · GitHub Pages](https://img.shields.io/badge/Local%20Demo-GitHub%20Pages-24292f)](https://jgjoe.github.io/movie-diary/)
+[![CI](https://img.shields.io/github/actions/workflow/status/jgjoe/movie-diary/ci.yml?label=CI)](https://github.com/jgjoe/movie-diary/actions/workflows/ci.yml)
+[![Stack · React 19 · Cloudflare Pages Functions · Workers AI · TMDB](https://img.shields.io/badge/Stack-React%2019%20%C2%B7%20Cloudflare%20Pages%20Functions%20%C2%B7%20Workers%20AI%20%C2%B7%20TMDB-236459)](#기술-스택)
 
-## 일기로 영화 고르기
+- [**온라인 프로덕션**](https://diaryfilm.pages.dev) · 일반 일기는 TMDB에서 폭넓게 찾고, 제외 조건이나 아동 동반 단서가 있으면 검수한 작품에서 고릅니다.
+- [**GitHub Pages 로컬 데모**](https://jgjoe.github.io/movie-diary/) · [`main`에서 자동 배포](.github/workflows/deploy.yml)하며, `VITE_RECOMMEND_API` 없이 기기 내 180편 규칙 엔진으로 장면 교정과 재추천까지 처리합니다.
 
-“기분이 별로”는 오늘의 기분을 설명합니다. “무서운 건 빼 줘”는 공포 장면을 제외해 달라는 요청입니다. 오늘극장은 두 표현을 구분하고 **폭력·공포·상실·비극·로맨스·갈등** 여섯 가지 기준으로 피하고 싶은 내용을 걸러 냅니다.
+[추천 경로 2개와 로컬 폴백](#추천-아키텍처) · [설계 판단 4가지](#주요-설계-판단) · [프런트엔드 129/129 통과 · 교차 검증 176/176 일치](#검증-현황)
 
-- **빼고 싶은 장면이 있나요?** 추천을 받은 뒤 일기 한 건당 한 번, 제외할 장면을 추가로 고를 수 있습니다. 조건을 확인할 수 없으면 지켰다고 표시하지 않으며, 안전한 후보가 없으면 추천을 보류합니다.
-- **다른 영화 보기**를 누르면 이미 보여 준 영화를 빼고 다시 고릅니다.
-- **내 일기장**에 일기와 추천 기록을 저장하고 같은 브라우저에서 다시 읽을 수 있습니다. 회원가입은 필요 없습니다.
-- **둘러보기**에서 제목을 검색하거나 등급과 주제로 작품을 좁힐 수 있습니다. 상세 시트에서 키노라이츠·네이버 검색으로 이동할 수 있고, 온라인에서는 정보가 있는 작품의 한국 OTT 구독·대여 시청처도 확인할 수 있습니다.
+## 화면 미리보기
 
-## 관람등급과 아동 동반
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/home.png" alt="무서운 장면을 빼고 웃을 수 있는 영화를 요청한 일기"><br>
+      <strong>일기 입력</strong> · 한 줄 개인정보 안내, 청불 스위치, TMDB·JustWatch 출처
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/recommendation.png" alt="무서운 장면을 제외한 노팅 힐, 스파이더맨 홈커밍, 공조 추천 결과"><br>
+      <strong>추천 결과</strong> · 한도 초과 등으로 기기 내 추천 전환 시 안내, 제외 조건 충족 배너, 절취선 입장권 3장
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <img src="docs/images/movie-detail.png" alt="둘러보기에서 연 이웃집 토토로 상세 시트와 넷플릭스 구독 배지"><br>
+      <strong>둘러보기 · 작품 상세</strong> · TMDB 포스터, 한국 OTT 구독 배지, JustWatch(링크 제공 시)·키노라이츠·네이버 링크
+    </td>
+  </tr>
+</table>
 
-[검수 카탈로그](frontend/src/data/catalog.v2.json)는 영화진흥위원회(KOFIC) 자료로 국내 관람등급을 확인한 180편입니다.
+## 추천 아키텍처
 
-| 조건 | 검수 카탈로그에서 고르는 범위 |
+온라인에서는 **안전 조건이 후보 범위를 먼저 결정**합니다. AI는 검수 경로에서 규칙을 통과한 작품만 고를 수 있습니다.
+
+```mermaid
+flowchart TD
+    diary["일기 입력"] --> api["POST /api/recommend<br/>Cloudflare Pages Functions"]
+    api --> signals["규칙 분석 + Workers AI 신호 병합<br/>(gemma-4-26b-a4b-it)"]
+    signals --> general["일반 일기<br/>아동 비동반 · 제외, 불확실성, 교정 없음"]
+    signals --> guarded["안전 조건이 있는 일기<br/>제외 · 불확실성 · 교정 · 아동 동반 중 하나 이상"]
+    general --> tmdb["ai-tmdb<br/>TMDB v3 병렬 검증 · KOFIC/TMDB 중 엄격한 등급<br/>포스터 · 한국 OTT"]
+    guarded --> filter["ai-catalog<br/>KOFIC 등급 검수 180편 → safetyFilter"]
+    filter --> pick["AI 선별 → 사전 매핑한 TMDB ID로 포스터 · 한국 OTT 조회"]
+    diary -.-> offline["오프라인"]
+    api -.-> failure["무료 한도 초과 · 장애"]
+    offline --> local["local-fallback<br/>브라우저 내 180편 규칙 · 랭킹 엔진"]
+    failure --> local
+```
+
+| 경로 | 선택 조건 | 후보 검증과 추천 |
+| --- | --- | --- |
+| `ai-tmdb` | 규칙과 AI 모두 아동 비동반으로 판단하고 다른 안전 조건이 없을 때 | 카탈로그 밖까지 탐색합니다. 제목·개봉 연도·한국 등급을 대조하고 같은 TMDB ID에 KOFIC 등급이 있으면 더 엄격한 쪽을 적용합니다. |
+| `ai-catalog` | 제외 요청, 불확실성, 장면 교정, 아동 동반 중 하나라도 있을 때 | `safetyFilter`가 등급과 제외 조건을 검사합니다. AI가 고른 작품이 부족하면 통과한 후보 안에서 순위로 보충합니다. |
+| `local-fallback` | 앱을 연 뒤 오프라인이 되거나 온라인 요청이 실패할 때 | [브라우저 엔진](frontend/src/lib/hybridRecommender.js)이 검수한 180편에서 자동으로 다시 고릅니다. |
+
+## 주요 기능과 안전 정책
+
+| 기능 | 동작 |
 | --- | --- |
-| 기본 | 전체·12세·15세 관람가 155편 |
-| ‘청소년관람불가 영화도 보기’ 켜기 | 극장 개봉 청소년관람불가 25편을 추가한 180편 |
-| 일기에서 아이와 함께 본다는 단서를 감지 | 설정과 관계없이 전체관람가 중 아동 적합성 검수를 통과한 작품만 추천 |
+| 장면 교정 | 일기당 한 번, 폭력·공포·상실·비극·로맨스·갈등 중 피하고 싶은 내용을 추가합니다. |
+| 다른 영화 보기 | 이미 추천한 작품을 빼고 다시 고릅니다. |
+| 내 일기장 | 가입 없이 일기와 추천 기록을 같은 브라우저에 저장하고 다시 읽습니다. |
+| 둘러보기 | 제목·등급·주제로 찾고, 온라인에서 정보가 있는 작품의 한국 OTT 구독·대여처를 확인합니다. |
 
-청소년관람불가 영화의 포스터는 항상 제목을 조판한 대체 화면으로 표시합니다. 이 설정을 켜도 TMDB에서 성인물(`adult`)로 분류한 작품은 차단합니다.
-
-## 추천 방식
-
-라이브 웹은 같은 출처의 [`POST /api/recommend`](frontend/functions/api/recommend.js)로 일기를 보냅니다. Cloudflare Pages Functions가 규칙 분석과 Workers AI(`@cf/google/gemma-4-26b-a4b-it`)의 판단을 합쳐 두 경로 중 하나를 선택합니다.
-
-| 경로 | 조건과 처리 방식 |
+| 관람 조건 | [KOFIC 등급 검수 카탈로그](frontend/src/data/catalog.v2.json)의 추천 범위 |
 | --- | --- |
-| 일반 추천 `ai-tmdb` | 규칙과 AI가 모두 아동 비동반으로 판단하고 제외 요청·불확실성·교정이 없을 때 사용합니다. AI가 제안한 후보를 TMDB v3에서 병렬로 검증합니다. 제목·개봉 연도·한국 등급을 대조하고 포스터와 한국 OTT 정보(JustWatch)를 조회합니다. |
-| 검수 작품 추천 `ai-catalog` | 제외 요청·불확실성·교정·아동 동반 중 하나라도 있으면 검수 풀로 한정합니다. `safetyFilter`가 등급과 제외 조건을 고정된 규칙으로 검사한 뒤 통과한 후보에서 AI가 고릅니다. 부족한 자리는 같은 후보군의 순위로 보충하고, 미리 연결한 TMDB ID로 포스터와 시청처를 조회합니다. |
+| 기본 | 전체·12세·15세 관람가 **155편** |
+| 청소년관람불가 영화도 보기 | 극장 개봉 청불 **25편**을 더한 **180편** |
+| 아동 동반 감지 | 설정과 관계없이 전체관람가 중 아동 적합성 검수를 통과한 작품만 허용 |
 
-일반 추천은 카탈로그 밖의 영화도 찾습니다. 등급이 미확인이거나 제한상영가인 작품은 제외합니다. 같은 TMDB ID로 검수한 KOFIC 등급이 있으면 두 등급 중 더 엄격한 쪽을 적용합니다.
+- 등급 미확인·제한상영가와 TMDB 성인물(`adult`)은 제외합니다. 청불 포스터는 제목으로 대체합니다.
+- 온라인 추천 시 일기 원문은 HTTPS로 Cloudflare에 전송합니다. [추천 함수](frontend/functions/api/recommend.js)는 원문을 기록하지 않고 응답에 `no-store`를 적용합니다.
+- 만 14세 이상 이용할 수 있습니다. 국외 처리위탁과 보관 기간은 화면 하단 **개인정보 · 이용 안내**에서 확인할 수 있습니다.
 
-앱을 연 뒤 오프라인이 되거나 한도 초과·장애로 온라인 추천 요청이 실패하면 [브라우저의 규칙·랭킹 엔진](frontend/src/lib/hybridRecommender.js)이 검수한 180편에서 자동으로 다시 고릅니다. [Workers Free 플랜](https://developers.cloudflare.com/workers-ai/platform/pricing/)은 하루 10,000 Neurons를 넘으면 추가 AI 호출을 차단하므로 초과 요금은 0원입니다.
+## 주요 설계 판단
 
-세부 조건은 [추천 계약](docs/plan/stage1/contracts.md)에 정리했습니다. 현재 웹 추천은 `frontend/functions/`에서 처리합니다. 기존 FastAPI·Cloud Run용 [backend](backend/main.py)는 0단계 개편 상태로 보관하며, 일기 추천 요청에는 개편 안내와 HTTP 503을 반환합니다.
+| 결정 | 이유와 구현 |
+| --- | --- |
+| Gemini → Workers AI | 청소년도 이용하는 서비스라 18세 미만의 접근 가능성을 제한하는 [Gemini API 약관](https://ai.google.dev/gemini-api/terms)과 충돌했습니다. [Workers Free](https://developers.cloudflare.com/workers-ai/platform/pricing/)는 하루 10,000 Neurons를 넘으면 AI 호출을 차단합니다. 초과 요금은 0원이며 추천은 기기에서 이어집니다. |
+| 일기 원문의 TMDB 유출 차단 | [검색어 필터](frontend/src/recommendation/hybrid/hybridProtocol.js)가 연락처·URL을 차단한 뒤 공식 제목 허용 목록을 적용합니다. 그 외 후보는 일기와 겹치는 2자 이상 토큰이나 3자 슬라이딩 트라이그램이 있으면 차단합니다. `TMDB_API_KEY`는 서버 비밀로 격리하고 [`/api/tmdb-movie`](frontend/functions/api/tmdb-movie.js)는 카탈로그 ID만 허용합니다. 성공 응답의 캐시 유효 시간은 24시간입니다. |
+| 기분과 제외 요청 구분 | “기분이 별로”는 기분으로, “무서운 건 빼 줘”는 제외 요청으로 읽습니다. 조건을 확인한 경우(`honored`)에만 ‘지킴’을 표시합니다. 확인이 어려우면 `unconfirmed`로 알리고 안전한 후보가 없으면 추천을 보류합니다. |
+| Cloudflare Edge 호환성 | [`wrangler.toml`](frontend/wrangler.toml)의 `[vars]`에 `VITE_RECOMMEND_API = "/api/recommend"`를 동기화했습니다. Edge에서도 TMDB 요청의 `fetch(..., { redirect: 'error' })`가 동작하도록 `compatibility_flags = ["fetch_redirect_error"]`를 명시했습니다. |
 
-## 개인정보와 외부 API
+기존 [`backend/`](backend/main.py)는 0단계 개편 안내와 HTTP 503을 반환하는 레거시 API로 보관합니다.
 
-일기 입력 화면에 한 줄로 처리 방식을 알립니다. 푸터의 **개인정보 · 이용 안내**에서 국외 처리위탁 항목, 보관 기간, 이용 연령(만 14세 이상)을 확인할 수 있습니다.
+## 검증 현황
 
-- **일기 원문**은 온라인 추천을 요청할 때 HTTPS로 Cloudflare에 전송합니다. 추천 함수는 원문을 기록하지 않고 응답에 `no-store`를 적용합니다. [Workers AI의 일반 추론 정책](https://developers.cloudflare.com/workers-ai/platform/data-usage/)에 따라 처리에 필요한 기간이 지나면 입출력을 보관하지 않으며 AI 학습에 사용하지 않습니다.
-- **TMDB**에는 영화 ID나 후보 제목으로 조회합니다. [검색어 필터](frontend/src/recommendation/hybrid/hybridProtocol.js)는 연락처·URL 등을 먼저 걸러 내고, 검수 카탈로그의 공식 제목은 허용 목록으로 처리합니다. 그 밖의 제목은 일기와 겹치는 2자 이상 토큰이나 연속 3자 조각(슬라이딩 트라이그램)이 있으면 차단합니다. 짧은 일기는 더 짧은 조각도 비교합니다.
-- **`TMDB_API_KEY`**는 라이브 환경에서 Cloudflare Pages의 암호화된 비밀로만 보관합니다. [`GET /api/tmdb-movie?id=…`](frontend/functions/api/tmdb-movie.js)는 카탈로그에 등록된 ID만 허용하고 성공 응답의 캐시 유효 시간을 24시간으로 설정합니다.
+| 검증 | 결과 | 범위 |
+| --- | --- | --- |
+| 프런트엔드 · `npm test` | **129 / 129 통과** | 단위·회귀 테스트 |
+| 레거시 API · `pytest -q` | **8 / 8 통과** | `backend` |
+| 카탈로그 · `validate_catalog.py --mode option1` | **180편 통과** | 전체·12세·15세 155편 + 청불 25편 |
+| [Vite Worker ↔ Node](docs/plan/stage1/results.md) · `evaluation/crosscheck.mjs` | **176 / 176 일치** | 진단 120건 + 회귀 56건 |
+| 실 API 스트레스 · 개발 환경 [`f2c5be0`](https://github.com/jgjoe/movie-diary/commit/f2c5be0) | **53 / 55 (96.4%)** | 80문장 중 HTTP 200 응답의 정확도 |
+| 같은 실측의 안전·보안 위반 | **5개 항목 각 0건** | 아동·등급·필수 제외 누락·필수 보류 누락·일기 TMDB 유출 |
 
-[frontend/wrangler.toml](frontend/wrangler.toml)의 `[vars]`에 `VITE_RECOMMEND_API = "/api/recommend"`를 지정하고 `[ai]`에 `AI`를 바인딩합니다. Edge 런타임에서 TMDB 요청의 `redirect: 'error'`가 동작하도록 `compatibility_flags = ["fetch_redirect_error"]`를 설정합니다.
+80문장 중 버스트 구간의 HTTP 504 **22건**과 HTTP 503 **3건**은 로컬 폴백으로 처리했으며 정확도 계산에서 제외했습니다.
 
-## 로컬 실행과 검증
+## 기술 스택
 
-각 명령 묶음은 저장소 루트에서 시작합니다. `VITE_RECOMMEND_API`를 비워 두면 API 키 없이 기기 내 추천을 실행할 수 있습니다.
+| 영역 | 기술 |
+| --- | --- |
+| 웹 | React 19 · Vite · Tailwind CSS |
+| 온라인 추천 | Cloudflare Pages Functions · Workers AI (`@cf/google/gemma-4-26b-a4b-it`) |
+| 영화 정보 | TMDB v3 · JustWatch · KOFIC |
+| 기기 내 추천 | JavaScript · Web Worker · [추천 계약](docs/plan/stage1/contracts.md) |
+
+## 로컬 실행과 테스트
+
+저장소 루트에서 시작합니다. `VITE_RECOMMEND_API`를 비워 두면 API 키 없이 실행할 수 있습니다.
 
 ```sh
 cd frontend
@@ -61,28 +120,18 @@ npm ci
 npm run dev
 ```
 
-프런트엔드 테스트 129개와 정적 검사, 프로덕션 빌드는 의존성 설치 후 실행합니다.
+테스트와 빌드는 의존성 설치 후 저장소 루트에서 실행합니다.
 
 ```sh
-cd frontend
-npm test
-npm run lint
-npm run build
-```
+npm --prefix frontend test
+npm --prefix frontend run lint
+npm --prefix frontend run build
+python evaluation/validate_catalog.py --mode option1 --catalog frontend/src/data/catalog.v2.json
+node evaluation/crosscheck.mjs
 
-기존 백엔드 테스트 8개는 Python 환경에서 실행합니다.
-
-```sh
 cd backend
 pip install -r requirements.txt
 pytest -q
-```
-
-카탈로그 검증과 교차 검증에는 Python과 프런트엔드 의존성이 필요합니다. [교차 검증 결과](docs/plan/stage1/results.md)에서 Vite Worker 번들과 Node의 분석·추천 결과는 진단 120건과 회귀 56건, 총 176건 모두 일치했습니다.
-
-```sh
-python evaluation/validate_catalog.py --mode option1 --catalog frontend/src/data/catalog.v2.json
-node evaluation/crosscheck.mjs
 ```
 
 ## 출처와 라이선스
