@@ -2,6 +2,10 @@ name = "diaryfilm"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
+[vars]
+VITE_RECOMMEND_API = "/api/recommend"
+PAGES_WRANGLER_MAJOR_VERSION = "4"
+
 # Cloudflare Pages 외부 공개 전 대시보드에서 /api/*에 전 isolate 공통 WAF Rate Limiting Rule을 설정한다.
 [ai]
 binding = "AI"
