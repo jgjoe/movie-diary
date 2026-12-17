@@ -40,6 +40,14 @@ test('한데 connects mood clauses but preserves concessions and gatherings', ()
   assert.deepEqual(segment(normalize('우울한데 영화 보고싶어')).map((c) => c.text), ['우울', '영화 보고싶어'])
 })
 
+test('별로 describes a bad mood without excluding movies, but can reject a genre', () => {
+  const diary = '오늘 비가 오는 걸 모르고 우산을 챙기지 않았다가 퇴근길에 비에 홀딱 젖었어. 기분이 되게 별로인데 한바탕 웃을 수 있는 영화 없나?'
+  const mood = analyzeDiary(diary)
+  assert.deepEqual(mood.avoid, [])
+  assert.deepEqual(mood.uncertain_avoid, [])
+  assert.deepEqual(analyzeDiary('로맨스는 별로야').avoid, ['로맨스'])
+})
+
 test('negative mood is distinct from an upbeat request', () => {
   const upbeat = (s) => toneMatch(preferencesFor(analyzeDiary(s)), { topics: ['유쾌'], evidence: '' })
   for (const s of ['부모님이랑 갈등이 있었어. 기분이 좋지가 않네.', '기분이 안 좋아', '기분 안 좋은 하루']) {

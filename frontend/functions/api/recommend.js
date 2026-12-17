@@ -170,7 +170,10 @@ export async function onRequestPost({ request, env }) {
     const llm = sanitizeLlmOutput(await generate(env,
       catalogOnly ? STEP_A_SCHEMA : FREE_RECOMMEND_SCHEMA,
       catalogOnly ? STEP_A_SYSTEM : FREE_RECOMMEND_SYSTEM,
-      { diary: input.diary, excludeTitles: input.titles }, Math.min(10000, remaining())))
+      {
+        diary: input.diary, excludeTitles: input.titles,
+        ...(!catalogOnly && { includeAdultRated: input.includeAdultRated }),
+      }, Math.min(10000, remaining())))
     const signals = mergeDiarySignals(rule, llm, input.extraAxes)
     // The model may miss a real exclusion. Only rescue known idioms in the flagged clause.
     if (signals.ruleDroppedUnmapped && rule.uncertain_avoid.some(u => {

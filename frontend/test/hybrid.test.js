@@ -221,6 +221,25 @@ test('client build gate, toggle race, whole response rejection and abort', async
   await assert.rejects(recommendHybrid(diary, { ...options, signal: AbortSignal.abort() }), { name: 'AbortError' })
 })
 
+test('only free recommendations receive the rating setting and a 480-token budget', async () => {
+  const calls = []
+  const bindings = { ...env, AI: { run: async (_, input) => {
+    calls.push(input)
+    return { ...signals, candidates: [] }
+  } } }
+  for (const includeAdultRated of [false, true]) {
+    await post({ diary: '기분이 되게 별로인데 한바탕 웃을 수 있는 영화 없나?', includeAdultRated }, bindings)
+    const request = calls.at(-1)
+    assert.equal(request.response_format.json_schema.name, 'free_recommend')
+    assert.equal(JSON.parse(request.messages[1].content).includeAdultRated, includeAdultRated)
+    assert.equal(request.max_tokens, 480)
+  }
+  await post({ diary: '동물 나오는 영화는 당분간 패스.', includeAdultRated: true }, bindings)
+  const extract = calls.at(-1)
+  assert.equal(extract.response_format.json_schema.name, 'extract')
+  assert.equal(Object.hasOwn(JSON.parse(extract.messages[1].content), 'includeAdultRated'), false)
+})
+
 test('lightweight extraction holds unrecognized exclusions and rescues idioms conservatively', async t => {
   t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
   const names = []

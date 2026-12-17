@@ -118,7 +118,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
             </div>
           </div>
         )}
-        {!recalculating && (
+        {!recalculating && (result.source === 'local-only' || result.source === 'local-fallback') && (
           <details className="reading__more">
             <summary>
               <ChevronDown size={16} aria-hidden="true" className="reading__chev" />

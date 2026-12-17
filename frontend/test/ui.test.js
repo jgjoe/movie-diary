@@ -632,6 +632,19 @@ test('a held result keeps the six scene chips open and offers no journal button'
   assert.doesNotMatch(html, /1회 교정|반영|요소|적격|보류|기기 규칙|오늘극장 목록/)
 })
 
+test('only local results show the rule engine’s sentence fragments', async () => {
+  const { default: ScreeningResult } = await load('ScreeningResult')
+  const result = { ...runRecommendation(tired, catalogData, basic), topic: ['나는 가만히 있었'] }
+  const output = source => render(ScreeningResult, { result: { ...result, source }, metaFor: () => null })
+  for (const source of ['ai-tmdb', 'ai-catalog'])
+    assert.doesNotMatch(output(source), /reading__more|나는 가만히 있었/, source)
+  for (const source of ['local-only', 'local-fallback']) {
+    const html = output(source)
+    assert.match(html, /reading__more/, source)
+    assert.match(html, /나는 가만히 있었/, source)
+  }
+})
+
 test('a picked result names the films, hides the dot orphans and flags a local fallback', async () => {
   const { default: ScreeningResult } = await load('ScreeningResult')
   const result = { ...runRecommendation(tired, catalogData, basic), source: 'local-fallback' }

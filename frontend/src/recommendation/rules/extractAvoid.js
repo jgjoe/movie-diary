@@ -79,6 +79,9 @@ function objectPhrase(s) {
 
 // Bare adverbials (N 없이) don't establish a film constraint on their own.
 function hasUnknownObject(prefix, predicate) {
+  if (predicate.startsWith('별로') &&
+      /(?:기분|컨디션|날씨|하루|마음|몸|상태|일진)(?:이|가|도|은|는)?(?:\s+(?:되게|너무|정말|진짜|좀|많이|엄청|완전|아주|썩|그닥|별|별로))*\s*$/.test(prefix))
+    return false
   if (/지\s*$/.test(prefix) && predicate === '말고' && /기분|마음|감정/.test(prefix))
     return false
   if (/^(?:넘겼|쉬고|못 자|아니었으면)/.test(predicate)) return false
