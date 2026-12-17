@@ -45,8 +45,8 @@ export function rememberPreferences(analysis, clauses) {
   let children = false
   for (const { text, request, quoted, exclude } of clauses) {
     if (quoted) continue
-    // Require a noun boundary before looking for a viewing cue.
-    const companion = /(?:^|[^가-힣])(?:우리\s*)?(?:아이|애|딸|아들|조카|아기|유치원생?|초등(?:학생|생)?|어린이)(?:들)?(?=이?랑|와|과|하고|도|[을를이가은는]?(?:\s|$))/
+    // Match a minor’s age only at a word boundary so 25살 cannot match 5살.
+    const companion = /(?:^|[^가-힣0-9])(?:우리\s*)?(?:(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두|0?[0-9]|1[0-8])\s*살(?:\s*짜리)?\s*(?:동생|사촌|남동생|여동생|막내|아이|애)|(?:어린|꼬마|유치원생?|초등(?:학생|생)?)\s*(?:동생|사촌|남동생|여동생|막내)|아이|애|딸|아들|조카|아기|유치원생?|초등(?:학생|생)?|어린이)(?:들)?(?=이?랑|와|과|하고|도|[을를이가은는]?(?:\s|$))/
     const child = text.match(companion)
     if (child) {
       const after = text.slice(child.index + child[0].length)

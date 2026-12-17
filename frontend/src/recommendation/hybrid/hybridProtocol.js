@@ -93,6 +93,27 @@ export function extractKrCert(releaseDates) {
 export const normalizeTitle = t => typeof t === 'string'
   ? t.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') : ''
 
+export function sanitizeTmdbSearchQuery(title, diary) {
+  if (typeof title !== 'string' || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title)) return null
+  const query = title.normalize('NFKC').trim()
+  if ([...query].length > 60 || query.split(/\s+/u).length > 8 ||
+      /http|www|@|[?!]|[.。].*[.。]|(?:\d[\s().+-]*){7}/iu.test(query)) return null
+  const name = normalizeTitle(query)
+  if (!name) return null
+  const text = normalizeTitle(diary.normalize('NFKC'))
+  // A model can also wrap a copied passage in a plausible title.
+  const threshold = Math.min(12, Math.ceil(text.length * 0.4))
+  for (let i = 0; threshold && i + threshold <= name.length; i++) {
+    if (text.includes(name.slice(i, i + threshold))) return null
+  }
+  return query
+}
+
+export function stricterRating(tmdbRating, catalogRating) {
+  if (!tmdbRating) return null
+  return ratings.indexOf(catalogRating) > ratings.indexOf(tmdbRating) ? catalogRating : tmdbRating
+}
+
 export function matchTmdbCandidate(results, cand) {
   const names = [cand.title_ko, cand.title_en].map(normalizeTitle).filter(Boolean)
   const distance = m => Math.abs(Number(m.release_date?.slice(0, 4)) - cand.year)

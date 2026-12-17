@@ -8,7 +8,7 @@ import BrowseView from './components/BrowseView.jsx'
 import { isDiaryDirty } from './components/screeningCopy.js'
 import RatingSetting from './components/RatingSetting.jsx'
 import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
-import { nextRerollState, recalcWith, rerollRequest, rerollState } from './components/session.js'
+import { followUpOptions, nextRerollState, recalcWith, rerollRequest, rerollState, sessionSafety } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
 import { correctionAxes } from './lib/prototypeRecommender.js'
 import { recommendHybrid } from './lib/hybridRecommender.js'
@@ -140,6 +140,7 @@ export default function App() {
     const current = () => opRef.current === op
     try {
       const result = await recommendHybrid(diary, {
+        ...(kind !== 'submit' && followUpOptions(session)),
         ...request,
         includeAdultRated: includeAdultRef.current,
         getIncludeAdultRated: () => includeAdultRef.current,
@@ -174,6 +175,7 @@ export default function App() {
       id: newEntryId(),
       runId: runCounter.current,
       diary: text,
+      ...sessionSafety(result),
       result,
       first: result,
       corrected: false,
@@ -189,7 +191,7 @@ export default function App() {
     const latest = entriesRef.current
     const saved = next.saved && latest.some((entry) => entry.id === next.id)
     setError(null)
-    setSession({ ...next, saved })
+    setSession({ ...next, ...sessionSafety(next.result, next), saved })
     if (saved)
       setSaveError(persist(upsertEntry(latest, createEntry(next))) ? null : UPDATE_FAILED)
   }

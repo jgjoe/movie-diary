@@ -16,7 +16,7 @@ function sections({ online, adultCount }) {
     online && {
       title: '추천할 때 일기를 보내는 곳 (국외 처리위탁)',
       table: [
-        ['보내는 항목', '입력한 일기 원문, 이미 보여 드린 영화 제목(‘다른 영화 보기’를 누를 때)'],
+        ['보내는 항목', '입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목(다시 고르기·다른 영화 보기 시), 아동 동반 조건 유지 여부'],
         ['받는 곳', 'Cloudflare, Inc. (privacyquestions@cloudflare.com)'],
         ['나라', '미국 등 Cloudflare 글로벌 네트워크'],
         [
@@ -72,7 +72,9 @@ export default function SiteFooter({ online = AI_ENABLED, adultCount = 25 }) {
     <footer className="site-footer">
       <div className="site-footer__inner">
         <div className="site-footer__credits">
-          <p>관람등급 · 영화진흥위원회(KOFIC) 기준으로 확인</p>
+          <p>{online
+            ? '관람등급 · 영화진흥위원회(KOFIC)·TMDB 기준'
+            : '관람등급 · 영화진흥위원회(KOFIC) 기준으로 확인'}</p>
           <p>
             글꼴 고운바탕 ·{' '}
             <a href={`${base}FONT-LICENSES.txt`} className="site-footer__link">

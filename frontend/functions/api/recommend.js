@@ -10,9 +10,9 @@ import {
   STEP_A_SCHEMA, STEP_A_SYSTEM, FREE_RECOMMEND_SCHEMA, FREE_RECOMMEND_SYSTEM, STEP_B_SCHEMA, STEP_B_SYSTEM_HEADER,
   sanitizeLlmOutput, mergeDiarySignals, shouldUseVerifiedCatalog, allowedRatingsFor,
   encodeSafePoolCompact, validateStepBPicks, computeHybridAvoidStatus, sanitizeReason,
-  sanitizeExcludeTitles, matchTmdbCandidate, extractKrCert, normalizeTitle,
+  sanitizeExcludeTitles, matchTmdbCandidate, extractKrCert, normalizeTitle, sanitizeTmdbSearchQuery, stricterRating,
 } from '../../src/recommendation/hybrid/hybridProtocol.js'
-import { json, requestGuard, tmdb, movieDetails, assets } from './tmdb-movie.js'
+import { json, requestGuard, tmdb, movieDetails, assets, catalogRatingByTmdbId } from './tmdb-movie.js'
 
 const catalog = new FixtureMovieCatalog(data)
 const movies = catalog.discover()
@@ -55,17 +55,17 @@ async function readBody(request, signal) {
     bytes.set(value, size)
     size += value.length
   }
-  const { diary, includeAdultRated = false, extraAxes = [], excludeIds = [], excludeTitles = [] } =
+  const { diary, includeAdultRated = false, forceChildSafe = false, extraAxes = [], excludeIds = [], excludeTitles = [] } =
     JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)))
   if (typeof diary !== 'string' || !diary.trim() || [...diary].length > 2000 ||
-      typeof includeAdultRated !== 'boolean' || !Array.isArray(extraAxes) ||
+      typeof forceChildSafe !== 'boolean' || typeof includeAdultRated !== 'boolean' || !Array.isArray(extraAxes) ||
       !extraAxes.every(a => AXES.includes(a)) ||
       ![excludeIds, excludeTitles].every(list => Array.isArray(list) && list.every(t => typeof t === 'string')))
     throw new TypeError('invalid input')
   const titles = sanitizeExcludeTitles(excludeTitles)
   const excluded = new Set(excludeIds)
   for (const id of excludeIds) if (Number.isInteger(ids[id])) excluded.add('tmdb-' + ids[id])
-  return { diary, includeAdultRated, extraAxes: [...new Set(extraAxes)], excluded,
+  return { diary, includeAdultRated, forceChildSafe, extraAxes: [...new Set(extraAxes)], excluded,
     titles, seen: new Set(titles.map(normalizeTitle)) }
 }
 
@@ -122,8 +122,10 @@ async function verified(env, input, signals, remaining) {
 }
 
 async function verifyCandidate(env, cand, input, allowed, signal) {
-  const queries = [cand.title_ko, cand.title_en].filter(t => typeof t === 'string' && t.trim() && t.length <= 150)
-  if (queries.some(t => input.seen.has(normalizeTitle(t)))) return null
+  const queries = [cand.title_ko, cand.title_en]
+    .filter(t => t != null && t !== '')
+    .map(t => sanitizeTmdbSearchQuery(t, input.diary))
+  if (queries.some(t => !t || input.seen.has(normalizeTitle(t)))) return null
   for (const query of new Set(queries)) {
     const search = await tmdb(env, 'search/movie', { query, include_adult: false }, signal)
     const match = matchTmdbCandidate(search.results, cand)
@@ -131,7 +133,7 @@ async function verifyCandidate(env, cand, input, allowed, signal) {
     const movie = await movieDetails(env, match.id, signal)
     if (!matchTmdbCandidate([movie], cand) || !movie.title?.trim() ||
         input.seen.has(normalizeTitle(movie.title))) return null
-    const rating = extractKrCert(movie.release_dates)
+    const rating = stricterRating(extractKrCert(movie.release_dates), catalogRatingByTmdbId.get(movie.id))
     if (!allowed.has(rating)) return null
     const media = assets(movie, rating)
     return { id: 'tmdb-' + movie.id, title: movie.title, year: Number(movie.release_date.slice(0, 4)),
@@ -156,13 +158,14 @@ async function free(env, input, signals, candidates, remaining) {
 export async function onRequestPost({ request, env }) {
   const deadline = Date.now() + 16000
   const remaining = () => deadline - Date.now()
-  const error = guard(request)
+  const error = await guard(request)
   if (error) return error
   if (!env?.AI?.run || !env.TMDB_API_KEY) return json({ error: 'ai_unavailable' }, 503)
   let input
   try {
     input = await bounded(remaining(), signal => readBody(request, signal))
     const rule = analyzeDiary(input.diary)
+    if (input.forceChildSafe) rule.companion_child = true
     const catalogOnly = shouldUseVerifiedCatalog({ ...rule, extraAxes: input.extraAxes })
     const llm = sanitizeLlmOutput(await generate(env,
       catalogOnly ? STEP_A_SCHEMA : FREE_RECOMMEND_SCHEMA,

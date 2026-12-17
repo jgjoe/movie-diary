@@ -3,7 +3,10 @@ import data from '../../src/data/catalog.v2.json' with { type: 'json' }
 import { normalizeKrProviders } from '../../src/recommendation/hybrid/hybridProtocol.js'
 
 const registered = new Set(Object.values(ids).filter(Number.isSafeInteger))
-const adultIds = new Set(data.movies.filter(m => m.kr_rating.value === '18').map(m => ids[m.id]))
+export const catalogRatingByTmdbId = new Map(data.movies
+  .filter(m => m.kr_rating.verified && Number.isSafeInteger(ids[m.id]))
+  .map(m => [ids[m.id], m.kr_rating.value]))
+export const adultIds = new Set([...catalogRatingByTmdbId].filter(([, rating]) => rating === '18').map(([id]) => id))
 
 export function json(body, status = 200, headers = {}) {
   return Response.json(body, { status, headers: {
@@ -11,10 +14,28 @@ export function json(body, status = 200, headers = {}) {
   } })
 }
 
+async function popLimitReached(request, ip, limit) {
+  try {
+    const cache = globalThis.caches?.default
+    if (!cache) return false
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip))
+    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+    const minute = Math.floor(Date.now() / 60000)
+    const key = new Request(new URL(`/__rate/${request.method}/${minute}/${hash}`, request.url))
+    const hit = await cache.match(key)
+    const count = hit ? Number(await hit.text()) : 0
+    if (count >= limit) return true
+    await cache.put(key, new Response(String(count + 1), { headers: { 'Cache-Control': 'public, max-age=60' } }))
+    return false
+  } catch {
+    return false
+  }
+}
+
 export function requestGuard(method, limit) {
   const counts = new Map()
   let reset = 0
-  return request => {
+  return async request => {
     if (request.method !== method) return json({ error: 'method' }, 405, { Allow: method })
     const origin = request.headers.get('Origin')
     const site = request.headers.get('Sec-Fetch-Site')
@@ -28,6 +49,7 @@ export function requestGuard(method, limit) {
     const count = counts.get(ip) ?? 0
     if (count >= limit) return json({ error: 'rate_limit' }, 429)
     counts.set(ip, count + 1)
+    if (await popLimitReached(request, ip, limit)) return json({ error: 'rate_limit' }, 429)
   }
 }
 
@@ -55,7 +77,7 @@ export function assets(movie, rating) {
 
 const guard = requestGuard('GET', 60)
 export async function onRequestGet({ request, env }) {
-  const error = guard(request)
+  const error = await guard(request)
   if (error) return error
   const params = new URL(request.url).searchParams
   const id = Number(params.get('id'))

@@ -5,10 +5,10 @@ import ids from '../src/data/catalogTmdbIds.json' with { type: 'json' }
 import {
   allowedRatingsFor, extractKrCert, matchTmdbCandidate, mergeDiarySignals, sanitizeLlmOutput,
   normalizeKrProviders, sanitizeExcludeTitles, sanitizeReason, shouldUseVerifiedCatalog,
-  computeHybridAvoidStatus, validateStepBPicks,
+  computeHybridAvoidStatus, validateStepBPicks, sanitizeTmdbSearchQuery, stricterRating,
 } from '../src/recommendation/hybrid/hybridProtocol.js'
 import { onRequestPost } from '../functions/api/recommend.js'
-import { onRequestGet } from '../functions/api/tmdb-movie.js'
+import { onRequestGet, requestGuard, catalogRatingByTmdbId, adultIds } from '../functions/api/tmdb-movie.js'
 import { recommendHybrid } from '../src/lib/hybridRecommender.js'
 import { splitReason } from '../src/lib/prototypeRecommender.js'
 
@@ -77,7 +77,7 @@ test('request boundaries, availability and isolate limits', async () => {
   for (const h of [{}, { Origin: 'null' }, { ...headers(), 'Sec-Fetch-Site': 'same-site' }])
     assert.equal((await post({}, env, h)).status, 403)
   for (const invalid of [{ diary: ' ' }, { diary: 'a'.repeat(2001) }, { extraAxes: ['없는 축'] },
-    { includeAdultRated: 1 }, { excludeIds: [1] }, { excludeTitles: 'x' }])
+    { forceChildSafe: 'true' }, { includeAdultRated: 1 }, { excludeIds: [1] }, { excludeTitles: 'x' }])
     assert.equal((await post(invalid)).status, 400)
   assert.equal((await post({ diary: 'a'.repeat(16384) })).status, 413)
   const h = headers()
@@ -85,6 +85,73 @@ test('request boundaries, availability and isolate limits', async () => {
   assert.equal((await post({}, env, h)).status, 429)
   for (let i = 0; i < 60; i++) assert.equal((await get('id=-1', h)).status, 400)
   assert.equal((await get('id=-1', h)).status, 429)
+})
+
+test('search queries reject contact data, sentences and normalized diary fragments', () => {
+  for (const title of ['', 'a'.repeat(61), '한\n줄', '앞\u0000뒤', 'https://x', 'WWW.site', 'ab@domain.kr',
+    '010-1234-5678', '끝?', '끝!', '첫 문장. 둘째.', 'a b c d e f g h i'])
+    assert.equal(sanitizeTmdbSearchQuery(title, diary), null, title)
+  assert.equal(sanitizeTmdbSearchQuery('기분이좋아', diary), null)
+  assert.equal(sanitizeTmdbSearchQuery('영화 기분이좋아 2', diary), null)
+  assert.equal(sanitizeTmdbSearchQuery('오늘 아침 일찍 병원에서 연락이 왔다', '오늘아침일찍병원에서연락이왔다. ' + diary.repeat(5)), null)
+  for (const title of ['업', 'a'.repeat(60), 'The Lord of the Rings'])
+    assert.equal(sanitizeTmdbSearchQuery(title, diary), title)
+})
+
+test('a copied diary in either title never triggers a TMDB request', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ results: [] }))
+  const text = '오늘은 회사에서 아무에게도 못했던 이야기를 꺼냈다.'
+  for (const leak of [{ title_ko: text }, { title_en: text }, { title_ko: text, title_en: text }, { title_en: '영화 ' + text }]) {
+    const reply = { ...signals, candidates: [{ ...candidate, ...leak }] }
+    const res = await post({ diary: text }, { ...env, AI: { run: async () => reply } })
+    assert.equal(res.status, 503)
+    assert.equal(fetch.mock.calls.length, 0)
+  }
+})
+
+test('PoP counters share hashed minute buckets across guards, with isolate fallback', async t => {
+  const entries = new Map()
+  const cache = {
+    match: async key => entries.get(key.url)?.clone(),
+    put: async (key, value) => entries.set(key.url, value),
+  }
+  const previous = globalThis.caches
+  globalThis.caches = { default: cache }
+  t.after(() => {
+    if (previous === undefined) delete globalThis.caches
+    else globalThis.caches = previous
+  })
+  let now = 120000
+  t.mock.method(Date, 'now', () => now)
+  const req = new Request(origin + '/api/recommend', {
+    method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': '192.0.2.3' },
+  })
+  const guard = () => requestGuard('POST', 1)
+  assert.equal(await guard()(req), undefined)
+  assert.match([...entries.keys()][0], /\/POST\/2\/[a-f0-9]{64}$/)
+  assert.equal((await guard()(req)).status, 429)
+  now += 60000
+  assert.equal(await guard()(req), undefined)
+  cache.match = async () => { throw Error('cache unavailable') }
+  const local = guard()
+  assert.equal(await local(req), undefined)
+  assert.equal((await local(req)).status, 429)
+})
+
+test('catalog 18 overrides TMDB 15 for Oldboy while missing TMDB certificates stay blocked', async t => {
+  assert.equal(catalogRatingByTmdbId.get(670), '18')
+  assert.ok(adultIds.has(670))
+  assert.equal(stricterRating('15', '12'), '15')
+  assert.equal(stricterRating(null, 'ALL'), null)
+  const oldboy = { ...movie, id: 670, title: '올드보이', release_date: '2003-11-21', release_dates: dates('15') }
+  const reply = { ...signals, candidates: [{ ...candidate, title_ko: '올드보이', title_en: 'Oldboy', year: 2003 }] }
+  const bindings = { ...env, AI: { run: async () => reply } }
+  t.mock.method(globalThis, 'fetch', async url =>
+    Response.json(url.pathname.includes('search') ? { results: [oldboy] } : oldboy))
+  assert.equal((await post({}, bindings)).status, 503)
+  const result = await (await post({ includeAdultRated: true }, bindings)).json()
+  assert.equal(result.items[0].rating, '18')
+  assert.equal(result.items[0].poster, 'placeholder')
 })
 
 test('free route verifies details, blocks adult poster and avoids overview', async t => {
@@ -184,6 +251,49 @@ test('server Step 1 expiry gives 504 and Step B expiry ranks safe items', async 
   } })).json()
   assert.equal(result.items.length, 3)
   assert.deepEqual(result.appliedAxes, ['공포'])
+})
+
+test('forced child sessions use only verified safe ALL movies on server, unsafe responses and outages', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
+  const options = { forceChildSafe: true, includeAdultRated: true }
+  const result = await (await post(options)).json()
+  assert.equal(result.source, 'ai-catalog')
+  assert.equal(result.companion_child, true)
+  function checkSafe(reply) {
+    assert.ok(reply.items.length)
+    for (const item of reply.items) {
+      assert.equal(item.rating, 'ALL')
+      assert.equal(data.movies.find(m => m.id === item.id).child_suitability, 'safe')
+    }
+  }
+  checkSafe(result)
+  for (const rating of ['12', '15', '18', 'ALL', null]) {
+    fetch.mock.mockImplementation(async () => rating
+      ? Response.json({ ...result, items: [{ id: 'unverified', rating }] })
+      : Response.json({}, { status: 503 }))
+    const reply = await recommendHybrid(diary, { ...options, apiUrl: '/api/recommend', extraAxes: ['폭력'] })
+    assert.equal(JSON.parse(fetch.mock.calls.at(-1).arguments[1].body).forceChildSafe, true)
+    assert.equal(reply.source, 'local-fallback')
+    checkSafe(reply)
+  }
+})
+
+test('fallback keeps AI violence exclusion, romance correction and uncertain status', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 503 }))
+  for (const excludeIds of [[], ['already-seen']]) {
+    const result = await recommendHybrid('액션 영화 보고 싶다', { apiUrl: '/api/recommend', includeAdultRated: true,
+      baseAvoidAxes: ['폭력'], extraAxes: ['로맨스'], preserveUncertain: true, excludeIds })
+    assert.deepEqual(JSON.parse(fetch.mock.calls.at(-1).arguments[1].body).extraAxes, ['폭력', '로맨스'])
+    assert.equal(result.source, 'local-fallback')
+    assert.equal(result.status, 'unconfirmed')
+    assert.deepEqual(result.appliedAxes, ['폭력', '로맨스'])
+    assert.ok(result.items.length)
+    for (const item of result.items) {
+      const review = data.movies.find(m => m.id === item.id).avoid_review
+      assert.equal(review.폭력, 'safe')
+      assert.equal(review.로맨스, 'safe')
+    }
+  }
 })
 
 test('client timeout falls back after 19 seconds', async t => {

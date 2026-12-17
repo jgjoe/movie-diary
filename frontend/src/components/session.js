@@ -14,6 +14,22 @@ export const RATING_RECALC_NOTICE =
 // this many; the server also reads at most this many titles to skip.
 export const REROLL_LIMIT = 30
 
+export function sessionSafety(result, previous = {}) {
+  return {
+    companionChild: previous.companionChild === true || result.companion_child === true,
+    appliedAxes: [...new Set([...(previous.appliedAxes ?? []), ...result.appliedAxes])],
+    hadUncertain: previous.hadUncertain === true || result.status === 'unconfirmed' || result.uncertainCount > 0,
+  }
+}
+
+export function followUpOptions(session) {
+  return {
+    forceChildSafe: session.companionChild,
+    baseAvoidAxes: session.appliedAxes,
+    preserveUncertain: session.hadUncertain,
+  }
+}
+
 // Reroll bookkeeping for one result: every film shown since it was issued,
 // how many rerolls happened, and whether an unseen film is left.
 export function rerollState(
@@ -30,12 +46,13 @@ export function rerollState(
     return { seenIds, seenTitles, rerolls, hasMore: seenIds.length < REROLL_LIMIT }
   // The verified-catalog route filtered every axis it applied; count the
   // local list the same way so the button does not promise more than exists.
-  const extraAxes = result.source === 'ai-catalog' ? result.appliedAxes : result.extraAxes
+  const extraAxes = result.appliedAxes ?? result.extraAxes
+  const policy = result.companion_child ? { mode: 'all_safe', includeAdultRated: false } : options
   return {
     seenIds,
     seenTitles,
     rerolls,
-    hasMore: hasMoreCandidates(diary, data, { extraAxes, excludeIds: seenIds }, options),
+    hasMore: hasMoreCandidates(diary, data, { extraAxes, excludeIds: seenIds }, policy),
   }
 }
 
@@ -70,6 +87,7 @@ export function nextRerollState(session, fresh, options, data = catalogData) {
 export function recalcWith(session, result, options, data = catalogData) {
   return {
     ...session,
+    ...sessionSafety(result, session),
     result,
     first: result,
     reroll: rerollState(session.diary, result, options, 0, undefined, data),

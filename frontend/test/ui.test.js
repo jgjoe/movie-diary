@@ -124,6 +124,32 @@ async function startSession(t, otherItems = [], diary = tired) {
   return { get, browser, first }
 }
 
+test('correction, reroll and rating change retain the initial AI safety conditions until a new diary', async t => {
+  const { default: App } = await load('App')
+  const get = mount(t, App)
+  const calls = []
+  const safe = runRecommendation(tired, catalogData, { mode: 'all_safe' })
+  globalThis.window.recommend = (_, options) => {
+    calls.push(options)
+    return { ...safe, source: 'ai-catalog', companion_child: calls.length === 1,
+      appliedAxes: calls.length === 1 ? ['폭력'] : ['로맨스'], extraAxes: options.extraAxes ?? [],
+      status: calls.length === 1 ? 'unconfirmed' : 'honored' }
+  }
+  await act(() => get('onSubmit').onSubmit())
+  await act(() => get('onCorrect').onCorrect(['로맨스']))
+  await act(() => get('onReroll').onReroll())
+  await act(() => get('adultCount').onChange(false))
+  assert.equal(calls.length, 4)
+  for (const request of calls.slice(1)) {
+    assert.equal(request.forceChildSafe, true)
+    assert.equal(request.preserveUncertain, true)
+    assert.ok(request.baseAvoidAxes.includes('폭력'))
+    assert.deepEqual(request.extraAxes, ['로맨스'])
+  }
+  await act(() => get('onSubmit').onSubmit())
+  assert.ok(!calls.at(-1).forceChildSafe && !calls.at(-1).baseAvoidAxes)
+})
+
 test('rating off discards adult tickets even if another submit interrupts and fails', async (t) => {
   const safe = { id: 'safe', title: '전체관람가 작품', rating: 'ALL' }
   const { get, browser, first } = await startSession(t, [safe])
@@ -427,7 +453,7 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   const { default: SiteFooter } = await load('SiteFooter')
   const local = render(SiteFooter, { online: false, adultCount: 25 })
   assert.doesNotMatch(local, /TMDB|tmdb|JustWatch|Cloudflare, Inc|제28조의8/)
-  assert.match(local, /영화진흥위원회\(KOFIC\)/)
+  assert.match(local, /관람등급 · 영화진흥위원회\(KOFIC\) 기준으로 확인/)
   assert.match(local, /FONT-LICENSES\.txt/)
   assert.match(local, /이 브라우저에만 저장되고 밖으로 보내지 않아요/)
   assert.match(local, /<dialog[^>]*aria-labelledby="info-title"/)
@@ -440,8 +466,9 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /<img src="\/tmdb\.svg" alt="TMDB"/)
   assert.match(online, /This product uses the TMDB API but is not endorsed or certified by TMDB\./)
   assert.match(online, /JustWatch/)
-  assert.match(online, /보내는 항목.*입력한 일기 원문, 이미 보여 드린 영화 제목\(‘다른 영화 보기’를 누를 때\)/)
-  assert.doesNotMatch(local, /이미 보여 드린 영화 제목/)
+  assert.match(online, /관람등급 · 영화진흥위원회\(KOFIC\)·TMDB 기준/)
+  assert.match(online, /보내는 항목.*입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목\(다시 고르기·다른 영화 보기 시\), 아동 동반 조건 유지 여부/)
+  assert.doesNotMatch(local, /보내는 항목|이미 보여 드린 영화 식별자/)
   assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
