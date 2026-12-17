@@ -1,9 +1,9 @@
 import catalog from '../data/catalog.v2.json' with { type: 'json' }
 import ids from '../data/catalogTmdbIds.json' with { type: 'json' }
-import { eligible } from '../recommendation/ranking/safetyFilter.js'
+import { meetsSessionSafety } from '../recommendation/ranking/safetyFilter.js'
 import { analyzeDiary } from '../recommendation/rules/analyzeDiary.js'
 import { allowedRatingsFor, normalizeTitle, sanitizeExcludeTitles } from '../recommendation/hybrid/hybridProtocol.js'
-import { runRecommendation, runCorrection, runReroll } from './prototypeRecommender.js'
+import { AXES, runRecommendation, runCorrection, runReroll } from './prototypeRecommender.js'
 
 export async function recommendHybrid(diary, {
   apiUrl = import.meta.env?.VITE_RECOMMEND_API, includeAdultRated = false,
@@ -28,6 +28,7 @@ export async function recommendHybrid(diary, {
       : axes.length ? runCorrection(diary, axes, catalog, [], options)
         : runRecommendation(diary, catalog, options)
     return { ...result, source, extraAxes, companion_child: childSafe,
+      appliedAxes: [...new Set([...result.appliedAxes, ...axes])],
       status: preserveUncertain ? 'unconfirmed' : result.status }
   }
   if (!apiUrl?.trim()) return local('local-only')
@@ -39,21 +40,35 @@ export async function recommendHybrid(diary, {
     const response = await fetch(apiUrl, {
       method: 'POST', signal: controller.signal, redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ diary, includeAdultRated, forceChildSafe, extraAxes: axes, excludeIds, excludeTitles: titles }),
+      body: JSON.stringify({ diary, includeAdultRated, forceChildSafe, baseAvoidAxes, preserveUncertain, extraAxes, excludeIds, excludeTitles: titles }),
     })
     if (!response.ok) throw new Error('unavailable')
     const result = await response.json()
     controller.signal.throwIfAborted()
     const current = getIncludeAdultRated()
     childSafe ||= result.companion_child !== false
+    preserveUncertain ||= result.status === 'unconfirmed' || result.uncertainCount > 0
+    const appliedAxes = result.appliedAxes ?? []
+    if (!Array.isArray(appliedAxes) || !appliedAxes.every(axis => AXES.includes(axis)))
+      throw new Error('invalid axes')
+    // Even a rejected response can tighten the local fallback's safety constraints.
+    const missingAxes = axes.some(axis => !appliedAxes.includes(axis))
+    for (const axis of appliedAxes) if (!axes.includes(axis)) axes.push(axis)
+    if (missingAxes) {
+      preserveUncertain = true
+      throw new Error('missing exclusions')
+    }
     const allowed = allowedRatingsFor({ companionChild: childSafe, includeAdultRated: current })
     if (includeAdultRated !== current || !['ai-tmdb', 'ai-catalog'].includes(result.source) ||
         !Array.isArray(result.items) || result.items.length > 3 ||
         result.items.some(item => !allowed.has(item?.rating))) throw new Error('unsafe response')
-    if (childSafe && (result.source !== 'ai-catalog' || result.companion_child !== true ||
-        result.items.some(item => !catalog.movies.some(m => m.id === item.id && eligible(m)))))
-      throw new Error('unverified child selection')
-    return { ...result, extraAxes, items: result.items.map(item => item.rating === '18'
+    if (((childSafe || appliedAxes.length || preserveUncertain) && result.source !== 'ai-catalog') ||
+        (childSafe && result.companion_child !== true) ||
+        result.items.some(item => !meetsSessionSafety(item, catalog.movies, { companionChild: childSafe, appliedAxes })))
+      throw new Error('unverified selection')
+    const status = preserveUncertain ||
+      (result.status === 'honored' && !result.items.length) ? 'unconfirmed' : result.status
+    return { ...result, appliedAxes, status, extraAxes, items: result.items.map(item => item.rating === '18'
       ? { ...item, poster: 'placeholder' } : item) }
   } catch {
     signal?.throwIfAborted()

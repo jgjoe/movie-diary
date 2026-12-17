@@ -55,17 +55,19 @@ async function readBody(request, signal) {
     bytes.set(value, size)
     size += value.length
   }
-  const { diary, includeAdultRated = false, forceChildSafe = false, extraAxes = [], excludeIds = [], excludeTitles = [] } =
+  const { diary, includeAdultRated = false, forceChildSafe = false,
+    preserveUncertain = false, baseAvoidAxes = [], extraAxes = [], excludeIds = [], excludeTitles = [] } =
     JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)))
   if (typeof diary !== 'string' || !diary.trim() || [...diary].length > 2000 ||
-      typeof forceChildSafe !== 'boolean' || typeof includeAdultRated !== 'boolean' || !Array.isArray(extraAxes) ||
-      !extraAxes.every(a => AXES.includes(a)) ||
+      typeof forceChildSafe !== 'boolean' || typeof includeAdultRated !== 'boolean' || typeof preserveUncertain !== 'boolean' ||
+      ![baseAvoidAxes, extraAxes].every(list => Array.isArray(list) && list.every(a => AXES.includes(a))) ||
       ![excludeIds, excludeTitles].every(list => Array.isArray(list) && list.every(t => typeof t === 'string')))
     throw new TypeError('invalid input')
   const titles = sanitizeExcludeTitles(excludeTitles)
   const excluded = new Set(excludeIds)
   for (const id of excludeIds) if (Number.isInteger(ids[id])) excluded.add('tmdb-' + ids[id])
-  return { diary, includeAdultRated, forceChildSafe, extraAxes: [...new Set(extraAxes)], excluded,
+  return { diary, includeAdultRated, forceChildSafe, preserveUncertain,
+    extraAxes: [...new Set([...baseAvoidAxes, ...extraAxes])], excluded,
     titles, seen: new Set(titles.map(normalizeTitle)) }
 }
 
@@ -97,7 +99,8 @@ async function verified(env, input, signals, remaining) {
   const filtered = safetyFilter(cachedCatalog, signals, { mode: 'option1', includeAdultRated })
   const pool = filtered.pool.filter(({ m }) => !excluded.has(m.id) &&
     !excluded.has('tmdb-' + ids[m.id]) && !seen.has(normalizeTitle(m.title)))
-  const reply = items => response(signals, items, filtered.applied_axes, 'ai-catalog')
+  const reply = items => response(signals, items,
+    [...new Set([...filtered.applied_axes, ...signals.extraAxes])], 'ai-catalog')
   if (!pool.length) return reply([])
   let items = []
   const budget = remaining()
@@ -160,7 +163,7 @@ async function free(env, input, signals, candidates, remaining) {
 export async function onRequestPost({ request, env }) {
   const deadline = Date.now() + 16000
   const remaining = () => deadline - Date.now()
-  const error = await guard(request)
+  const error = await guard(request, deadline)
   if (error) return error
   if (!env?.AI?.run || !env.TMDB_API_KEY) return json({ error: 'ai_unavailable' }, 503)
   let input
@@ -168,6 +171,7 @@ export async function onRequestPost({ request, env }) {
     input = await bounded(remaining(), signal => readBody(request, signal))
     const rule = analyzeDiary(input.diary)
     if (input.forceChildSafe) rule.companion_child = true
+    rule.preserveUncertain = input.preserveUncertain
     const catalogOnly = shouldUseVerifiedCatalog({ ...rule, extraAxes: input.extraAxes })
     // Reserve 6s for catalog picks and media, or 4s for TMDB verification.
     const generationBudget = remaining() - (catalogOnly ? 6000 : 4000)

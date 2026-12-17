@@ -1,3 +1,4 @@
+import { isKnownIdiom } from '../rules/extractAvoid.js'
 import { axes } from '../rules/lexicon.js'
 
 const intents = ['위로', '이어가기', '해소', '기분전환', '미정']
@@ -62,7 +63,7 @@ export function sanitizeLlmOutput(raw) {
 }
 
 export function mergeDiarySignals(ruleBase, llm, extraAxes = []) {
-  const kept = ruleBase.uncertain_avoid.filter(u => u.reason !== 'unmapped_target')
+  const kept = ruleBase.uncertain_avoid.filter(u => !isKnownIdiom(u))
   const uncertain_avoid = [...kept, ...llm.uncertain_avoid]
   const conflicts = new Set(uncertain_avoid.filter(u => u.reason === 'conflicting_request')
     .flatMap(u => u.candidate_axes))
@@ -77,12 +78,12 @@ export function mergeDiarySignals(ruleBase, llm, extraAxes = []) {
 }
 
 export function shouldUseVerifiedCatalog(s) {
-  return s.companion_child !== false || s.avoid.length > 0 || s.uncertain_avoid.length > 0 ||
+  return s.preserveUncertain || s.companion_child !== false || s.avoid.length > 0 || s.uncertain_avoid.length > 0 ||
     s.extraAxes?.length > 0 || s.ruleDroppedUnmapped === true
 }
 
 export function computeHybridAvoidStatus(s, items) {
-  if (s.ruleDroppedUnmapped || s.uncertain_avoid.length) return 'unconfirmed'
+  if (s.preserveUncertain || s.ruleDroppedUnmapped || s.uncertain_avoid.length) return 'unconfirmed'
   return !s.avoid.length ? 'none' : items.length ? 'honored' : 'unconfirmed'
 }
 
@@ -120,6 +121,7 @@ export function sanitizeTmdbSearchQuery(title, diary) {
   const name = normalizeTitle(query)
   if (!name) return null
   const text = normalizeTitle(diary.normalize('NFKC'))
+  if (name.length >= 4 && text.includes(name)) return null
   // A model can also wrap a copied passage in a plausible title.
   const threshold = Math.min(12, Math.ceil(text.length * 0.4))
   for (let i = 0; threshold && i + threshold <= name.length; i++) {

@@ -11,6 +11,7 @@ import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './compone
 import { followUpOptions, nextRerollState, recalcWith, rerollRequest, rerollState, sessionSafety } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
 import { correctionAxes } from './lib/prototypeRecommender.js'
+import { meetsSessionSafety } from './recommendation/ranking/safetyFilter.js'
 import { recommendHybrid } from './lib/hybridRecommender.js'
 import { loadDraft, saveDraft } from './lib/draftStore.js'
 import { tabFromSearch, tabHref } from './lib/tabs.js'
@@ -177,7 +178,6 @@ export default function App() {
       diary: text,
       ...sessionSafety(result),
       result,
-      first: result,
       corrected: false,
       saved: false,
       ratingChanged: false,
@@ -212,7 +212,6 @@ export default function App() {
     const next = {
       ...base,
       result,
-      first: result,
       corrected: true,
       reroll: rerollState(base.diary, result, optionsNow()),
       announce: '',
@@ -220,47 +219,38 @@ export default function App() {
     applySelection(next)
   }
 
-  // Next unseen films, or — once every film was shown — back to the first
-  // three without asking again. With nothing else to show there is no button.
+  // Restart without the seen list, but always ask with the current session safeguards.
   const reroll = async () => {
-    if (!session || !session.result.items.length) return
+    if (!session) return
     const base = session
     const { hasMore, rerolls } = base.reroll
     if (!hasMore && !rerolls) return
-    let next
-    if (!hasMore) {
-      cancel()
-      next = {
-        ...base,
-        result: base.first,
-        reroll: rerollState(base.diary, base.first, optionsNow()),
-        announce: '처음 고른 상영작으로 돌아왔어요.',
-      }
-    } else {
-      let fresh
-      try {
-        fresh = await ask('reroll', base.diary, rerollRequest(base))
-      } catch {
-        setError('다른 영화를 고르지 못했어요. 잠시 뒤 다시 해 주세요.')
-        return
-      }
-      if (!fresh) return
-      if (!fresh.items.length) {
-        setSession((current) => ({
-          ...current,
-          reroll: { ...current.reroll, hasMore: false },
-          announce: '더 고를 영화가 없었어요.',
-        }))
-        return
-      }
-      next = {
-        ...base,
-        result: fresh,
-        reroll: nextRerollState(base, fresh, optionsNow()),
-        announce: `다른 상영작 ${fresh.items.length}편을 골랐어요.`,
-      }
+    let fresh
+    try {
+      fresh = await ask('reroll', base.diary, hasMore
+        ? rerollRequest(base) : { extraAxes: base.result.extraAxes })
+    } catch {
+      setError('다른 영화를 고르지 못했어요. 잠시 뒤 다시 해 주세요.')
+      return
     }
-    applySelection(next)
+    if (!fresh) return
+    const safety = sessionSafety(fresh, base)
+    const exhausted = hasMore && !fresh.items.length
+    const current = exhausted ? base.result : fresh
+    const items = current.items.filter(item => meetsSessionSafety(item, catalogData.movies, safety))
+    const status = safety.hadUncertain || (!items.length && current.status === 'honored')
+      ? 'unconfirmed' : current.status
+    const result = { ...current, items, status, companion_child: safety.companionChild,
+      appliedAxes: safety.appliedAxes }
+    applySelection({
+      ...base,
+      result,
+      reroll: exhausted ? { ...base.reroll, hasMore: false }
+        : hasMore ? nextRerollState(base, result, optionsNow())
+          : rerollState(base.diary, result, optionsNow()),
+      announce: !items.length || exhausted ? '더 고를 영화가 없었어요.'
+        : hasMore ? `다른 상영작 ${items.length}편을 골랐어요.` : '처음부터 다시 골랐어요.',
+    })
   }
 
   const save = () => {
@@ -279,12 +269,11 @@ export default function App() {
     setAdultPrefWarning(stored ? null : adultPrefFailureMessage(on))
     const pending = opRef.current?.kind === 'submit' ? opRef.current.diary : null
     cancel()
-    // Drop both visible and restartable adult tickets before another submit can interrupt.
+    // Drop both visible adult tickets before another submit can interrupt.
     if (!on && session) {
       setSession({
         ...session,
         result: withoutAdult(session.result),
-        first: withoutAdult(session.first),
       })
     }
     if (pending !== null) {

@@ -14,7 +14,7 @@ export function json(body, status = 200, headers = {}) {
   } })
 }
 
-async function popLimitReached(request, ip, limit) {
+async function popLimitReached(request, ip, limit, expires) {
   try {
     const cache = globalThis.caches?.default
     if (!cache) return false
@@ -25,6 +25,7 @@ async function popLimitReached(request, ip, limit) {
     const hit = await cache.match(key)
     const count = hit ? Number(await hit.text()) : 0
     if (count >= limit) return true
+    if (Date.now() >= expires) return false
     await cache.put(key, new Response(String(count + 1), { headers: { 'Cache-Control': 'public, max-age=60' } }))
     return false
   } catch {
@@ -35,7 +36,7 @@ async function popLimitReached(request, ip, limit) {
 export function requestGuard(method, limit) {
   const counts = new Map()
   let reset = 0
-  return async request => {
+  return async (request, deadline = Infinity) => {
     if (request.method !== method) return json({ error: 'method' }, 405, { Allow: method })
     const origin = request.headers.get('Origin')
     const site = request.headers.get('Sec-Fetch-Site')
@@ -49,7 +50,17 @@ export function requestGuard(method, limit) {
     const count = counts.get(ip) ?? 0
     if (count >= limit) return json({ error: 'rate_limit' }, 429)
     counts.set(ip, count + 1)
-    if (await popLimitReached(request, ip, limit)) return json({ error: 'rate_limit' }, 429)
+    // The isolate counter above remains authoritative if the entire cache pass stalls.
+    const budget = Math.min(400, deadline - Date.now())
+    if (budget <= 0 || !globalThis.caches?.default) return
+    let timer
+    try {
+      const expired = new Promise(resolve => { timer = setTimeout(() => resolve(false), budget) })
+      if (await Promise.race([popLimitReached(request, ip, limit, Date.now() + budget), expired]))
+        return json({ error: 'rate_limit' }, 429)
+    } finally {
+      clearTimeout(timer)
+    }
   }
 }
 

@@ -1,5 +1,9 @@
 import { genre, negative, reluctance, targets, axes } from './lexicon.js'
 
+// Only the specific predicate that produced this flag may be rescued online.
+const idioms = new WeakSet()
+export const isKnownIdiom = flag => idioms.has(flag)
+
 function detect(s) {
   const found = axes.filter((k) => targets[k].test(s))
   // Dating and breaking up describes a relationship cycle, not a permanent loss.
@@ -79,6 +83,8 @@ function objectPhrase(s) {
 
 // Bare adverbials (N 없이) don't establish a film constraint on their own.
 function hasUnknownObject(prefix, predicate) {
+  if (predicate === '싫' && /(?:공부|출근|일)\s*하기\s*$|(?:회사|학교)\s*가기\s*$/.test(prefix)) return false
+  if (predicate === '말고' && /(?:거창한|대단한)\s*(?:거|것)\s*$/.test(prefix)) return false
   if (predicate.startsWith('별로') &&
       /(?:기분|컨디션|날씨|하루|마음|몸|상태|일진)(?:이|가|도|은|는)?(?:\s+(?:되게|너무|정말|진짜|좀|많이|엄청|완전|아주|썩|그닥|별|별로))*\s*$/.test(prefix))
     return false
@@ -260,6 +266,8 @@ export function extractAvoid(clauses) {
         uncertain('ambiguous_target', ['폭력', '공포', '비극'])
       } else if (hasUnknownObject(prefix, m[0])) {
         uncertain('unmapped_target', [])
+        if (parts.length === 1 && m[0] === '빼고' && /(?:^|\s)(?:눈물\s*쏙|힘)\s*$/.test(prefix))
+          idioms.add(uncertain_avoid.at(-1))
       }
     }
   }

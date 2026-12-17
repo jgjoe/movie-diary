@@ -150,6 +150,40 @@ test('correction, reroll and rating change retain the initial AI safety conditio
   assert.ok(!calls.at(-1).forceChildSafe && !calls.at(-1).baseAvoidAxes)
 })
 
+test('empty reroll removes unsafe cards and restart requests the accumulated safeguards', async t => {
+  const { get, browser, first } = await startSession(t)
+  const all = catalogData.movies.filter(m => m.child_suitability === 'safe' && m.kr_rating.value === 'ALL')
+  const good = all.find(m => m.avoid_review.폭력 === 'safe')
+  const bad = all.find(m => m.avoid_review.폭력 !== 'safe')
+  const card = m => ({ id: m.id, title: m.title, rating: 'ALL' })
+  const calls = []
+  browser.recommend = (_, options) => {
+    calls.push(options)
+    if (calls.length === 1) return { ...first, items: [...first.items, card(good), card(bad)], status: 'honored' }
+    return { ...first, source: 'ai-catalog', companion_child: calls.length === 2,
+      appliedAxes: calls.length === 2 ? ['폭력'] : ['로맨스'], status: calls.length === 2 ? 'unconfirmed' : 'honored',
+      items: calls.length === 2 ? [] : first.items }
+  }
+  const reroll = () => act(() => get('onReroll').onReroll())
+  await reroll()
+  await reroll()
+  const shown = get('onReroll')
+  assert.deepEqual(shown.result.items, [card(good)])
+  assert.equal(shown.result.status, 'unconfirmed')
+  assert.equal(shown.reroll.hasMore, false)
+  await reroll()
+  assert.equal(calls[2].forceChildSafe, true)
+  assert.equal(calls[2].preserveUncertain, true)
+  assert.deepEqual(calls[2].baseAvoidAxes, ['폭력'])
+  assert.equal(calls[2].excludeIds, undefined)
+  assert.deepEqual(get('onReroll').result.items, [])
+  assert.equal(get('onReroll').result.status, 'unconfirmed')
+  await act(() => get('adultCount').onChange(false))
+  assert.deepEqual(calls[3].baseAvoidAxes, ['폭력', '로맨스'])
+  assert.equal(calls[3].forceChildSafe, true)
+  assert.equal(calls[3].preserveUncertain, true)
+})
+
 test('rating off discards adult tickets even if another submit interrupts and fails', async (t) => {
   const safe = { id: 'safe', title: '전체관람가 작품', rating: 'ALL' }
   const { get, browser, first } = await startSession(t, [safe])

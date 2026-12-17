@@ -8,6 +8,15 @@ export function eligible(m, { mode = 'all_safe', includeAdultRated = false } = {
     (value === '12' || value === '15' || (value === '18' && includeAdultRated === true))
 }
 
+// Revalidate online or previously displayed cards against the verified catalog.
+export function meetsSessionSafety(item, movies, { companionChild, appliedAxes }) {
+  if (!companionChild && !appliedAxes.length) return true
+  const movie = movies.find(m => m.id === item.id)
+  return !!movie && movie.title === item.title && movie.kr_rating.value === item.rating &&
+    (!companionChild || (item.rating === 'ALL' && eligible(movie))) &&
+    appliedAxes.every(axis => movie.avoid_review[axis] === 'safe')
+}
+
 export function display(m) {
   const d = m?.display_safety
   if (d?.title !== 'safe') return null

@@ -9,6 +9,7 @@ import {
 } from '../src/recommendation/hybrid/hybridProtocol.js'
 import { onRequestPost } from '../functions/api/recommend.js'
 import { onRequestGet, requestGuard, catalogRatingByTmdbId, adultIds } from '../functions/api/tmdb-movie.js'
+import { analyzeDiary } from '../src/recommendation/rules/analyzeDiary.js'
 import { recommendHybrid } from '../src/lib/hybridRecommender.js'
 import { splitReason } from '../src/lib/prototypeRecommender.js'
 
@@ -61,15 +62,15 @@ test('flat extraction fields map to internal uncertainty without losing conflict
     assert.throws(() => sanitizeLlmOutput({ ...signals, ...invalid }), TypeError)
 })
 
-test('uncertainty survives conflict, unmapped rescue and missing child flag', () => {
+test('uncertainty survives conflict, unknown exclusions and missing child flag', () => {
   const rule = { ...signals, avoid: ['비극'], uncertain_avoid: [
     { reason: 'unmapped_target', candidate_axes: [] },
     { reason: 'conflicting_request', candidate_axes: ['비극'] },
   ] }
   const merged = mergeDiarySignals(rule, sanitizeLlmOutput(signals), ['비극', '폭력'])
   assert.deepEqual(merged.avoid, ['폭력'])
-  assert.equal(merged.uncertain_avoid.length, 1)
-  assert.equal(merged.ruleDroppedUnmapped, true)
+  assert.equal(merged.uncertain_avoid.length, 2)
+  assert.equal(merged.ruleDroppedUnmapped, false)
   const rescued = { ...sanitizeLlmOutput(signals), ruleDroppedUnmapped: true }
   assert.equal(shouldUseVerifiedCatalog(rescued), true)
   assert.equal(computeHybridAvoidStatus(rescued, [movie]), 'unconfirmed')
@@ -96,7 +97,7 @@ test('request boundaries, availability and isolate limits', async () => {
   for (const h of [{}, { Origin: 'null' }, { ...headers(), 'Sec-Fetch-Site': 'same-site' }])
     assert.equal((await post({}, env, h)).status, 403)
   for (const invalid of [{ diary: ' ' }, { diary: 'a'.repeat(2001) }, { extraAxes: ['없는 축'] },
-    { forceChildSafe: 'true' }, { includeAdultRated: 1 }, { excludeIds: [1] }, { excludeTitles: 'x' }])
+    { preserveUncertain: 'true' }, { baseAvoidAxes: ['bad'] }, { forceChildSafe: 'true' }, { includeAdultRated: 1 }, { excludeIds: [1] }, { excludeTitles: 'x' }])
     assert.equal((await post(invalid)).status, 400)
   assert.equal((await post({ diary: 'a'.repeat(16384) })).status, 413)
   const h = headers()
@@ -263,7 +264,7 @@ test('free and extraction requests use separate budgets and only free receives t
   assert.equal(Object.hasOwn(JSON.parse(extract.messages[1].content), 'includeAdultRated'), false)
 })
 
-test('only model-confirmed unmapped exclusions hold, rule-only flags keep catalog safeguards', async t => {
+test('unmapped exclusions hold even if the model misses them, only known idioms are rescued', async t => {
   t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
   const names = []
   const bindings = { ...env, AI: { run: async (_, input) => {
@@ -277,7 +278,9 @@ test('only model-confirmed unmapped exclusions hold, rule-only flags keep catalo
   const ruleOnly = await (await post({ diary: '동물 나오는 영화는 당분간 패스.' }, bindings)).json()
   assert.equal(ruleOnly.source, 'ai-catalog')
   assert.equal(ruleOnly.status, 'unconfirmed')
-  assert.ok(ruleOnly.items.length)
+  assert.deepEqual(ruleOnly.items, [])
+  const mixed = await (await post({ diary: '힘 빼고 동물 나오는 영화는 당분간 패스.' }, bindings)).json()
+  assert.deepEqual(mixed.items, [])
   const rescued = await (await post({ diary: '오늘 눈물 쏙 빼고 내일부터 새출발하려고. 진짜 슬픈 영화 뭐 없을까?' }, bindings)).json()
   assert.equal(rescued.source, 'ai-catalog')
   assert.equal(rescued.status, 'unconfirmed')
@@ -329,7 +332,10 @@ test('fallback keeps AI violence exclusion, romance correction and uncertain sta
   for (const excludeIds of [[], ['already-seen']]) {
     const result = await recommendHybrid('액션 영화 보고 싶다', { apiUrl: '/api/recommend', includeAdultRated: true,
       baseAvoidAxes: ['폭력'], extraAxes: ['로맨스'], preserveUncertain: true, excludeIds })
-    assert.deepEqual(JSON.parse(fetch.mock.calls.at(-1).arguments[1].body).extraAxes, ['폭력', '로맨스'])
+    const body = JSON.parse(fetch.mock.calls.at(-1).arguments[1].body)
+    assert.deepEqual(body.baseAvoidAxes, ['폭력'])
+    assert.deepEqual(body.extraAxes, ['로맨스'])
+    assert.equal(body.preserveUncertain, true)
     assert.equal(result.source, 'local-fallback')
     assert.equal(result.status, 'unconfirmed')
     assert.deepEqual(result.appliedAxes, ['폭력', '로맨스'])
@@ -339,6 +345,88 @@ test('fallback keeps AI violence exclusion, romance correction and uncertain sta
       assert.equal(review.폭력, 'safe')
       assert.equal(review.로맨스, 'safe')
     }
+  }
+})
+
+test('short sensitive fragments in either title block the entire candidate before fetch', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}))
+  for (const field of ['title_ko', 'title_en']) {
+    for (const diary of ['김가람 우울증 진단 받았다', '김가람 우울증 진단 받았다. ' + '다른 이야기. '.repeat(8)]) {
+      const reply = { ...signals, candidates: [{ ...candidate, [field]: '김가람 우울증 진단' }] }
+      assert.equal((await post({ diary }, { ...env, AI: { run: async () => reply } })).status, 503)
+    }
+  }
+  assert.equal(sanitizeTmdbSearchQuery('진단기록', '오늘 진단 기록 확인했다. ' + diary.repeat(5)), null)
+  assert.equal(fetch.mock.calls.length, 0)
+})
+
+test('school years and minor ages protect siblings without matching adult ages', () => {
+  for (const child of ['초등학교 1학년', '초등 2학년', '중학교 3학년', '유치원', '어린이집', '12세', '10살'])
+    assert.equal(analyzeDiary(child + ' 동생이랑 볼 액션 영화').companion_child, true, child)
+  assert.equal(analyzeDiary('만 5세 동생이랑 같이 볼 액션 영화').companion_child, true)
+  assert.equal(analyzeDiary('25세 동생이랑 같이 볼 액션 영화').companion_child, false)
+})
+
+test('everyday refusals and mood complaints allow free recommendations', async t => {
+  const safe = { ...movie, release_dates: dates('12') }
+  t.mock.method(globalThis, 'fetch', async url =>
+    Response.json(url.pathname.includes('search') ? { results: [safe] } : safe))
+  for (const diary of ['오늘 비가 오는 걸 모르고... 기분이 되게 별로인데 한바탕 웃을 수 있는 영화 없나?',
+    '시험 망쳐서 공부하기 싫어 죽겠네. 화끈한 액션 영화 보고 싶다.',
+    ...['출근하기 싫어', '일하기 싫어', '회사 가기 싫어', '학교 가기 싫어', '거창한 거 말고', '대단한 거 말고']
+      .map(text => text + ' 웃기는 영화 추천해 줘.')]) {
+    const result = await (await post({ diary })).json()
+    assert.equal(result.source, 'ai-tmdb', diary)
+    assert.ok(result.items.length)
+  }
+})
+
+test('online correction cannot claim a previously unresolved animal exclusion was honored', async t => {
+  const held = await (await post({}, { ...env, AI: { run: async () => ({ ...signals, unmapped_avoid: '동물' }) } })).json()
+  assert.equal(held.status, 'unconfirmed')
+  assert.deepEqual(held.items, [])
+  const okja = data.movies.find(m => m.title === '옥자')
+  const options = { apiUrl: '/api/recommend', preserveUncertain: held.status === 'unconfirmed', extraAxes: ['로맨스'] }
+  const fake = { source: 'ai-catalog', status: 'honored', appliedAxes: ['로맨스'], companion_child: false,
+    items: [{ id: okja.id, title: okja.title, rating: okja.kr_rating.value }] }
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(fake))
+  const corrected = await recommendHybrid(diary, options)
+  assert.equal(corrected.source, 'ai-catalog')
+  assert.equal(corrected.status, 'unconfirmed')
+  const baseAvoidAxes = ['폭력']
+  const rejected = await recommendHybrid(diary, { ...options, baseAvoidAxes })
+  assert.equal(rejected.source, 'local-fallback')
+  assert.ok(rejected.appliedAxes.includes('폭력'))
+  fetch.mock.mockImplementation(async () => Response.json({
+    ...fake, companion_child: true, items: [], status: 'unconfirmed', appliedAxes: ['공포'],
+  }))
+  const fallback = await recommendHybrid(diary, { apiUrl: options.apiUrl, baseAvoidAxes })
+  assert.equal(fallback.companion_child, true)
+  assert.equal(fallback.status, 'unconfirmed')
+  assert.deepEqual(fallback.appliedAxes, ['폭력', '공포'])
+  fetch.mock.mockImplementation(async () => { throw Error('offline') })
+  const result = await (await post({ baseAvoidAxes, extraAxes: ['로맨스'], preserveUncertain: true })).json()
+  assert.equal(result.status, 'unconfirmed')
+  assert.deepEqual(result.appliedAxes, ['폭력', '로맨스'])
+  assert.ok(result.items.length)
+})
+
+test('stalled PoP reads and writes share a sub-500ms budget inside the server deadline', async t => {
+  const previous = globalThis.caches
+  t.after(() => {
+    if (previous === undefined) delete globalThis.caches
+    else globalThis.caches = previous
+  })
+  const stalled = () => new Promise(() => {})
+  for (const method of ['match', 'put']) {
+    const cache = { match: async () => undefined, put: async () => {} }
+    cache[method] = t.mock.fn(stalled)
+    globalThis.caches = { default: cache }
+    const started = Date.now()
+    const res = await post({ diary: '동물 나오는 영화는 당분간 패스.' })
+    assert.ok(Date.now() - started < 500)
+    assert.equal(cache[method].mock.calls.length, 1)
+    assert.equal(res.status, 200)
   }
 })
 
