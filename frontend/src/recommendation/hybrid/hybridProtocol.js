@@ -137,18 +137,12 @@ export function sanitizeTmdbSearchQuery(title, diary) {
   const normalizedDiary = diary.normalize('NFKC')
   const text = normalizeTitle(normalizedDiary)
   const words = new Set(tokens(normalizedDiary))
-  for (const token of [name, ...tokens(query)]) {
-    if ((token.length >= 2 && words.has(token)) || (token.length >= 3 && text.includes(token)))
-      return null
-  }
-  // A suffix can turn a copied name into a longer token ("김가람의").
-  for (const word of words) {
-    if (word.length >= 3 && name.includes(word)) return null
-  }
-  // A model can also wrap a copied passage in a plausible title.
-  const threshold = Math.min(12, Math.ceil(text.length * 0.4))
-  for (let i = 0; threshold && i + threshold <= name.length; i++) {
-    if (text.includes(name.slice(i, i + threshold))) return null
+  if ([name, ...tokens(query)].some(token => token.length >= 2 && words.has(token))) return null
+  // Compare across word boundaries and suffix changes, keeping the stricter short-diary guard.
+  const letters = [...name]
+  const width = Math.min(3, Math.ceil([...text].length * 0.4))
+  for (let i = 0; width && i + width <= letters.length; i++) {
+    if (text.includes(letters.slice(i, i + width).join(''))) return null
   }
   return query
 }

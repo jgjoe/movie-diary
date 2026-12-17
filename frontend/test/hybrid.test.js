@@ -367,6 +367,30 @@ test('short sensitive fragments in either title block the entire candidate befor
   assert.equal(fetch.mock.calls.length, 0)
 })
 
+test('shared trigrams block changed Korean particles before either title reaches TMDB', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ results: [] }))
+  const diary = '김가람이 우울증으로 힘들어한다'
+  for (const field of ['title_ko', 'title_en']) {
+    for (const title of ['김가람의 우울증일기', '김-가 람의 하루', '오늘의 우울증일기']) {
+      const reply = { ...signals, candidates: [{ ...candidate, [field]: title }] }
+      assert.equal((await post({ diary }, { ...env, AI: { run: async () => reply } })).status, 503)
+      assert.equal(fetch.mock.calls.length, 0)
+    }
+  }
+})
+
+test('school descriptions can modify a child companion', () => {
+  for (const text of ['초등학교 1학년인 동생과 볼 액션 영화', '유치원생인 사촌이랑 볼 영화',
+    '초등학교 2학년이 된 남동생과 볼 영화'])
+    assert.equal(analyzeDiary(text).companion_child, true, text)
+})
+
+test('age descriptions can modify a child companion without matching adult ages', () => {
+  for (const text of ['7살인 동생이랑 같이 볼 액션 영화', '만 5세인 동생과 볼 영화', '8살 되는 여동생과 볼 영화'])
+    assert.equal(analyzeDiary(text).companion_child, true, text)
+  assert.equal(analyzeDiary('27살인 동생이랑 같이 볼 액션 영화').companion_child, false)
+})
+
 test('school years and minor ages protect siblings without matching adult ages', () => {
   for (const child of ['초등학교 1학년', '초등 2학년', '중학교 3학년', '유치원', '어린이집', '12세', '10살'])
     assert.equal(analyzeDiary(child + ' 동생이랑 볼 액션 영화').companion_child, true, child)
