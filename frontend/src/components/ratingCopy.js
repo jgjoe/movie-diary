@@ -16,20 +16,27 @@ export function ratingInfo(rating) {
 
 export const ADULT_PREF_KEY = 'today-cinema:include-adult-rated'
 
-// Off unless the device explicitly stored 'true'; a blocked or broken
+// Off unless the device explicitly stored '1'; a blocked or broken
 // storage never turns adult titles on.
 export function loadAdultPref(storage) {
   try {
-    return storage?.getItem(ADULT_PREF_KEY) === 'true'
+    return storage?.getItem(ADULT_PREF_KEY) === '1'
   } catch {
     return false
   }
 }
 
+export function adultPrefFailureMessage(on) {
+  return on
+    ? '설정을 기기에 저장하지 못해 이번 화면에서만 적용해요.'
+    : '브라우저 저장소에 접근할 수 없어 끄기 설정을 저장하지 못했어요. 새로고침하면 이전 설정이 남을 수 있어요.'
+}
+
 export function saveAdultPref(storage, on) {
   try {
-    if (!storage || typeof storage.setItem !== 'function') return false
-    storage.setItem(ADULT_PREF_KEY, on ? 'true' : 'false')
+    if (!storage) return false
+    if (on) storage.setItem(ADULT_PREF_KEY, '1')
+    else storage.removeItem(ADULT_PREF_KEY)
     return true
   } catch {
     return false

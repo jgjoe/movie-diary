@@ -7,7 +7,7 @@ import JournalView from './components/JournalView.jsx'
 import BrowseView from './components/BrowseView.jsx'
 import { isDiaryDirty } from './components/screeningCopy.js'
 import RatingSetting from './components/RatingSetting.jsx'
-import { loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
+import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
 import { recalcSession, rerollState } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
 import { runCorrection, runRecommendation, runReroll } from './lib/prototypeRecommender.js'
@@ -48,6 +48,7 @@ const reducedMotion = () =>
 export default function App() {
   const storage = useMemo(() => browserStorage(), [])
   const [includeAdultRated, setIncludeAdultRated] = useState(() => loadAdultPref(storage))
+  const [adultPrefWarning, setAdultPrefWarning] = useState(null)
   // One options object for browse, recommendation, correction and reroll, so
   // the shelf and the tickets can never disagree about which films exist.
   const catalogOptions = useMemo(
@@ -189,19 +190,26 @@ export default function App() {
   // picked again through the same pipeline with the new options.
   const changeAdult = (on) => {
     setIncludeAdultRated(on)
-    saveAdultPref(storage, on)
+    const saved = saveAdultPref(storage, on)
+    setAdultPrefWarning(saved ? null : adultPrefFailureMessage(on))
     if (!session) return
     try {
       setSession(recalcSession(session, { mode: 'option1', includeAdultRated: on }))
       setError(null)
       setSaveError(null)
     } catch {
+      if (!on) setSession(null)
       setError('관람등급 설정에 맞춰 다시 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
     }
   }
 
   const ratingSetting = (
-    <RatingSetting on={includeAdultRated} onChange={changeAdult} adultCount={ADULT_COUNT} />
+    <RatingSetting
+      on={includeAdultRated}
+      onChange={changeAdult}
+      adultCount={ADULT_COUNT}
+      warning={adultPrefWarning}
+    />
   )
 
   const focusDiary = () => {

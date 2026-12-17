@@ -1127,6 +1127,9 @@ html {
   color: var(--text-3);
   text-wrap: pretty;
 }
+.rating-setting__warn {
+  color: var(--hold);
+}
 .switch {
   position: relative;
   flex: none;

@@ -3,7 +3,7 @@ import { RatingMark } from './PosterPlaceholder.jsx'
 
 // The one catalog setting. It lives under the diary page and above the shelf,
 // never between the visitor and the page they are writing on.
-export default function RatingSetting({ on, onChange, adultCount }) {
+export default function RatingSetting({ on, onChange, adultCount, warning }) {
   const descId = useId()
   return (
     <div className={`rating-setting${on ? ' is-on' : ''}`}>
@@ -29,6 +29,11 @@ export default function RatingSetting({ on, onChange, adultCount }) {
         꺼져 있고, 아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만 골라요. 이 설정은 이
         기기에만 저장돼요.
       </p>
+      {warning && (
+        <p className="rating-setting__desc rating-setting__warn" role="alert">
+          {warning}
+        </p>
+      )}
     </div>
   )
 }

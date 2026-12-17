@@ -9,6 +9,7 @@ import { catalogData, createBrowseIndex } from '../src/lib/catalog.js'
 import { runRecommendation } from '../src/lib/prototypeRecommender.js'
 import {
   ADULT_PREF_KEY,
+  adultPrefFailureMessage,
   loadAdultPref,
   ratingInfo,
   saveAdultPref,
@@ -43,22 +44,50 @@ const tired =
 
 function memoryStorage(seed = {}) {
   const map = new Map(Object.entries(seed))
-  return { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), map }
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k),
+    map,
+  }
 }
 
-test('adult setting is off unless the device stored true, and survives broken storage', () => {
+test('adult setting is off unless the device stored 1, and survives broken storage', () => {
   assert.equal(loadAdultPref(null), false)
   assert.equal(loadAdultPref(memoryStorage()), false)
-  assert.equal(loadAdultPref(memoryStorage({ [ADULT_PREF_KEY]: '1' })), false)
+  assert.equal(loadAdultPref(memoryStorage({ [ADULT_PREF_KEY]: 'true' })), false)
   assert.equal(loadAdultPref({ getItem: () => { throw new Error('blocked') } }), false)
   const s = memoryStorage()
   assert.equal(saveAdultPref(s, true), true)
-  assert.equal(s.map.get('today-cinema:include-adult-rated'), 'true')
+  assert.equal(s.map.get('today-cinema:include-adult-rated'), '1')
   assert.equal(loadAdultPref(s), true)
   assert.equal(saveAdultPref(s, false), true)
   assert.equal(loadAdultPref(s), false)
   assert.equal(saveAdultPref({ setItem: () => { throw new Error('quota') } }, true), false)
   assert.equal(saveAdultPref(null, true), false)
+  assert.equal(saveAdultPref(null, false), false)
+})
+
+test('turning off removes the opt-in even when writes exceed quota', () => {
+  const storage = memoryStorage()
+  assert.equal(saveAdultPref(storage, true), true)
+  storage.setItem = () => { throw new DOMException('full', 'QuotaExceededError') }
+  assert.equal(saveAdultPref(storage, false), true)
+  assert.equal(storage.getItem(ADULT_PREF_KEY), null)
+  assert.equal(loadAdultPref(storage), false)
+})
+
+test('blocked removal leaves the switch off and warns about the stored opt-in', async () => {
+  const storage = memoryStorage({ [ADULT_PREF_KEY]: '1' })
+  storage.removeItem = () => { throw new Error('blocked') }
+  assert.equal(saveAdultPref(storage, false), false)
+  assert.equal(loadAdultPref(storage), true)
+  const { default: RatingSetting } = await load('RatingSetting')
+  const html = render(RatingSetting, {
+    on: false, onChange() {}, adultCount: 25, warning: adultPrefFailureMessage(false),
+  })
+  assert.match(html, /aria-checked="false"/)
+  assert.match(html, /role="alert">브라우저 저장소에 접근할 수 없어 끄기 설정을 저장하지 못했어요. 새로고침하면 이전 설정이 남을 수 있어요./)
 })
 
 test('rating labels follow the Korean theatrical names', () => {
