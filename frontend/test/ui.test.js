@@ -150,6 +150,33 @@ test('correction, reroll and rating change retain the initial AI safety conditio
   assert.ok(!calls.at(-1).forceChildSafe && !calls.at(-1).baseAvoidAxes)
 })
 
+test('an unmapped animal hold persists through correction and rating change until a new submission', async t => {
+  const { default: App } = await load('App')
+  const get = mount(t, App)
+  const calls = []
+  const text = '동물 나오는 영화는 당분간 패스.'
+  const held = runRecommendation(text, catalogData, basic)
+  assert.ok(held.uncertainCount > 0)
+  globalThis.window.recommend = (_, options) => {
+    calls.push(options)
+    return calls.length === 1 ? held : { ...held, status: 'honored', uncertainCount: 0,
+      items: [{ id: 'okja', title: '옥자', rating: '12' }], extraAxes: options.extraAxes ?? [] }
+  }
+  await act(() => get('onSubmit').onSubmit(text))
+  await act(() => get('onCorrect').onCorrect(['로맨스']))
+  assert.deepEqual(calls[1].extraAxes, ['로맨스'])
+  assert.equal(calls[1].preserveHold, true)
+  assert.deepEqual(get('onReroll').result.items, [])
+  assert.equal(get('onReroll').result.status, 'unconfirmed')
+  await act(() => get('adultCount').onChange(false))
+  assert.equal(calls[2].preserveHold, true)
+  assert.deepEqual(get('onReroll').result.items, [])
+  assert.equal(get('onReroll').result.status, 'unconfirmed')
+  await act(() => get('onSubmit').onSubmit(tired))
+  assert.ok(!calls[3].preserveHold)
+  assert.equal(get('onReroll').result.items.length, 1)
+})
+
 test('empty reroll removes unsafe cards and restart requests the accumulated safeguards', async t => {
   const { get, browser, first } = await startSession(t)
   const all = catalogData.movies.filter(m => m.child_suitability === 'safe' && m.kr_rating.value === 'ALL')
@@ -503,7 +530,7 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /관람등급 · 영화진흥위원회\(KOFIC\)·TMDB 기준/)
   assert.match(online, /보내는 항목.*입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목\(다시 고르기·다른 영화 보기 시\), 아동 동반 조건 유지 여부/)
   assert.doesNotMatch(local, /보내는 항목|이미 보여 드린 영화 식별자/)
-  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도/)
+  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
     'privacyquestions@cloudflare.com', '미국', 'HTTPS', '저장하지 않고 AI 학습에도 쓰지 않아요',

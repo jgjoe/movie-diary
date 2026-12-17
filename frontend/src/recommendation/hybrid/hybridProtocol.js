@@ -1,3 +1,4 @@
+import catalog from '../../data/catalog.v2.json' with { type: 'json' }
 import { isKnownIdiom } from '../rules/extractAvoid.js'
 import { axes } from '../rules/lexicon.js'
 
@@ -82,6 +83,15 @@ export function shouldUseVerifiedCatalog(s) {
     s.extraAxes?.length > 0 || s.ruleDroppedUnmapped === true
 }
 
+export function isUnmappedHold(result) {
+  return result.items?.length === 0 && result.status === 'unconfirmed' && result.uncertainCount > 0
+}
+
+export function keepUnmappedHold(result) {
+  if (isUnmappedHold(result)) return result
+  return { ...result, items: [], status: 'unconfirmed', uncertainCount: Math.max(1, result.uncertainCount || 0) }
+}
+
 export function computeHybridAvoidStatus(s, items) {
   if (s.preserveUncertain || s.ruleDroppedUnmapped || s.uncertain_avoid.length) return 'unconfirmed'
   return !s.avoid.length ? 'none' : items.length ? 'honored' : 'unconfirmed'
@@ -113,6 +123,9 @@ export function extractKrCert(releaseDates) {
 export const normalizeTitle = t => typeof t === 'string'
   ? t.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') : ''
 
+const catalogTitles = new Set(catalog.movies.map(m => normalizeTitle(m.title.normalize('NFKC'))))
+const tokens = text => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+
 export function sanitizeTmdbSearchQuery(title, diary) {
   if (typeof title !== 'string' || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title)) return null
   const query = title.normalize('NFKC').trim()
@@ -120,8 +133,18 @@ export function sanitizeTmdbSearchQuery(title, diary) {
       /http|www|@|[?!]|[.。].*[.。]|(?:\d[\s().+-]*){7}/iu.test(query)) return null
   const name = normalizeTitle(query)
   if (!name) return null
-  const text = normalizeTitle(diary.normalize('NFKC'))
-  if (name.length >= 4 && text.includes(name)) return null
+  if (catalogTitles.has(name)) return query
+  const normalizedDiary = diary.normalize('NFKC')
+  const text = normalizeTitle(normalizedDiary)
+  const words = new Set(tokens(normalizedDiary))
+  for (const token of [name, ...tokens(query)]) {
+    if ((token.length >= 2 && words.has(token)) || (token.length >= 3 && text.includes(token)))
+      return null
+  }
+  // A suffix can turn a copied name into a longer token ("김가람의").
+  for (const word of words) {
+    if (word.length >= 3 && name.includes(word)) return null
+  }
   // A model can also wrap a copied passage in a plausible title.
   const threshold = Math.min(12, Math.ceil(text.length * 0.4))
   for (let i = 0; threshold && i + threshold <= name.length; i++) {

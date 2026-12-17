@@ -2,13 +2,13 @@ import catalog from '../data/catalog.v2.json' with { type: 'json' }
 import ids from '../data/catalogTmdbIds.json' with { type: 'json' }
 import { meetsSessionSafety } from '../recommendation/ranking/safetyFilter.js'
 import { analyzeDiary } from '../recommendation/rules/analyzeDiary.js'
-import { allowedRatingsFor, normalizeTitle, sanitizeExcludeTitles } from '../recommendation/hybrid/hybridProtocol.js'
+import { allowedRatingsFor, isUnmappedHold, keepUnmappedHold, normalizeTitle, sanitizeExcludeTitles } from '../recommendation/hybrid/hybridProtocol.js'
 import { AXES, runRecommendation, runCorrection, runReroll } from './prototypeRecommender.js'
 
 export async function recommendHybrid(diary, {
   apiUrl = import.meta.env?.VITE_RECOMMEND_API, includeAdultRated = false,
   getIncludeAdultRated = () => includeAdultRated, extraAxes = [], excludeIds = [],
-  excludeTitles = [], forceChildSafe = false, baseAvoidAxes = [], preserveUncertain = false, signal,
+  excludeTitles = [], forceChildSafe = false, baseAvoidAxes = [], preserveUncertain = false, preserveHold = false, signal,
 } = {}) {
   signal?.throwIfAborted()
   const titles = sanitizeExcludeTitles(excludeTitles)
@@ -27,9 +27,9 @@ export async function recommendHybrid(diary, {
       ? runReroll(diary, catalog, { extraAxes: axes, excludeIds: [...excluded] }, options)
       : axes.length ? runCorrection(diary, axes, catalog, [], options)
         : runRecommendation(diary, catalog, options)
-    return { ...result, source, extraAxes, companion_child: childSafe,
+    return { ...(preserveHold ? keepUnmappedHold(result) : result), source, extraAxes, companion_child: childSafe,
       appliedAxes: [...new Set([...result.appliedAxes, ...axes])],
-      status: preserveUncertain ? 'unconfirmed' : result.status }
+      status: preserveHold || preserveUncertain ? 'unconfirmed' : result.status }
   }
   if (!apiUrl?.trim()) return local('local-only')
   const controller = new AbortController()
@@ -40,13 +40,15 @@ export async function recommendHybrid(diary, {
     const response = await fetch(apiUrl, {
       method: 'POST', signal: controller.signal, redirect: 'error',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ diary, includeAdultRated, forceChildSafe, baseAvoidAxes, preserveUncertain, extraAxes, excludeIds, excludeTitles: titles }),
+      body: JSON.stringify({ diary, includeAdultRated, forceChildSafe, baseAvoidAxes, preserveUncertain,
+        preserveHold, extraAxes, excludeIds, excludeTitles: titles }),
     })
     if (!response.ok) throw new Error('unavailable')
     const result = await response.json()
     controller.signal.throwIfAborted()
     const current = getIncludeAdultRated()
     childSafe ||= result.companion_child !== false
+    preserveHold ||= isUnmappedHold(result)
     preserveUncertain ||= result.status === 'unconfirmed' || result.uncertainCount > 0
     const appliedAxes = result.appliedAxes ?? []
     if (!Array.isArray(appliedAxes) || !appliedAxes.every(axis => AXES.includes(axis)))
@@ -68,6 +70,7 @@ export async function recommendHybrid(diary, {
       throw new Error('unverified selection')
     const status = preserveUncertain ||
       (result.status === 'honored' && !result.items.length) ? 'unconfirmed' : result.status
+    if (preserveHold) return keepUnmappedHold({ ...result, appliedAxes, extraAxes })
     return { ...result, appliedAxes, status, extraAxes, items: result.items.map(item => item.rating === '18'
       ? { ...item, poster: 'placeholder' } : item) }
   } catch {

@@ -11,6 +11,7 @@ import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './compone
 import { followUpOptions, nextRerollState, recalcWith, rerollRequest, rerollState, sessionSafety } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
 import { correctionAxes } from './lib/prototypeRecommender.js'
+import { isUnmappedHold, keepUnmappedHold } from './recommendation/hybrid/hybridProtocol.js'
 import { meetsSessionSafety } from './recommendation/ranking/safetyFilter.js'
 import { recommendHybrid } from './lib/hybridRecommender.js'
 import { loadDraft, saveDraft } from './lib/draftStore.js'
@@ -140,14 +141,16 @@ export default function App() {
     setBusy(kind)
     const current = () => opRef.current === op
     try {
+      const safeguards = kind === 'submit' ? {} : followUpOptions(session)
       const result = await recommendHybrid(diary, {
-        ...(kind !== 'submit' && followUpOptions(session)),
+        ...safeguards,
         ...request,
         includeAdultRated: includeAdultRef.current,
         getIncludeAdultRated: () => includeAdultRef.current,
         signal: op.controller.signal,
       })
-      return current() ? result : null
+      if (!current()) return null
+      return safeguards.preserveHold ? keepUnmappedHold(result) : result
     } catch (e) {
       if (!current()) return null
       throw e
@@ -235,7 +238,7 @@ export default function App() {
     }
     if (!fresh) return
     const safety = sessionSafety(fresh, base)
-    const exhausted = hasMore && !fresh.items.length
+    const exhausted = hasMore && !fresh.items.length && !isUnmappedHold(fresh)
     const current = exhausted ? base.result : fresh
     const items = current.items.filter(item => meetsSessionSafety(item, catalogData.movies, safety))
     const status = safety.hadUncertain || (!items.length && current.status === 'honored')

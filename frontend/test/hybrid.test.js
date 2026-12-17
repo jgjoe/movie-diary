@@ -97,7 +97,7 @@ test('request boundaries, availability and isolate limits', async () => {
   for (const h of [{}, { Origin: 'null' }, { ...headers(), 'Sec-Fetch-Site': 'same-site' }])
     assert.equal((await post({}, env, h)).status, 403)
   for (const invalid of [{ diary: ' ' }, { diary: 'a'.repeat(2001) }, { extraAxes: ['없는 축'] },
-    { preserveUncertain: 'true' }, { baseAvoidAxes: ['bad'] }, { forceChildSafe: 'true' }, { includeAdultRated: 1 }, { excludeIds: [1] }, { excludeTitles: 'x' }])
+    { preserveHold: 1 }, { preserveUncertain: 'true' }, { baseAvoidAxes: ['bad'] }, { forceChildSafe: 'true' }, { includeAdultRated: 1 }, { excludeIds: [1] }, { excludeTitles: 'x' }])
     assert.equal((await post(invalid)).status, 400)
   assert.equal((await post({ diary: 'a'.repeat(16384) })).status, 413)
   const h = headers()
@@ -351,11 +351,18 @@ test('fallback keeps AI violence exclusion, romance correction and uncertain sta
 test('short sensitive fragments in either title block the entire candidate before fetch', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}))
   for (const field of ['title_ko', 'title_en']) {
+    for (const title of ['김가람', '김가람 우울증 진단 이야기', '진단-이야기', '김가람의 하루']) {
+      const reply = { ...signals, candidates: [{ ...candidate, [field]: title }] }
+      const res = await post({ diary: '김가람 우울증 진단 받았다' }, { ...env, AI: { run: async () => reply } })
+      assert.equal(res.status, 503)
+    }
     for (const diary of ['김가람 우울증 진단 받았다', '김가람 우울증 진단 받았다. ' + '다른 이야기. '.repeat(8)]) {
       const reply = { ...signals, candidates: [{ ...candidate, [field]: '김가람 우울증 진단' }] }
       assert.equal((await post({ diary }, { ...env, AI: { run: async () => reply } })).status, 503)
     }
   }
+  assert.equal(sanitizeTmdbSearchQuery('올드보이', '오늘 올드보이 봤다'), '올드보이')
+  assert.equal(sanitizeTmdbSearchQuery('진 단', '오늘 진단 받았다'), null)
   assert.equal(sanitizeTmdbSearchQuery('진단기록', '오늘 진단 기록 확인했다. ' + diary.repeat(5)), null)
   assert.equal(fetch.mock.calls.length, 0)
 })
@@ -367,15 +374,31 @@ test('school years and minor ages protect siblings without matching adult ages',
   assert.equal(analyzeDiary('25세 동생이랑 같이 볼 액션 영화').companion_child, false)
 })
 
+test('standalone school grades with companion particles enforce child safety', () => {
+  assert.equal(analyzeDiary('초등학교 1학년과 같이 볼 복수 영화').companion_child, true)
+  assert.equal(analyzeDiary('초등 2학년이랑 볼 영화').companion_child, true)
+})
+
+test('standalone ages protect children without interpreting movie ratings as companions', () => {
+  for (const text of ['7살짜리랑 같이 볼 액션 영화', '만 열두 살과 함께 볼 영화'])
+    assert.equal(analyzeDiary(text).companion_child, true, text)
+  for (const text of ['15세 관람가 같이 볼 영화', '12세 영화', '25살짜리랑 같이 볼 영화'])
+    assert.equal(analyzeDiary(text).companion_child, false, text)
+})
+
 test('everyday refusals and mood complaints allow free recommendations', async t => {
-  const safe = { ...movie, release_dates: dates('12') }
+  // The generic mock title "같은 영화" shares the diary token "영화".
+  const safe = { ...movie, title: '니모를 찾아서', release_dates: dates('12') }
+  const bindings = { ...env, AI: { run: async () => ({
+    ...signals, candidates: [{ ...candidate, title_ko: safe.title }],
+  }) } }
   t.mock.method(globalThis, 'fetch', async url =>
     Response.json(url.pathname.includes('search') ? { results: [safe] } : safe))
   for (const diary of ['오늘 비가 오는 걸 모르고... 기분이 되게 별로인데 한바탕 웃을 수 있는 영화 없나?',
     '시험 망쳐서 공부하기 싫어 죽겠네. 화끈한 액션 영화 보고 싶다.',
     ...['출근하기 싫어', '일하기 싫어', '회사 가기 싫어', '학교 가기 싫어', '거창한 거 말고', '대단한 거 말고']
       .map(text => text + ' 웃기는 영화 추천해 줘.')]) {
-    const result = await (await post({ diary })).json()
+    const result = await (await post({ diary }, bindings)).json()
     assert.equal(result.source, 'ai-tmdb', diary)
     assert.ok(result.items.length)
   }
@@ -409,6 +432,36 @@ test('online correction cannot claim a previously unresolved animal exclusion wa
   assert.equal(result.status, 'unconfirmed')
   assert.deepEqual(result.appliedAxes, ['폭력', '로맨스'])
   assert.ok(result.items.length)
+})
+
+test('an animal hold survives romance correction on the server, online client and local paths', async t => {
+  const held = await (await post({ diary: '동물 나오는 영화는 당분간 패스.' })).json()
+  assert.deepEqual(held.items, [])
+  assert.equal(held.status, 'unconfirmed')
+  assert.ok(held.uncertainCount > 0)
+  const options = { preserveHold: true, extraAxes: ['로맨스'] }
+  const assertHeld = result => {
+    assert.deepEqual(result.items, [])
+    assert.equal(result.status, 'unconfirmed')
+    assert.ok(result.uncertainCount > 0)
+    assert.deepEqual(result.appliedAxes, ['로맨스'])
+  }
+  // Use a neutral diary to isolate the carried flag from local rule detection.
+  const run = t.mock.fn(async () => signals)
+  assertHeld(await (await post(options, { ...env, AI: { run } })).json())
+  assert.equal(run.mock.calls.length, 0)
+  const okja = data.movies.find(m => m.title === '옥자')
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    source: 'ai-catalog', companion_child: false, appliedAxes: ['로맨스'], status: 'honored', uncertainCount: 0,
+    items: [{ id: okja.id, title: okja.title, rating: okja.kr_rating.value }],
+  }))
+  const online = await recommendHybrid(diary, { ...options, apiUrl: '/api/recommend' })
+  assert.equal(online.source, 'ai-catalog')
+  assertHeld(online)
+  assert.equal(JSON.parse(fetch.mock.calls[0].arguments[1].body).preserveHold, true)
+  fetch.mock.mockImplementation(async () => Response.json({}, { status: 503 }))
+  assertHeld(await recommendHybrid(diary, { ...options, apiUrl: '/api/recommend' }))
+  assertHeld(await recommendHybrid(diary, { ...options, apiUrl: '', excludeIds: ['seen'] }))
 })
 
 test('stalled PoP reads and writes share a sub-500ms budget inside the server deadline', async t => {

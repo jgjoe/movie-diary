@@ -56,17 +56,17 @@ async function readBody(request, signal) {
     size += value.length
   }
   const { diary, includeAdultRated = false, forceChildSafe = false,
-    preserveUncertain = false, baseAvoidAxes = [], extraAxes = [], excludeIds = [], excludeTitles = [] } =
+    preserveUncertain = false, preserveHold = false, baseAvoidAxes = [], extraAxes = [], excludeIds = [], excludeTitles = [] } =
     JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)))
   if (typeof diary !== 'string' || !diary.trim() || [...diary].length > 2000 ||
       typeof forceChildSafe !== 'boolean' || typeof includeAdultRated !== 'boolean' || typeof preserveUncertain !== 'boolean' ||
-      ![baseAvoidAxes, extraAxes].every(list => Array.isArray(list) && list.every(a => AXES.includes(a))) ||
+      typeof preserveHold !== 'boolean' || ![baseAvoidAxes, extraAxes].every(list => Array.isArray(list) && list.every(a => AXES.includes(a))) ||
       ![excludeIds, excludeTitles].every(list => Array.isArray(list) && list.every(t => typeof t === 'string')))
     throw new TypeError('invalid input')
   const titles = sanitizeExcludeTitles(excludeTitles)
   const excluded = new Set(excludeIds)
   for (const id of excludeIds) if (Number.isInteger(ids[id])) excluded.add('tmdb-' + ids[id])
-  return { diary, includeAdultRated, forceChildSafe, preserveUncertain,
+  return { diary, includeAdultRated, forceChildSafe, preserveUncertain, preserveHold,
     extraAxes: [...new Set([...baseAvoidAxes, ...extraAxes])], excluded,
     titles, seen: new Set(titles.map(normalizeTitle)) }
 }
@@ -171,6 +171,13 @@ export async function onRequestPost({ request, env }) {
     input = await bounded(remaining(), signal => readBody(request, signal))
     const rule = analyzeDiary(input.diary)
     if (input.forceChildSafe) rule.companion_child = true
+    if (input.preserveHold) {
+      // A six-axis correction cannot resolve an earlier unmapped exclusion.
+      rule.extraAxes = input.extraAxes
+      if (!rule.uncertain_avoid.some(u => u.reason === 'unmapped_target'))
+        rule.uncertain_avoid.push({ reason: 'unmapped_target', candidate_axes: [] })
+      return response(rule, [], input.extraAxes, 'ai-catalog')
+    }
     rule.preserveUncertain = input.preserveUncertain
     const catalogOnly = shouldUseVerifiedCatalog({ ...rule, extraAxes: input.extraAxes })
     // Reserve 6s for catalog picks and media, or 4s for TMDB verification.

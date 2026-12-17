@@ -1,5 +1,6 @@
 // Today-screen session helpers kept out of JSX so node:test can check them.
 // Every call receives the same catalogOptions the browse index uses.
+import { isUnmappedHold } from '../recommendation/hybrid/hybridProtocol.js'
 import { catalogData } from '../lib/catalog.js'
 import {
   hasMoreCandidates,
@@ -18,6 +19,7 @@ export function sessionSafety(result, previous = {}) {
   return {
     companionChild: previous.companionChild === true || result.companion_child === true,
     appliedAxes: [...new Set([...(previous.appliedAxes ?? []), ...result.appliedAxes])],
+    heldUnmapped: previous.heldUnmapped === true || isUnmappedHold(result),
     hadUncertain: previous.hadUncertain === true || result.status === 'unconfirmed' || result.uncertainCount > 0,
   }
 }
@@ -27,6 +29,7 @@ export function followUpOptions(session) {
     forceChildSafe: session.companionChild,
     baseAvoidAxes: session.appliedAxes,
     preserveUncertain: session.hadUncertain,
+    preserveHold: session.heldUnmapped === true,
   }
 }
 
