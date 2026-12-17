@@ -12,7 +12,7 @@ const intentPhrases = {
   미정: null,
 }
 
-function summarize(analysis, recommendation, extraAxes = []) {
+export function summarize(analysis, recommendation, extraAxes = []) {
   return {
     intent: analysis.intent,
     intentPhrase: intentPhrases[analysis.intent] ?? null,
@@ -96,7 +96,7 @@ export function splitReason(reason) {
     .map((s) => s.trim())
     .filter(Boolean)
   if (parts.length < 2) return { tags: [], sentence: parts[0] ?? '' }
-  return { tags: parts.slice(0, -1), sentence: parts.at(-1) }
+  return { tags: parts.slice(0, -1).filter(tag => [...tag].length > 1), sentence: parts.at(-1) }
 }
 
 // Copy for the exclusion claim. 'honored' is the only state that may say the

@@ -1,6 +1,6 @@
 # 기기 내 추천 계약
 
-정본은 `frontend/src/recommendation/contracts/`의 analysis, movie, recommendation JSON Schema와 같은 모듈의 JS 실행 코드다. 일기와 추론 결과는 기기 밖으로 보내지 않는다. 운영 UI 연결은 이번 범위 밖이다.
+정본은 `frontend/src/recommendation/contracts/`의 analysis, movie, recommendation JSON Schema와 같은 모듈의 JS 실행 코드다. 로컬 전용 모드에서는 일기와 추론 결과를 기기 밖으로 보내지 않는다.
 
 ## 분석
 
@@ -48,3 +48,15 @@ avoid에는 확정 축만 들어간다. uncertain_avoid 배열의 각 항목은 
 rank.js는 의도가 미정이고 명시 선호(requested)가 없을 때만 주제와 톤이 모두 일치하지 않는 작품(tier === 2)의 동점을 기본 톤으로 가른다. 주제나 근거에 따뜻함·유쾌함·행복 등의 단서가 있으면 1점을 더하고 비극·상실·공포·폭력 중 present인 축마다 1점을 뺀다. 기본 톤이 높은 작품을 우선하며 반환 점수는 바뀌지 않는다. 직렬화한 분석 객체를 전달하면 requested가 비므로 의도가 미정일 때 tier === 2에 항상 적용한다. `option1`에서 `companion_child === false`일 때만 같은 단계·점수·기본 톤에서 12·15·18세를 ALL보다 앞에 둔다. 모든 단계의 최종 동점 기준은 ID 오름차순이다. reason에는 방향과 일치 태그, 조정된 근거만 쓴다.
 
 `avoid_claim_status`가 honored일 때만 전체 ‘지킴’을 표시한다. 확정 제외와 반환작이 있고 불확실성이 없어야 한다. none은 요청 없음, unconfirmed는 불확실하거나 증거가 부족한 경우다. applied_axes는 실제 적용 축이다. 정답 확정·후보 축 하나라도 빠지거나 안전하지 않은 작품이 포함되거나, 정답 또는 예측에 불확실성이 남거나, 빈 결과인데 honored이면 그 일기에서 오표시 1건으로 센다.
+
+## 온라인 1C 확장
+
+`recommendHybrid(diary, options)`는 기존 요약 결과에 `source`를 추가한다. API 주소가 비어 있으면 통신 없이 `local-only`를 반환한다. 설정한 빌드는 같은 출처의 `POST /api/recommend`로 일기와 `includeAdultRated`, 교정 축 `extraAxes`, 재추천 제외 목록 `excludeIds`와 `excludeTitles`를 전송한다. Workers AI는 일기와 제외 제목을, TMDB는 후보 제목 또는 영화 ID를 받는다. 서버는 요청을 기록하지 않고 응답에 no-store를 적용한다.
+
+서버는 16초 안에 응답한다. 규칙과 AI가 모두 아동 비동반으로 판단하고 제외·불확실성·교정이 없을 때만 `ai-tmdb`로 추천한다. 정규화 제목과 개봉 연도(±1)를 대조하고 adult 작품과 미확인·제한상영 등급을 제외한다. 한국 등급 중 가장 엄격한 값을 적용한다. 이 경로의 ALL은 TMDB 한국 등급을 뜻하며 아동 동반 추천에는 사용하지 않는다. ID는 `tmdb-정수`다.
+
+나머지는 `ai-catalog`로 기존 검수 풀에서만 고른다. 상충 축은 불확실 후보로 차단하고 AI가 파악한 미대응 제외는 보류한다. 규칙의 unmapped_target은 관용구임을 확인할 수 없으면 보류한다. 관용구로 판단해 추천해도 이 경로를 유지하고 지켰다고 표시하지 않는다. 규칙이나 교정으로 이 경로가 확정되면 첫 호출은 신호만 추출한다. 일반 일기는 첫 호출에서 후보 네 편도 받는다. 안전 후보가 없으면 빈 목록을 반환한다. AI 선택이 부족하면 rank로 보충한다. 응답의 `status`와 `appliedAxes`는 각각 avoid_claim_status와 applied_axes다.
+
+온라인 응답에는 `companion_child`가 있다. 카드에는 `tmdbId`, `ott`(flatrate와 rent 배열), `justWatchLink`를 추가할 수 있다. 청불 포스터는 placeholder다. `GET /api/tmdb-movie?id=정수`는 등록된 ID만 받고 네 필드(tmdbId, poster, ott, justWatchLink)를 24시간 캐시한다. 청불 포스터는 이 조회에서 null이다.
+
+클라이언트는 19초 초과, 요청 실패, `getIncludeAdultRated()`와 요청 시점의 설정 불일치, 허용 등급 위반 시 현재 설정으로 `local-fallback`을 반환한다. 호출자가 `signal`을 취소하면 결과를 폐기하고 AbortError를 전달한다.

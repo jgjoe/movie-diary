@@ -1,0 +1,72 @@
+import ids from '../../src/data/catalogTmdbIds.json' with { type: 'json' }
+import data from '../../src/data/catalog.v2.json' with { type: 'json' }
+import { normalizeKrProviders } from '../../src/recommendation/hybrid/hybridProtocol.js'
+
+const registered = new Set(Object.values(ids).filter(Number.isSafeInteger))
+const adultIds = new Set(data.movies.filter(m => m.kr_rating.value === '18').map(m => ids[m.id]))
+
+export function json(body, status = 200, headers = {}) {
+  return Response.json(body, { status, headers: {
+    'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers,
+  } })
+}
+
+export function requestGuard(method, limit) {
+  const counts = new Map()
+  let reset = 0
+  return request => {
+    if (request.method !== method) return json({ error: 'method' }, 405, { Allow: method })
+    const origin = request.headers.get('Origin')
+    const site = request.headers.get('Sec-Fetch-Site')
+    if ((origin === null && site === null) || (origin !== null && origin !== new URL(request.url).origin) ||
+        (site !== null && site !== 'same-origin')) return json({ error: 'forbidden' }, 403)
+    if (Date.now() >= reset) {
+      counts.clear()
+      reset = Date.now() + 60000
+    }
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
+    const count = counts.get(ip) ?? 0
+    if (count >= limit) return json({ error: 'rate_limit' }, 429)
+    counts.set(ip, count + 1)
+  }
+}
+
+export async function tmdb(env, path, params, signal) {
+  const url = new URL('https://api.themoviedb.org/3/' + path)
+  url.search = new URLSearchParams({ ...params, language: 'ko-KR', api_key: env.TMDB_API_KEY })
+  const response = await fetch(url, { signal, redirect: 'error' })
+  if (!response.ok) throw new Error('tmdb')
+  return response.json()
+}
+
+export async function movieDetails(env, id, signal) {
+  const movie = await tmdb(env, 'movie/' + id,
+    { append_to_response: 'watch/providers,release_dates' }, signal)
+  if (movie.id !== id || movie.adult === true) throw new Error('invalid movie')
+  return movie
+}
+
+export function assets(movie, rating) {
+  const { justWatchLink, ...ott } = normalizeKrProviders(movie['watch/providers'])
+  const poster = rating !== '18' && !adultIds.has(movie.id) && /^\/[\w-]+\.jpg$/.test(movie.poster_path)
+    ? 'https://image.tmdb.org/t/p/w500' + movie.poster_path : null
+  return { tmdbId: movie.id, poster, ott, justWatchLink }
+}
+
+const guard = requestGuard('GET', 60)
+export async function onRequestGet({ request, env }) {
+  const error = guard(request)
+  if (error) return error
+  const params = new URL(request.url).searchParams
+  const id = Number(params.get('id'))
+  if (params.size !== 1 || String(id) !== params.get('id') || !registered.has(id))
+    return json({ error: 'invalid_id' }, 400)
+  if (!env?.TMDB_API_KEY) return json({ error: 'unavailable' }, 503)
+  try {
+    const movie = await movieDetails(env, id, AbortSignal.timeout(4000))
+    return json(assets(movie), 200, { 'Cache-Control': 'public, max-age=86400' })
+  } catch {
+    return json({ error: 'unavailable' }, 503)
+  }
+}
+export const onRequest = onRequestGet

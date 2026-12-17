@@ -8,7 +8,7 @@ export default defineConfig([
   globalIgnores(['dist']),
   { files: ['test/**/*.js'], languageOptions: { globals: globals.node } },
   {
-    files: ['src/recommendation/recommendation.worker.js'],
+    files: ['src/recommendation/recommendation.worker.js', 'functions/**/*.js'],
     languageOptions: { globals: globals.worker },
   },
   {
