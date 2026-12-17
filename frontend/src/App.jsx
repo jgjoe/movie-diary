@@ -47,7 +47,10 @@ const reducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-const hasAdult = (result) => result.items.some((m) => m.rating === '18')
+const withoutAdult = (result) => ({
+  ...result,
+  items: result.items.filter((m) => m.rating !== '18'),
+})
 
 export default function App() {
   const storage = useMemo(() => browserStorage(), [])
@@ -274,7 +277,13 @@ export default function App() {
     const pending = opRef.current?.kind === 'submit' ? opRef.current.diary : null
     cancel()
     // Drop both visible and restartable adult tickets before another submit can interrupt.
-    if (!on && session && (hasAdult(session.result) || hasAdult(session.first))) setSession(null)
+    if (!on && session) {
+      setSession({
+        ...session,
+        result: withoutAdult(session.result),
+        first: withoutAdult(session.first),
+      })
+    }
     if (pending !== null) {
       // A diary was being read: read it again under the new setting.
       submit(pending)

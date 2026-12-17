@@ -16,7 +16,7 @@ function sections({ online, adultCount }) {
     online && {
       title: '추천할 때 일기를 보내는 곳 (국외 처리위탁)',
       table: [
-        ['보내는 항목', '입력한 일기 글'],
+        ['보내는 항목', '입력한 일기 원문, 이미 보여 드린 영화 제목(‘다른 영화 보기’를 누를 때)'],
         ['받는 곳', 'Cloudflare, Inc. (privacyquestions@cloudflare.com)'],
         ['나라', '미국 등 Cloudflare 글로벌 네트워크'],
         [

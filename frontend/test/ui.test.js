@@ -111,12 +111,12 @@ function mount(t, Component) {
   }
 }
 
-async function startSession(t) {
+async function startSession(t, otherItems = []) {
   const { default: App } = await load('App')
   const get = mount(t, App)
   const browser = globalThis.window
   const first = { ...runRecommendation(tired, catalogData, basic), source: 'ai-tmdb' }
-  first.items = [{ id: 'adult', title: '청불 작품', rating: '18' }]
+  first.items = [{ id: 'adult', title: '청불 작품', rating: '18' }, ...otherItems]
   browser.recommend = () => first
   const composer = get('onSubmit')
   await act(() => composer.onSubmit())
@@ -125,22 +125,50 @@ async function startSession(t) {
 }
 
 test('rating off discards adult tickets even if another submit interrupts and fails', async (t) => {
-  const { get, browser, first } = await startSession(t)
+  const safe = { id: 'safe', title: '전체관람가 작품', rating: 'ALL' }
+  const { get, browser, first } = await startSession(t, [safe])
   const rating = Promise.withResolvers()
   const submit = Promise.withResolvers()
   browser.recommend = () => rating.promise
   let changing, sending
   act(() => { changing = get('adultCount').onChange(false) })
-  assert.equal(get('onReroll'), undefined)
+  assert.deepEqual(get('onReroll').result.items, [safe])
   browser.recommend = () => submit.promise
   act(() => { sending = get('onSubmit').onSubmit() })
-  assert.equal(get('onReroll'), undefined)
+  assert.deepEqual(get('onReroll').result.items, [safe])
   await act(async () => {
     submit.reject(new Error('failed'))
     rating.resolve(first)
     await Promise.all([changing, sending])
   })
   assert.match(get('일기를 읽지 못했어요. 문장을 조금 바꿔 다시 해 주세요.').role, /alert/)
+  assert.deepEqual(get('onReroll').result.items, [safe])
+})
+
+test('switching back on during recalculation reuses even an adult-only session', async (t) => {
+  const { get, browser, first } = await startSession(t)
+  const off = Promise.withResolvers()
+  const requests = []
+  browser.recommend = (diary, { includeAdultRated }) => {
+    requests.push([diary, includeAdultRated])
+    return includeAdultRated ? first : off.promise
+  }
+  let changing
+  act(() => { changing = get('adultCount').onChange(false) })
+  assert.deepEqual(get('onReroll').result.items, [])
+  await act(() => get('adultCount').onChange(true))
+  await act(async () => {
+    off.resolve({ ...first, items: [] })
+    await changing
+  })
+  assert.deepEqual(requests, [[tired, false], [tired, true]])
+  assert.deepEqual(get('onReroll').result.items, first.items)
+})
+
+test('a failed rating recalculation still closes the session when off', async (t) => {
+  const { get, browser } = await startSession(t)
+  browser.recommend = () => Promise.reject(new Error('failed'))
+  await act(() => get('adultCount').onChange(false))
   assert.equal(get('onReroll'), undefined)
 })
 
@@ -394,6 +422,8 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /<img src="\/tmdb\.svg" alt="TMDB"/)
   assert.match(online, /This product uses the TMDB API but is not endorsed or certified by TMDB\./)
   assert.match(online, /JustWatch/)
+  assert.match(online, /보내는 항목.*입력한 일기 원문, 이미 보여 드린 영화 제목\(‘다른 영화 보기’를 누를 때\)/)
+  assert.doesNotMatch(local, /이미 보여 드린 영화 제목/)
   assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
