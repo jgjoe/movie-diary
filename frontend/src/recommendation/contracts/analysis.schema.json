@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "topic",
+    "emotion",
+    "intent",
+    "avoid",
+    "uncertain_avoid"
+  ],
+  "properties": {
+    "topic": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "uniqueItems": false,
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "emotion": {
+      "enum": [
+        "기쁨",
+        "슬픔",
+        "분노",
+        "불안",
+        "상처",
+        "당황",
+        "중립"
+      ]
+    },
+    "intent": {
+      "enum": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환",
+        "미정"
+      ]
+    },
+    "avoid": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "폭력",
+          "공포",
+          "상실",
+          "비극",
+          "로맨스",
+          "갈등"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 0
+    },
+    "uncertain_avoid": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "reason",
+          "candidate_axes",
+          "span"
+        ],
+        "properties": {
+          "reason": {
+            "enum": [
+              "ambiguous_target",
+              "unmapped_target",
+              "ambiguous_scope",
+              "conflicting_request"
+            ]
+          },
+          "candidate_axes": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "폭력",
+                "공포",
+                "상실",
+                "비극",
+                "로맨스",
+                "갈등"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 0
+          },
+          "span": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    },
+    "companion_child": {
+      "type": "boolean"
+    }
+  }
+}

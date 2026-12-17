@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "adjudicated",
+    "kr_rating",
+    "child_suitability",
+    "avoid_review",
+    "display_safety",
+    "directions",
+    "topics",
+    "group",
+    "evidence"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "adjudicated": {
+      "const": true
+    },
+    "kr_rating": {
+      "type": "object",
+      "required": [
+        "value",
+        "verified",
+        "source"
+      ],
+      "properties": {
+        "value": {
+          "enum": [
+            "ALL",
+            "12",
+            "15",
+            "18",
+            "unknown"
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "child_suitability": {
+      "enum": [
+        "safe",
+        "present",
+        "unknown"
+      ]
+    },
+    "avoid_review": {
+      "type": "object",
+      "required": [
+        "폭력",
+        "공포",
+        "상실",
+        "비극",
+        "로맨스",
+        "갈등"
+      ],
+      "properties": {
+        "폭력": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "공포": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "상실": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "비극": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "로맨스": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "갈등": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "display_safety": {
+      "type": "object",
+      "required": [
+        "title",
+        "poster",
+        "synopsis",
+        "ott"
+      ],
+      "properties": {
+        "title": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "poster": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "synopsis": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        },
+        "ott": {
+          "enum": [
+            "safe",
+            "present",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "directions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "위로",
+          "이어가기",
+          "해소",
+          "기분전환"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "group": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "evidence": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 1888,
+      "maximum": 2100
+    },
+    "director": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "synopsis": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    }
+  }
+}

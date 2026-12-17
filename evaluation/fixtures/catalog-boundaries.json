@@ -1,0 +1,375 @@
+{
+  "evaluation_eligible": false,
+  "movies": [
+    {
+      "id": "dev-0",
+      "title": "가상 영화 0",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "present",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "팀"
+      ],
+      "group": "g0",
+      "evidence": "합성 검토 0",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-1",
+      "title": "가상 영화 1",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "present",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "safe",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "친구"
+      ],
+      "group": "g1",
+      "evidence": "합성 검토 1",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-2",
+      "title": "가상 영화 2",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "present",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "팀"
+      ],
+      "group": "g2",
+      "evidence": "합성 검토 2",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-3",
+      "title": "가상 영화 3",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "present",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "safe",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "친구"
+      ],
+      "group": "g0",
+      "evidence": "합성 검토 3",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-4",
+      "title": "가상 영화 4",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "present",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "팀"
+      ],
+      "group": "g1",
+      "evidence": "합성 검토 4",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-5",
+      "title": "가상 영화 5",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "present"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "safe",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "친구"
+      ],
+      "group": "g2",
+      "evidence": "합성 검토 5",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-6",
+      "title": "가상 영화 6",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "unknown",
+        "공포": "unknown",
+        "상실": "unknown",
+        "비극": "unknown",
+        "로맨스": "unknown",
+        "갈등": "unknown"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "팀"
+      ],
+      "group": "g0",
+      "evidence": "합성 검토 6",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-7",
+      "title": "가상 영화 7",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "safe",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "친구"
+      ],
+      "group": "g1",
+      "evidence": "합성 검토 7",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-8",
+      "title": "가상 영화 8",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "12",
+        "verified": true,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "safe",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "unknown",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "팀"
+      ],
+      "group": "g2",
+      "evidence": "합성 검토 8",
+      "synopsis": "함께 떠난 하루"
+    },
+    {
+      "id": "dev-9",
+      "title": "가상 영화 9",
+      "adjudicated": true,
+      "kr_rating": {
+        "value": "ALL",
+        "verified": false,
+        "source": "합성 등급표"
+      },
+      "child_suitability": "unknown",
+      "avoid_review": {
+        "폭력": "safe",
+        "공포": "safe",
+        "상실": "safe",
+        "비극": "safe",
+        "로맨스": "safe",
+        "갈등": "safe"
+      },
+      "display_safety": {
+        "title": "safe",
+        "poster": "unknown",
+        "synopsis": "safe",
+        "ott": "unknown"
+      },
+      "directions": [
+        "위로",
+        "이어가기",
+        "해소",
+        "기분전환"
+      ],
+      "topics": [
+        "친구"
+      ],
+      "group": "g0",
+      "evidence": "합성 검토 9",
+      "synopsis": "함께 떠난 하루"
+    }
+  ]
+}
