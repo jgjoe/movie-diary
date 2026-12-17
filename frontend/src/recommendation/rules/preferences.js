@@ -18,7 +18,7 @@ const tones = [
 ]
 
 // Retain only category indices and a companion flag for the local call.
-// A serialized analysis still works with its original topic-only information.
+// Serialized analyses retain the companion flag but lose request cues.
 const signals = new WeakMap()
 
 export function rememberPreferences(analysis, clauses) {
@@ -44,7 +44,8 @@ export function rememberPreferences(analysis, clauses) {
       else context.add(i)
     }
   }
-  signals.set(analysis, { children, requested, context })
+  signals.set(analysis, { children: analysis.companion_child ?? children, requested, context })
+  return children
 }
 
 export function preferencesFor(analysis) {
@@ -69,7 +70,7 @@ export function toneMatch({ requested, context, children }, movie) {
   }
   const explicit = fraction(requested)
   return {
-    demote: preschool && !children,
+    demote: movie.kr_rating?.value === 'ALL' && preschool && !children,
     explicit,
     relevance: requested.size ? 0.9 * explicit + 0.1 * fraction(context) : fraction(context),
   }

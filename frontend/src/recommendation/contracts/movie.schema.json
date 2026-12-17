@@ -188,6 +188,21 @@
       "type": "string",
       "minLength": 1,
       "pattern": "\\S"
+    },
+    "year": {
+      "type": "integer",
+      "minimum": 1888,
+      "maximum": 2100
+    },
+    "director": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "synopsis": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
     }
   }
 }

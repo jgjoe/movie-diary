@@ -19,16 +19,22 @@ export function newEntryId() {
 const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
 
+function storedRating({ rating }) {
+  if (rating === undefined) return {}
+  return { rating: ['ALL', '12', '15', '18'].includes(rating) ? rating : null }
+}
+
 function normalizeMovie(raw) {
   if (!isRecord(raw)) return null
   const title = text(raw.title).trim()
   if (!title) return null
-  // Only id, title and the reviewed reason survive. Legacy poster_path and any
+  // Legacy poster_path and any
   // remote URL are dropped so the journal never requests an external image.
   return {
     id: idOf(raw.id) ?? title,
     title,
     reason: text(raw.reason).trim() || null,
+    ...storedRating(raw),
   }
 }
 
@@ -98,7 +104,7 @@ export function createEntry({ id, diary, result, corrected, now = new Date() }) 
       weekday: 'long',
     }),
     diary: String(diary).trim(),
-    movies: result.items.map((m) => ({ id: m.id, title: m.title, reason: m.reason })),
+    movies: result.items.map((m) => ({ id: m.id, title: m.title, reason: m.reason, ...storedRating(m) })),
     status: result.status,
     corrected: !!corrected,
     appliedAxes: [...result.appliedAxes],

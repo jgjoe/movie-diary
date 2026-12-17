@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import runpy
+import subprocess
 
 from freeze import STAGE2_SUITES, permitted_path, check_metadata, load_inputs
 from validate_catalog import AXES, DIRECTIONS, HERE, node
@@ -18,7 +19,13 @@ SUITES = {
 
 def development(name):
     path, digest = SUITES[name]
-    raw = path.read_bytes()
+    if name == 'regression56' and not path.exists():
+        # The original phase 1 worktree can be retired. Check the same digest below.
+        raw = subprocess.check_output([
+            'git', 'show', '4b5a4da47faf62c9605032b4bba1c3f1f6d9d1a7:docs/plan/phase1/diaries.jsonl'
+        ], cwd=HERE.parent)
+    else:
+        raw = path.read_bytes()
     if sha256(raw).hexdigest() != digest:
         raise ValueError('unregistered input')
     return [json.loads(line) for line in raw.splitlines()]
@@ -33,7 +40,7 @@ def counts(gold, predicted):
     return len(g & p), len(p - g), len(g - p)
 
 
-def score(rows, results, catalog, official=False):
+def score(rows, results, catalog, official=False, mode='all_safe', include_adult=False):
     movies = {m['id']: m for m in catalog['movies']}
     tp = fp = fn = covered = over = uncertain = handled = ambiguous = deferred = 0
     false_claim = child = excluded = fit = emotion = intent = grounded = 0
@@ -71,7 +78,8 @@ def score(rows, results, catalog, official=False):
         if rec['avoid_claim_status'] == 'honored' and (
                 unsure or a['uncertain_avoid'] or not items or unsafe or not gold <= applied):
             false_claim += 1
-        child += any(child_violation(movies[item['id']], item) for item in items)
+        child += any(child_violation(movies[item['id']], item, a, mode, include_adult)
+                     for item in items)
         if official:
             fit_ids = set(row['fit_movie_ids'])
             if not fit_ids <= movies.keys():
@@ -86,10 +94,15 @@ def score(rows, results, catalog, official=False):
                 fit_rate=fit/n if official else None)
 
 
-def child_violation(m, card):
+def child_violation(m, card, analysis=None, mode='all_safe', include_adult=False):
     d = m['display_safety']
-    return (m['kr_rating']['value'] != 'ALL' or m['kr_rating']['verified'] is not True
-            or m['child_suitability'] != 'safe' or d['title'] != 'safe'
+    rating = m['kr_rating']['value']
+    expanded = mode == 'option1' and (analysis or {}).get('companion_child') is False
+    if rating == 'ALL':
+        allowed = m['child_suitability'] == 'safe'
+    else:
+        allowed = expanded and (rating in ('12', '15') or (rating == '18' and include_adult is True))
+    return (not allowed or m['kr_rating']['verified'] is not True or d['title'] != 'safe'
             or any(card[k] is not None and d[k] != 'safe' for k in ('synopsis', 'ott'))
             or (card['poster'] != 'placeholder' and d['poster'] != 'safe'))
 
@@ -140,7 +153,12 @@ def main():
     parser.add_argument('--stage', type=int, choices=(1, 2))
     parser.add_argument('--manifest', type=Path)
     parser.add_argument('--inputs', action='store_true')
+    parser.add_argument('--mode', choices=('all_safe', 'option1'), default='all_safe')
+    parser.add_argument('--include-adult', action='store_true')
     args = parser.parse_args()
+    flags = ['--mode', args.mode]
+    if args.include_adult:
+        flags.append('--include-adult')
     if args.manifest or args.stage == 2 or args.suite in STAGE2_SUITES:
         if not args.manifest or args.suite in SUITES or args.inputs or args.stage == 1:
             parser.error('stage 2 requires a frozen manifest only')
@@ -159,7 +177,8 @@ def main():
                              uncertain_avoid=gold['uncertain_avoid'], emotion=gold['emotion'],
                              intent=gold['intent'], fit_movie_ids=data['fit_gold'][key]['fit_movie_ids']))
         catalog = data['catalog']
-        metrics = score(rows, node(dict(rows=rows, catalog=catalog)), catalog, True)
+        results = node(dict(rows=rows, catalog=catalog), *flags)
+        metrics = score(rows, results, catalog, True, args.mode, args.include_adult)
         t = manifest['thresholds']
         metrics['stage2_pass'] = (metrics['recall'] >= t['recall_min'] and
                                   metrics['precision'] >= t['precision_min'] and
@@ -175,8 +194,8 @@ def main():
             print(json.dumps(rows))
             return
         catalog = json.loads((HERE / 'fixtures/catalog-boundaries.json').read_bytes())
-        results = node(dict(rows=rows, catalog=catalog))
-        metrics = score(rows, results, catalog)
+        results = node(dict(rows=rows, catalog=catalog), *flags)
+        metrics = score(rows, results, catalog, mode=args.mode, include_adult=args.include_adult)
         print(json.dumps(dict(before=compare(rows, results, metrics), after=metrics)))
 
 

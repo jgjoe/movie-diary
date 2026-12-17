@@ -45,7 +45,7 @@ test('late preferences never bypass safety or expose diary details', () => {
   const { items } = recommend(a, { ...data, movies })
   assert.deepEqual(items.map((m) => m.id), ['3', '1', '2'])
   assert.ok(items.every((m) => !m.reason.includes('비밀암호')))
-  assert.equal(Object.keys(a).length, 5)
+  assert.deepEqual(Object.keys(a).sort(), ['avoid', 'companion_child', 'emotion', 'intent', 'topic', 'uncertain_avoid'])
 })
 
 test('ordinary past conditions and cooking do not defer recommendations', () => {

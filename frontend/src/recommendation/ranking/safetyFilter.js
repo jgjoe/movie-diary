@@ -1,15 +1,16 @@
 import { axes } from '../rules/lexicon.js'
 
-export function eligible(m) {
-  return (
-    m.kr_rating.value === 'ALL' &&
-    m.kr_rating.verified === true &&
-    m.child_suitability === 'safe'
-  )
+export function eligible(m, { mode = 'all_safe', includeAdultRated = false } = {}) {
+  const { value, verified } = m.kr_rating
+  if (verified !== true) return false
+  if (value === 'ALL') return m.child_suitability === 'safe'
+  return mode === 'option1' &&
+    (value === '12' || value === '15' || (value === '18' && includeAdultRated === true))
 }
-function display(m) {
-  const d = m.display_safety
-  if (d.title !== 'safe') return null
+
+export function display(m) {
+  const d = m?.display_safety
+  if (d?.title !== 'safe') return null
   // Content-addressed local asset path only. No unreviewed fields in output.
   const poster =
     d.poster === 'safe' &&
@@ -27,9 +28,14 @@ function display(m) {
     /^https:\/\/[^\s]+$/.test(m.ott)
       ? m.ott
       : null
-  return { id: m.id, title: m.title, poster, synopsis, ott }
+  const rating = m.kr_rating?.verified === true && ['ALL', '12', '15', '18'].includes(m.kr_rating.value)
+    ? m.kr_rating.value : null
+  return { id: m.id, title: m.title, rating, poster, synopsis, ott }
 }
-export function safetyFilter(catalog, { avoid, uncertain_avoid }) {
+export function safetyFilter(catalog, analysis, options) {
+  const { avoid, uncertain_avoid } = analysis
+  // Only an explicit false can expand a diary's pool beyond all_safe.
+  const policy = analysis.companion_child === false ? options : undefined
   const applied_axes = [
     ...new Set([...avoid, ...uncertain_avoid.flatMap((u) => u.candidate_axes)]),
   ]
@@ -41,7 +47,7 @@ export function safetyFilter(catalog, { avoid, uncertain_avoid }) {
   )
     return { pool: [], applied_axes: [] }
   const pool = []
-  for (const m of catalog.discover().filter(eligible)) {
+  for (const m of catalog.discover().filter((m) => eligible(m, policy))) {
     const card = display(m)
     if (card && applied_axes.every((k) => m.avoid_review[k] === 'safe'))
       pool.push({ m, card })

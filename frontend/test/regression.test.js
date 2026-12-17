@@ -20,6 +20,7 @@ test('development minimal pairs', () => {
       if (r.first) {
         const pool = [p.left.first, p.right.first].map((tag, i) => ({
           m: {
+            kr_rating: { value: 'ALL' },
             id: String(1 - i), group: tag, topics: [tag],
             evidence: tag === '동요' ? '노래와 춤' : tag,
             directions: [a.intent],

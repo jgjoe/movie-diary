@@ -4,7 +4,7 @@
 
 ## 분석
 
-Worker에 `{id, diary, catalog}`를 보내면 `{id, analysis, recommendation}` 또는 `{id, error:"invalid_input"}`를 받는다. 공백뿐인 일기는 거부한다. 분석용 문자열은 NFC와 공백·활용형을 정리하고 원문 UTF-16 위치를 유지한다. span은 시작 포함, 끝 제외인 절 범위다. 인용문과 현실 사건은 요청의 연결을 끊는다. 열거는 공통 서술어를 공유한다.
+Worker에 `{id, diary, catalog, options?}`를 보내면 `{id, analysis, recommendation}` 또는 `{id, error:"invalid_input"}`를 받는다. 공백뿐인 일기는 거부한다. 분석용 문자열은 NFC와 공백·활용형을 정리하고 원문 UTF-16 위치를 유지한다. span은 시작 포함, 끝 제외인 절 범위다. 인용문과 현실 사건은 요청의 연결을 끊는다. 열거는 공통 서술어를 공유한다.
 
 `toBenchFields()`는 topic, emotion, intent, avoid만 반환한다. topic은 일기 원문에 그대로 들어 있는 비공백 문자열 1~2개다. 첫 구간부터 영화 요청이거나 단문이라도 원문을 사용한다. 미정은 방향 가중치를 제거한다.
 
@@ -21,13 +21,27 @@ avoid에는 확정 축만 들어간다. uncertain_avoid 배열의 각 항목은 
 
 카탈로그는 `{evaluation_eligible, movies}`다. FixtureMovieCatalog는 JSON 또는 객체를 받아 중복 ID 전체, 스키마 위반, 미조정 작품을 제거한다. discover는 목록, search는 제목 부분 검색, getDetails는 ID 조회, getKeywords는 주제, getAvailability는 검토된 HTTPS 링크를 반환한다. 조회 결과는 내부용이다. UI에는 recommend가 선별한 items만 사용한다.
 
-광고 연령 입력과 무관하게 verified가 true인 한국 ALL 등급이며 child_suitability가 safe인 작품만 사용한다. 제목 미확인은 제외하고 포스터는 placeholder, 줄거리와 OTT 링크는 null로 대체한다. 적용 축 전부의 avoid_review가 safe여야 한다. present와 unknown은 탈락한다.
+모든 모드에서 한국 등급의 `kr_rating.verified === true`가 필요하다. 광고 연령은 사용하지 않는다. `options`의 기본값은 `{ mode: 'all_safe', includeAdultRated: false }`다.
 
-2단계 공식 카탈로그는 실제 영화 36편 이상으로 시작하고 필요하면 60편으로 확장한다. 연령 미확인 사용자에게 표시 가능한 적격작에서 6축 × 4방향 각각에 safe와 present가 모두 있어야 한다. 방향별로 0~2축을 제외하는 모든 조합에서 최소 3편이 남아야 한다.
+| 상황 | 허용 등급 |
+|---|---|
+| `all_safe` 또는 모드 생략 | `ALL` |
+| `option1` 추천에서 `analysis.companion_child !== false` | `ALL` |
+| `option1` 추천에서 `analysis.companion_child === false` 또는 일기 없는 둘러보기 | `ALL`, `12`, `15`. `includeAdultRated === true`일 때만 `18` 추가 |
 
-알려진 방향은 일치해야 한다. 방향 55점, 주제와 톤의 일치도 35점, 검토를 통과해 표시할 수 있는 세 자산 비율 10점으로 계산한다. 미정이면 45점으로 나눈다. 분석 시 전체 절에서 추출한 선호 범주와 아동 동반 여부는 로컬 분석 객체에 연결한 WeakMap에만 둔다. 직렬화한 분석을 다시 전달하면 topic에서 문맥만 복원한다.
+`ALL`은 항상 `child_suitability === 'safe'`여야 한다. `analyzeDiary()`는 아동 동반 단서를 boolean `companion_child`로 반환한다. 구 분석과 호환되도록 선택 필드로 두며, 누락·null·문자열 등 boolean 이외의 값은 동반으로 처리한다(fail-closed).
 
-명시 선호가 있으면 일치도에 톤 80%(요청 9 대 문맥 1), 직접 일치한 태그 비율 20%를 반영한다. 없으면 직접 일치율과 문맥 일치율의 절반 중 큰 값을 쓴다. preferences.js는 각 톤에 대해 주제나 근거가 직접 일치하면 1점, 관련 태그만 일치하면 0.5점으로 계산한다. 요청 톤 일치, 문맥·태그 일치, 그 외 순으로 완화한다. 아동 동반 단서가 없으면 유아 전용 추정작은 점수의 10%만 적용하고 마지막에 둔다. 각 단계에서 새 그룹을 우선해 0~3편을 반환한다.
+`display()`와 `toDisplayCard()`는 검증된 등급을 `rating` 문자열로, 미확인 등급을 `null`로 반환한다. 둘러보기 카드에는 원본에 있는 `year`(1888~2100 정수)와 `director`도 포함한다. 일기장은 등급을 보존하고 구 기록의 등급 생략을 허용한다. `runRecommendation`, `runCorrection`, `runReroll`, `hasMoreCandidates`는 기존 인자 뒤에 `options`를 받는다.
+
+`option1` 카탈로그는 최소 150편이며 ID와 제목·연도 쌍은 각각 고유해야 한다. 작품별로 KOFIC 또는 KMRB 등급 근거, 독립 검토자 2인, 표시 가능한 줄거리가 필요하다. OTT 링크는 저장하지 않고 `display_safety.ott`를 safe로 두지 않는다. `buildOttSearchLinks({ title, year })`는 키노라이츠와 네이버 검색 링크를 `{ label, href }` 배열로 반환한다. 제목이 비면 빈 배열이다. 아동 동반, 성인 등급 제외, 성인 등급 포함 후보군마다 아래 경계와 잔여 편수 기준을 적용한다.
+
+제목 미확인은 제외하고 포스터는 placeholder, 줄거리와 OTT 링크는 null로 대체한다. 적용 축 전부의 avoid_review가 safe여야 한다. present와 unknown은 탈락한다.
+
+기존 all_safe 2단계 공식 카탈로그는 실제 영화 36편 이상으로 시작하고 필요하면 60편으로 확장한다. 연령 미확인 사용자에게 표시 가능한 적격작에서 6축 × 4방향 각각에 safe와 present가 모두 있어야 한다. 방향별로 0~2축을 제외하는 모든 조합에서 최소 3편이 남아야 한다.
+
+알려진 방향은 일치해야 한다. 방향 55점, 주제와 톤의 일치도 35점, 검토를 통과해 표시할 수 있는 세 자산 비율 10점으로 계산한다. 미정이면 45점으로 나눈다. 분석 시 전체 절에서 추출한 선호 범주는 로컬 분석 객체에 연결한 WeakMap에만 둔다. 직렬화한 분석을 다시 전달하면 topic에서 문맥만 복원한다.
+
+명시 선호가 있으면 일치도에 톤 80%(요청 9 대 문맥 1), 직접 일치한 태그 비율 20%를 반영한다. 없으면 직접 일치율과 문맥 일치율의 절반 중 큰 값을 쓴다. preferences.js는 각 톤에 대해 주제나 근거가 직접 일치하면 1점, 관련 태그만 일치하면 0.5점으로 계산한다. 요청 톤 일치, 문맥·태그 일치, 그 외 순으로 완화한다. 아동 동반 단서가 없으면 ALL 등급의 유아 전용 추정작은 점수의 10%만 적용하고 마지막에 둔다. 각 단계에서 새 그룹을 우선해 0~3편을 반환한다.
 
 rank.js는 의도가 미정이고 명시 선호(requested)가 없을 때만 주제와 톤이 모두 일치하지 않는 작품(tier === 2)의 동점을 기본 톤으로 가른다. 주제나 근거에 따뜻함·유쾌함·행복 등의 단서가 있으면 1점을 더하고 비극·상실·공포·폭력 중 present인 축마다 1점을 뺀다. 기본 톤이 높은 작품을 우선하며 반환 점수는 바뀌지 않는다. 직렬화한 분석 객체를 전달하면 requested가 비므로 의도가 미정일 때 tier === 2에 항상 적용한다. 모든 단계의 최종 동점 기준은 ID 오름차순이다. reason에는 방향과 일치 태그, 조정된 근거만 쓴다.
 

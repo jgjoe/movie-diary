@@ -26,11 +26,11 @@ function summarize(analysis, recommendation, extraAxes = []) {
   }
 }
 
-export function runRecommendation(diary, data) {
+export function runRecommendation(diary, data, options) {
   const text = String(diary ?? '')
   if (!text.trim()) throw new TypeError('empty diary')
   const analysis = analyzeDiary(text)
-  return summarize(analysis, recommend(analysis, data))
+  return summarize(analysis, recommend(analysis, data, options))
 }
 
 // Axes the visitor picked that are valid and not already filtered by the
@@ -45,48 +45,48 @@ export function correctionAxes(picked, appliedAxes = []) {
 // One correction round. A fresh analysis keeps its WeakMap preference entry,
 // so the added axes are merged into that same object before ranking.
 // uncertain_avoid stays as analysed: an unconfirmed claim never turns into 'honored'.
-export function runCorrection(diary, extraAxes, data, appliedAxes = []) {
+export function runCorrection(diary, extraAxes, data, appliedAxes = [], options) {
   const text = String(diary ?? '')
   if (!text.trim()) throw new TypeError('empty diary')
   const extra = correctionAxes(extraAxes, appliedAxes)
   if (!extra.length) throw new TypeError('no axes selected')
   const analysis = analyzeDiary(text)
   analysis.avoid = [...new Set([...analysis.avoid, ...extra])]
-  return summarize(analysis, recommend(analysis, data), extra)
+  return summarize(analysis, recommend(analysis, data, options), extra)
 }
 
 // Same diary, same exclusions, minus the films already shown. The catalog is
 // narrowed before recommend() runs, so every safety filter and the honesty of
 // avoid_claim_status stay exactly as recommend() decides them.
-function rerollPass(text, data, extraAxes, excludeIds) {
+function rerollPass(text, data, extraAxes, excludeIds, options) {
   const analysis = analyzeDiary(text)
   const extra = correctionAxes(extraAxes)
   if (extra.length) analysis.avoid = [...new Set([...analysis.avoid, ...extra])]
   const excluded = new Set(Array.isArray(excludeIds) ? excludeIds : [])
   const pool = { ...data, movies: data.movies.filter((m) => !excluded.has(m.id)) }
-  return { analysis, extra, recommendation: recommend(analysis, pool) }
+  return { analysis, extra, recommendation: recommend(analysis, pool, options) }
 }
 
 // Whether at least one eligible film is left once excludeIds are set aside.
-export function hasMoreCandidates(diary, data, { extraAxes = [], excludeIds = [] } = {}) {
+export function hasMoreCandidates(diary, data, { extraAxes = [], excludeIds = [] } = {}, options) {
   const text = String(diary ?? '')
   if (!text.trim()) return false
-  return rerollPass(text, data, extraAxes, excludeIds).recommendation.items.length > 0
+  return rerollPass(text, data, extraAxes, excludeIds, options).recommendation.items.length > 0
 }
 
 // The next (up to three) eligible films not shown yet. extraAxes is the single
 // correction already applied, so a reroll never drops it.
-export function runReroll(diary, data, { extraAxes = [], excludeIds = [] } = {}) {
+export function runReroll(diary, data, { extraAxes = [], excludeIds = [] } = {}, options) {
   const text = String(diary ?? '')
   if (!text.trim()) throw new TypeError('empty diary')
-  const { analysis, extra, recommendation } = rerollPass(text, data, extraAxes, excludeIds)
+  const { analysis, extra, recommendation } = rerollPass(text, data, extraAxes, excludeIds, options)
   const result = summarize(analysis, recommendation, extra)
   const seen = [...(Array.isArray(excludeIds) ? excludeIds : []), ...result.items.map((m) => m.id)]
   return {
     ...result,
     hasMore:
       result.items.length > 0 &&
-      hasMoreCandidates(text, data, { extraAxes: extra, excludeIds: seen }),
+      hasMoreCandidates(text, data, { extraAxes: extra, excludeIds: seen }, options),
   }
 }
 

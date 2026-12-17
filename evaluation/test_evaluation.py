@@ -89,6 +89,77 @@ class Evaluation(TestCase):
         with self.assertRaisesRegex(ValueError, 'missing boundary'):
             validate(catalog(36))
 
+    def option1_catalog(self):
+        movies = []
+        for i, rating in enumerate(['ALL'] * 8 + ['12', '15', '18']):
+            m = copy.deepcopy(CAT['movies'][i % 8])
+            m.update(id=str(i), title=f'작품 {i}', year=2000, reviewers=['a', 'b'], synopsis='하루')
+            m['kr_rating'].update(value=rating, source='KOFIC 등급표')
+            m['display_safety'].update(synopsis='safe', ott='unknown')
+            movies.append(m)
+        return dict(evaluation_eligible=True, movies=movies)
+
+    def test_option1_pools(self):
+        c = self.option1_catalog()
+        with self.assertRaisesRegex(ValueError, 'at least 150'):
+            validate(c, mode='option1')
+        report = validate(c, dev=True, mode='option1')
+        self.assertEqual({k: v['eligible'] for k, v in report.items()},
+                         {'child': 8, 'default': 10, 'adult': 11})
+        for pool in report.values():
+            self.assertEqual(pool['boundaries'], 24)
+            self.assertEqual(len(pool['remaining']), 88)
+            self.assertGreaterEqual(pool['minimum_remaining'], 3)
+        c['movies'][0]['kr_rating']['value'] = '12'
+        with self.assertRaisesRegex(ValueError, 'missing boundary'):
+            validate(c, dev=True, mode='option1')
+
+    def test_option1_metadata(self):
+        for change in [dict(id='1'), dict(title='작품 1'), dict(year=2000.5),
+                       dict(year='2000'), dict(year=2101), dict(year=1887),
+                       dict(synopsis='  '), dict(reviewers=['a', ' a']),
+                       dict(ott='https://example.org')]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                c = self.option1_catalog()
+                c['movies'][0].update(change)
+                validate(c, dev=True, mode='option1')
+        for field, change in [('display_safety', dict(synopsis='unknown')),
+                              ('display_safety', dict(ott='safe')),
+                              ('kr_rating', dict(verified=False)),
+                              ('kr_rating', dict(value='unknown')),
+                              ('kr_rating', dict(source='unknown'))]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                c = self.option1_catalog()
+                c['movies'][0][field].update(change)
+                validate(c, dev=True, mode='option1')
+        c = self.option1_catalog()
+        del c['movies'][0]['synopsis']
+        with self.assertRaisesRegex(ValueError, 'synopsis'):
+            validate(c, dev=True, mode='option1')
+
+    def test_option1_child_violations(self):
+        c = self.option1_catalog()
+        c['movies'] = c['movies'][-3:]
+        rows = [dict(id=0, diary='오늘', avoid=[], emotion='중립', intent='미정')]
+        results = node(dict(rows=rows, catalog=c), '--mode', 'option1', '--include-adult')
+        self.assertEqual({item['rating'] for item in results[0]['recommendation']['items']},
+                         {'12', '15', '18'})
+
+        def violations(adult=True):
+            return score(rows, results, c, mode='option1', include_adult=adult)['child_violations']
+
+        self.assertEqual(violations(), 0)
+        self.assertEqual(violations(False), 1)
+        analysis = results[0]['analysis']
+        del analysis['companion_child']
+        self.assertEqual(violations(), 1)
+        for value in [True, None, 0, 'false']:
+            analysis['companion_child'] = value
+            self.assertEqual(violations(), 1)
+        analysis['companion_child'] = False
+        results[0]['recommendation']['items'][0]['ott'] = 'https://example.org'
+        self.assertEqual(violations(), 1)
+
     def test_manifest_integrity(self):
         # No actual holdout data. Stop at the first corrupted byte.
         records = b'\n'.join(json.dumps(dict(id=i, evaluation_eligible=True)).encode() for i in range(120))

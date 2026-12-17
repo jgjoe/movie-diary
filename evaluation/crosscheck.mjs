@@ -7,9 +7,10 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
 import { build } from '../frontend/node_modules/vite/dist/node/index.js'
-import { run } from './run-recommendations.mjs'
+import { parseOptions, run } from './run-recommendations.mjs'
 
-assert.deepEqual(process.argv.slice(2), ['--suite', 'development'])
+const { values, options } = parseOptions({ suite: { type: 'string', default: 'development' } })
+assert.equal(values.suite, 'development')
 const root = resolve(import.meta.dirname, '../frontend')
 const outDir = mkdtempSync(join(tmpdir(), 'movie-worker-'))
 const catalog = JSON.parse(
@@ -61,7 +62,7 @@ try {
     { eval: true },
   )
   for (const { id, diary } of rows) {
-    const input = { id, diary, catalog }
+    const input = { id, diary, catalog, options }
     const response = once(worker, 'message', {
       signal: AbortSignal.timeout(5000),
     })

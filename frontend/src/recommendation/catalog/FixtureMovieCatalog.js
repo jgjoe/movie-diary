@@ -5,6 +5,9 @@ import schema from '../contracts/movie.schema.json' with { type: 'json' }
 function valid(value, rule) {
   if (rule.enum) return rule.enum.includes(value)
   if ('const' in rule) return value === rule.const
+  if (rule.type === 'integer')
+    return Number.isInteger(value) &&
+      value >= (rule.minimum ?? -Infinity) && value <= (rule.maximum ?? Infinity)
   if (rule.type === 'array')
     return (
       Array.isArray(value) &&
@@ -17,9 +20,9 @@ function valid(value, rule) {
       value !== null &&
       typeof value === 'object' &&
       !Array.isArray(value) &&
-      rule.required.every(
-        (key) =>
-          Object.hasOwn(value, key) && valid(value[key], rule.properties[key]),
+      rule.required.every((key) => Object.hasOwn(value, key) && value[key] !== undefined) &&
+      Object.entries(rule.properties).every(([key, field]) =>
+        !Object.hasOwn(value, key) || value[key] === undefined || valid(value[key], field),
       )
     )
   return (

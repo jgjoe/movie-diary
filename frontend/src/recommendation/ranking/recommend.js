@@ -3,9 +3,9 @@ import { safetyFilter } from './safetyFilter.js'
 import { rank } from './rank.js'
 import { explain } from './explain.js'
 
-export function recommend(analysis, data) {
+export function recommend(analysis, data, options) {
   const catalog = new FixtureMovieCatalog(data)
-  const { pool, applied_axes } = safetyFilter(catalog, analysis)
+  const { pool, applied_axes } = safetyFilter(catalog, analysis, options)
   const items = rank(pool, analysis).map((row) => explain(row, analysis.intent))
   const avoid_claim_status = analysis.uncertain_avoid.length
     ? 'unconfirmed'

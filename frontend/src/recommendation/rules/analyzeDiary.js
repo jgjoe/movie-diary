@@ -19,7 +19,7 @@ export function analyzeDiary(original) {
     intent: extractIntent(clauses),
     ...extractAvoid(clauses),
   }
-  rememberPreferences(analysis, clauses)
+  analysis.companion_child = rememberPreferences(analysis, clauses)
   return analysis
 }
 export function toBenchFields({ topic, emotion, intent, avoid }) {
