@@ -43,14 +43,11 @@ export default function DiaryComposer({
   useAutoHeight(textareaRef, value)
   const submit = (e) => {
     e.preventDefault()
-    if (!empty && !busy) {
-      setUndo(null)
-      onSubmit()
-    }
+    if (!empty && !busy) onSubmit()
   }
   const fillExample = (text) => {
     const mine = value.trim() && !EXAMPLES.some((ex) => ex.text === value)
-    setUndo(mine ? value : null)
+    if (mine && undo === null) setUndo(value)
     onChange(text)
   }
   return (

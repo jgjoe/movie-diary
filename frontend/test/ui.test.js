@@ -2,8 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { buildSync } from 'esbuild'
-import { createElement as h } from 'react'
+import { build } from 'esbuild'
+import { act, createElement as h, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { loadHistory } from '../src/lib/diaryStore.js'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { catalogData, createBrowseIndex } from '../src/lib/catalog.js'
 import { runRecommendation } from '../src/lib/prototypeRecommender.js'
@@ -33,8 +35,9 @@ import { EXAMPLES } from '../src/lib/examples.js'
 const cache = new URL('../node_modules/.cache/ui-test/', import.meta.url)
 mkdirSync(cache, { recursive: true })
 async function load(name) {
-  const out = buildSync({
-    entryPoints: [fileURLToPath(new URL(`../src/components/${name}.jsx`, import.meta.url))],
+  const mockApp = name === 'App'
+  const out = await build({
+    entryPoints: [fileURLToPath(new URL(`../src/${mockApp ? '' : 'components/'}${name}.jsx`, import.meta.url))],
     bundle: true,
     format: 'esm',
     platform: 'node',
@@ -42,6 +45,16 @@ async function load(name) {
     jsx: 'automatic',
     external: ['react', 'react-dom', 'lucide-react'],
     define: { 'import.meta.env.BASE_URL': '"/"' },
+    ...(mockApp && {
+      plugins: [{
+        name: 'controlled-recommendation',
+        setup(builder) {
+          builder.onLoad({ filter: /hybridRecommender\.js$/ }, () => ({
+            contents: 'export const recommendHybrid = (...args) => window.recommend(...args)',
+          }))
+        },
+      }],
+    }),
     logLevel: 'silent',
   })
   const file = new URL(`${name}.mjs`, cache)
@@ -63,6 +76,117 @@ function memoryStorage(seed = {}) {
     map,
   }
 }
+
+// Keep React state across events without mounting children. The probe returns
+// null, so the root only needs a container for its event listeners.
+function mount(t, Component) {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  globalThis.window = {
+    localStorage: memoryStorage({ [ADULT_PREF_KEY]: '1' }),
+    sessionStorage: memoryStorage({ [DRAFT_KEY]: tired }),
+    HTMLIFrameElement: class {}, location: { search: '', href: 'https://example.com/' },
+    history: { pushState() {} }, scrollTo() {}, addEventListener() {}, removeEventListener() {},
+  }
+  const doc = { nodeType: 9, addEventListener() {} }
+  const root = createRoot({ nodeType: 1, tagName: 'DIV', ownerDocument: doc, addEventListener() {} })
+  let tree
+  function Probe() {
+    tree = Component()
+    return null
+  }
+  t.after(async () => {
+    await act(async () => root.unmount())
+    delete globalThis.window
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT
+  })
+  act(() => root.render(h(Probe)))
+  return (key) => {
+    function find(node) {
+      if (Array.isArray(node)) return node.map(find).find(Boolean)
+      if (!node?.props) return
+      if (key in node.props || node.props.children === key || node.type === key) return node.props
+      return find(node.props.children)
+    }
+    return find(tree)
+  }
+}
+
+async function startSession(t) {
+  const { default: App } = await load('App')
+  const get = mount(t, App)
+  const browser = globalThis.window
+  const first = { ...runRecommendation(tired, catalogData, basic), source: 'ai-tmdb' }
+  first.items = [{ id: 'adult', title: '청불 작품', rating: '18' }]
+  browser.recommend = () => first
+  const composer = get('onSubmit')
+  await act(() => composer.onSubmit())
+  assert.equal(get('onReroll').result.items[0].rating, '18')
+  return { get, browser, first }
+}
+
+test('rating off discards adult tickets even if another submit interrupts and fails', async (t) => {
+  const { get, browser, first } = await startSession(t)
+  const rating = Promise.withResolvers()
+  const submit = Promise.withResolvers()
+  browser.recommend = () => rating.promise
+  let changing, sending
+  act(() => { changing = get('adultCount').onChange(false) })
+  assert.equal(get('onReroll'), undefined)
+  browser.recommend = () => submit.promise
+  act(() => { sending = get('onSubmit').onSubmit() })
+  assert.equal(get('onReroll'), undefined)
+  await act(async () => {
+    submit.reject(new Error('failed'))
+    rating.resolve(first)
+    await Promise.all([changing, sending])
+  })
+  assert.match(get('일기를 읽지 못했어요. 문장을 조금 바꿔 다시 해 주세요.').role, /alert/)
+  assert.equal(get('onReroll'), undefined)
+})
+
+for (const action of ['onCorrect', 'onReroll']) {
+  test(`deletion survives a pending ${action}`, async (t) => {
+    const { get, browser, first } = await startSession(t)
+    act(() => get('onSave').onSave())
+    assert.equal(get('onSave').saved, true)
+    const response = Promise.withResolvers()
+    browser.recommend = () => response.promise
+    let pending
+    act(() => { pending = get(action)[action](['공포']) })
+    act(() => get('onOpenJournal').onOpenJournal())
+    const journal = get('onDelete')
+    act(() => {
+      if (action === 'onCorrect') journal.onDelete(journal.entries[0].id)
+      else journal.onDeleteAll()
+    })
+    await act(async () => {
+      response.resolve(first)
+      await pending
+    })
+    assert.deepEqual(loadHistory(browser.localStorage), [])
+    act(() => get('onWrite').onWrite())
+    assert.equal(get('onSave').saved, false)
+  })
+}
+
+test('successive example clicks and submission keep the original draft until undo or edit', async (t) => {
+  const { default: DiaryComposer } = await load('DiaryComposer')
+  const get = mount(t, function Composer() {
+    const [value, onChange] = useState(tired)
+    return DiaryComposer({ value, onChange, onSubmit() {}, textareaRef: { current: null } })
+  })
+  for (const example of EXAMPLES) {
+    act(() => get(example.label).onClick())
+    assert.equal(get('textarea').value, example.text)
+  }
+  act(() => get('form').onSubmit({ preventDefault() {} }))
+  act(() => get('쓰던 일기 되돌리기').onClick())
+  assert.equal(get('textarea').value, tired)
+  assert.equal(get('쓰던 일기 되돌리기'), undefined)
+  act(() => get(EXAMPLES[0].label).onClick())
+  act(() => get('textarea').onChange({ target: { value: '새 글' } }))
+  assert.equal(get('쓰던 일기 되돌리기'), undefined)
+})
 
 test('adult setting is off unless the device stored 1, and survives broken storage', () => {
   assert.equal(loadAdultPref(null), false)
@@ -270,6 +394,7 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /<img src="\/tmdb\.svg" alt="TMDB"/)
   assert.match(online, /This product uses the TMDB API but is not endorsed or certified by TMDB\./)
   assert.match(online, /JustWatch/)
+  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
     'privacyquestions@cloudflare.com', '미국', 'HTTPS', '저장하지 않고 AI 학습에도 쓰지 않아요',
@@ -323,6 +448,13 @@ test('journal keeps an adult-rated title and marks it quietly', async () => {
     storageOk: true, onDelete() {}, onDeleteAll() {}, onWrite() {},
   })
   assert.match(marked, /mark--honored">뺀 장면 · 무서운 장면·연애</)
+  for (const appliedAxes of [[], ['공포']]) {
+    const uncertain = render(JournalView, {
+      entries: [{ ...entry, status: 'unconfirmed', appliedAxes }], storageOk: true,
+    })
+    assert.match(uncertain, /mark--unconfirmed">제외 일부 미확인</)
+    assert.doesNotMatch(uncertain, /뺀 장면|mark--honored/)
+  }
 })
 
 test('tab lives in ?tab= and keeps the rest of the address', () => {
@@ -444,7 +576,13 @@ test('a picked result names the films, hides the dot orphans and flags a local f
   const busy = render(ScreeningResult, { ...props, busy: 'rating' })
   assert.doesNotMatch(busy, /class="ticket"/)
   assert.match(busy, /관람등급 설정에 맞춰 다시 고르고 있어요/)
-  const corrected = render(ScreeningResult, { ...props, corrected: true, result: { ...result, extraAxes: ['공포'] } })
+  const corrected = render(ScreeningResult, { ...props, corrected: true, result: { ...result, status: 'honored', extraAxes: ['공포'] } })
+  const uncertain = { ...result, status: 'unconfirmed', appliedAxes: ['공포'], extraAxes: ['공포'] }
+  for (const done of [false, true]) {
+    const output = render(ScreeningResult, { ...props, corrected: done, result: uncertain })
+    assert.match(output, done ? /모두 빠졌는지는 확인하지 못했어요/ : /제외 미확인/)
+    assert.doesNotMatch(output, /뺐어요|빼고 다시 골랐어요|notice--kept/)
+  }
   assert.match(corrected, /무서운 장면을 빼고 다시 골랐어요/)
   assert.match(corrected, /더 빼고 싶으면 새 일기로 시작해 주세요/)
 })

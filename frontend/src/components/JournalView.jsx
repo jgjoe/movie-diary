@@ -5,15 +5,13 @@ import { splitReason } from '../lib/prototypeRecommender.js'
 import { axisPhrase } from '../lib/axisLabels.js'
 import { mergeMovie } from '../lib/movieMedia.js'
 
-// Only the scenes that were taken out, in plain words. An unconfirmed claim
-// says the net was cast wide; it never reads as kept.
 function removedMark(entry) {
+  if (entry.status === 'unconfirmed')
+    return { key: 'removed', className: 'mark mark--unconfirmed', text: '제외 일부 미확인' }
   const removed = axisPhrase(entry.appliedAxes)
   if (!removed) return null
   if (entry.status === 'honored')
     return { key: 'removed', className: 'mark mark--honored', text: `뺀 장면 · ${removed}` }
-  if (entry.status === 'unconfirmed')
-    return { key: 'removed', className: 'mark mark--unconfirmed', text: `넉넉히 뺀 장면 · ${removed}` }
   return null
 }
 

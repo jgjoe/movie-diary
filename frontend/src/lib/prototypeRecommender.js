@@ -114,10 +114,9 @@ export function claimNotice(result) {
     if (items.length)
       return {
         tone: 'caution',
-        text: removed
-          ? `${removed}까지 넉넉히 뺐어요.`
-          : '비슷한 장면까지 넉넉히 뺐어요.',
-        hint: '적어 주신 표현이 애매해서, 다 걸러졌다고 장담하긴 어려워요.',
+        text: appliedAxes.length
+          ? '표현이 조금 모호해 관련 장면을 보수적으로 피했지만, 완전히 보장하기는 어려워요.'
+          : '일부 표현이 제외 요청인지 확실하지 않아 완전히 보장하기 어려워요.',
       }
     if (!uncertainCount && extraAxes.length)
       return {

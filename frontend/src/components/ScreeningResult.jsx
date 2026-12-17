@@ -61,8 +61,6 @@ const ScreeningResult = forwardRef(function ScreeningResult(
 ) {
   const notice = claimNotice(result)
   const Icon = notice ? noticeIcon[notice.tone] : null
-  // While the rating setting is being re-applied the old films are hidden, so
-  // a switched-off adult title never stays on screen.
   const recalculating = busy === 'rating'
   const hasItems = result.items.length > 0
   const ticketsRef = useRef(null)
@@ -198,6 +196,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
       {!recalculating && (
         <CorrectionPanel
           key={runId}
+          status={result.status}
           appliedAxes={result.appliedAxes}
           corrected={corrected}
           extraAxes={result.extraAxes}

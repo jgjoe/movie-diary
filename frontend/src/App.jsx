@@ -47,7 +47,7 @@ const reducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-const hasAdult = (session) => Boolean(session?.result.items.some((m) => m.rating === '18'))
+const hasAdult = (result) => result.items.some((m) => m.rating === '18')
 
 export default function App() {
   const storage = useMemo(() => browserStorage(), [])
@@ -71,6 +71,7 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(() => loadHistory(storage))
+  const entriesRef = useRef(entries)
   const storageOk = storage !== null
   const [saveError, setSaveError] = useState(null)
   const [journalError, setJournalError] = useState(null)
@@ -97,7 +98,10 @@ export default function App() {
   const persist = useCallback(
     (next) => {
       const ok = saveHistory(storage, next)
-      if (ok) setEntries(next)
+      if (ok) {
+        entriesRef.current = next
+        setEntries(next)
+      }
       return ok
     },
     [storage],
@@ -176,6 +180,16 @@ export default function App() {
     })
   }
 
+  // This or another entry may have been deleted while we waited.
+  const applySelection = (next) => {
+    const latest = entriesRef.current
+    const saved = next.saved && latest.some((entry) => entry.id === next.id)
+    setError(null)
+    setSession({ ...next, saved })
+    if (saved)
+      setSaveError(persist(upsertEntry(latest, createEntry(next))) ? null : UPDATE_FAILED)
+  }
+
   const correct = async (axes) => {
     if (!session || session.corrected) return
     const extraAxes = correctionAxes(axes, session.result.appliedAxes)
@@ -197,10 +211,7 @@ export default function App() {
       reroll: rerollState(base.diary, result, optionsNow()),
       announce: '',
     }
-    setError(null)
-    setSession(next)
-    if (base.saved)
-      setSaveError(persist(upsertEntry(entries, createEntry(next))) ? null : UPDATE_FAILED)
+    applySelection(next)
   }
 
   // Next unseen films, or — once every film was shown — back to the first
@@ -229,11 +240,11 @@ export default function App() {
       }
       if (!fresh) return
       if (!fresh.items.length) {
-        setSession({
-          ...base,
-          reroll: { ...base.reroll, hasMore: false },
+        setSession((current) => ({
+          ...current,
+          reroll: { ...current.reroll, hasMore: false },
           announce: '더 고를 영화가 없었어요.',
-        })
+        }))
         return
       }
       next = {
@@ -243,10 +254,7 @@ export default function App() {
         announce: `다른 상영작 ${fresh.items.length}편을 골랐어요.`,
       }
     }
-    setError(null)
-    setSession(next)
-    if (base.saved)
-      setSaveError(persist(upsertEntry(entries, createEntry(next))) ? null : UPDATE_FAILED)
+    applySelection(next)
   }
 
   const save = () => {
@@ -265,9 +273,10 @@ export default function App() {
     setAdultPrefWarning(stored ? null : adultPrefFailureMessage(on))
     const pending = opRef.current?.kind === 'submit' ? opRef.current.diary : null
     cancel()
+    // Drop both visible and restartable adult tickets before another submit can interrupt.
+    if (!on && session && (hasAdult(session.result) || hasAdult(session.first))) setSession(null)
     if (pending !== null) {
       // A diary was being read: read it again under the new setting.
-      if (!on && hasAdult(session)) setSession(null)
       submit(pending)
       return
     }

@@ -5,7 +5,7 @@ import { axisLabel, axisPhrase, josa } from '../lib/axisLabels.js'
 
 // Scenes to take out, once per diary. The engine keys stay internal; the
 // chips say what a person would say.
-export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onApply, busy = false }) {
+export default function CorrectionPanel({ status, appliedAxes, corrected, extraAxes, onApply, busy = false }) {
   const [picked, setPicked] = useState([])
   const toggle = (k) =>
     setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
@@ -17,7 +17,9 @@ export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onA
       <section className="correction correction--done" aria-labelledby="correction-title">
         <h3 id="correction-title" className="correction__title">
           <Check size={16} aria-hidden="true" />
-          {removed ? `${josa(removed, '을/를')} 빼고 다시 골랐어요` : '고른 장면을 빼고 다시 골랐어요'}
+          {status === 'honored'
+            ? `${josa(removed || '고른 장면', '을/를')} 빼고 다시 골랐어요`
+            : '고른 장면이 모두 빠졌는지는 확인하지 못했어요'}
         </h3>
         <p className="correction__text">더 빼고 싶으면 새 일기로 시작해 주세요.</p>
       </section>
@@ -45,7 +47,7 @@ export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onA
             >
               {(on || applied) && <Check size={14} aria-hidden="true" />}
               {axisLabel(k)}
-              {applied && <span className="chip__note">이미 뺐어요</span>}
+              {applied && <span className="chip__note">{status === 'honored' ? '이미 뺐어요' : '제외 미확인'}</span>}
             </button>
           )
         })}
