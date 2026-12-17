@@ -70,12 +70,14 @@ async function readBody(request, signal) {
 }
 
 async function generate(env, schema, system, input, ms) {
-  const stepB = schema === STEP_B_SCHEMA
+  const [name, temperature, max_tokens] = schema === STEP_A_SCHEMA ? ['extract', 0.1, 260]
+    : schema === FREE_RECOMMEND_SCHEMA ? ['free_recommend', 0.2, 520]
+      : ['catalog_picks', 0.3, 280]
   const result = await bounded(ms, () => env.AI.run('@cf/google/gemma-4-26b-a4b-it', {
     messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(input) }],
-    chat_template_kwargs: { enable_thinking: false }, temperature: 0.3, max_tokens: stepB ? 280 : schema === STEP_A_SCHEMA ? 200 : 480,
+    chat_template_kwargs: { enable_thinking: false }, temperature, max_tokens,
     response_format: { type: 'json_schema', json_schema: {
-      name: stepB ? 'catalog_picks' : schema === STEP_A_SCHEMA ? 'extract' : 'free_recommend', strict: true, schema,
+      name, strict: true, schema,
     } },
   }))
   const raw = result?.response ?? result?.choices?.[0]?.message?.content ?? result
@@ -167,21 +169,16 @@ export async function onRequestPost({ request, env }) {
     const rule = analyzeDiary(input.diary)
     if (input.forceChildSafe) rule.companion_child = true
     const catalogOnly = shouldUseVerifiedCatalog({ ...rule, extraAxes: input.extraAxes })
+    // Reserve 6s for catalog picks and media, or 4s for TMDB verification.
+    const generationBudget = remaining() - (catalogOnly ? 6000 : 4000)
     const llm = sanitizeLlmOutput(await generate(env,
       catalogOnly ? STEP_A_SCHEMA : FREE_RECOMMEND_SCHEMA,
       catalogOnly ? STEP_A_SYSTEM : FREE_RECOMMEND_SYSTEM,
       {
         diary: input.diary, excludeTitles: input.titles,
         ...(!catalogOnly && { includeAdultRated: input.includeAdultRated }),
-      }, Math.min(10000, remaining())))
+      }, generationBudget))
     const signals = mergeDiarySignals(rule, llm, input.extraAxes)
-    // The model may miss a real exclusion. Only rescue known idioms in the flagged clause.
-    if (signals.ruleDroppedUnmapped && rule.uncertain_avoid.some(u => {
-      if (u.reason !== 'unmapped_target') return false
-      const clause = input.diary.slice(...u.span)
-      const rest = clause.replace(/(?:눈물(?:을)?\s*(?:쏙\s*)?|힘(?:을)?\s*)빼고/u, '')
-      return rest === clause || /빼|제외|패스|말고|싫|사양|피하|없이|없는|제발|금지/u.test(rest)
-    })) return response(signals, [], [], 'ai-catalog')
     return await (shouldUseVerifiedCatalog(signals)
       ? verified(env, input, signals, remaining)
       : free(env, input, signals, llm.candidates, remaining))

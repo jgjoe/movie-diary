@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import data from '../src/data/catalog.v2.json' with { type: 'json' }
 import ids from '../src/data/catalogTmdbIds.json' with { type: 'json' }
 import {
-  allowedRatingsFor, extractKrCert, matchTmdbCandidate, mergeDiarySignals, sanitizeLlmOutput,
+  STEP_A_SCHEMA, FREE_RECOMMEND_SCHEMA, allowedRatingsFor, extractKrCert, matchTmdbCandidate, mergeDiarySignals, sanitizeLlmOutput,
   normalizeKrProviders, sanitizeExcludeTitles, sanitizeReason, shouldUseVerifiedCatalog,
   computeHybridAvoidStatus, validateStepBPicks, sanitizeTmdbSearchQuery, stricterRating,
 } from '../src/recommendation/hybrid/hybridProtocol.js'
@@ -17,7 +17,8 @@ const dates = (...codes) => ({ results: [{ iso_3166_1: 'KR',
 const candidate = { title_ko: '같은 영화', title_en: 'Test', year: 2020, reason: 'https://bad.example' }
 const movie = { id: 99999999, title: '같은-영화', release_date: '2021-01-01', poster_path: '/a.jpg',
   overview: 'unsafe', release_dates: dates('ALL', '18') }
-const signals = { companion_child: false, avoid: [], uncertain_avoid: [], intent: '미정', candidates: [candidate] }
+const signals = { companion_child: false, avoid: [], ambiguous_axes: [], conflicting_axes: [], unmapped_avoid: '',
+  intent: '미정', candidates: [candidate] }
 const origin = 'https://cinema.example'
 const diary = '오늘은 기분이 좋아.'
 let counter = 0
@@ -42,16 +43,34 @@ test('certificate and matching boundaries', () => {
     assert.equal(matchTmdbCandidate([{ ...movie, ...diff }], candidate), null)
 })
 
+test('flat extraction fields map to internal uncertainty without losing conflicts', () => {
+  const fields = ['intent', 'companion_child', 'avoid', 'ambiguous_axes', 'conflicting_axes', 'unmapped_avoid']
+  assert.deepEqual(STEP_A_SCHEMA.required, fields)
+  assert.deepEqual(FREE_RECOMMEND_SCHEMA.required, [...fields, 'candidates'])
+  const output = sanitizeLlmOutput({ ...signals, avoid: ['공포', '비극', '공포'],
+    ambiguous_axes: ['폭력', '갈등', '폭력'], conflicting_axes: ['비극', '비극'], unmapped_avoid: ' 동물 ' })
+  assert.deepEqual(output.avoid, ['공포'])
+  assert.deepEqual(output.uncertain_avoid, [
+    { reason: 'ambiguous_target', candidate_axes: ['폭력', '갈등'] },
+    { reason: 'conflicting_request', candidate_axes: ['비극'] },
+    { reason: 'unmapped_target', candidate_axes: [] },
+  ])
+  for (const unmapped_avoid of [' ', ' 비극 ', '없음', 'None', 'null', 'N/A'])
+    assert.deepEqual(sanitizeLlmOutput({ ...signals, unmapped_avoid }).uncertain_avoid, [])
+  for (const invalid of [{ ambiguous_axes: [{}] }, { conflicting_axes: ['unknown'] }, { unmapped_avoid: null }])
+    assert.throws(() => sanitizeLlmOutput({ ...signals, ...invalid }), TypeError)
+})
+
 test('uncertainty survives conflict, unmapped rescue and missing child flag', () => {
   const rule = { ...signals, avoid: ['비극'], uncertain_avoid: [
     { reason: 'unmapped_target', candidate_axes: [] },
     { reason: 'conflicting_request', candidate_axes: ['비극'] },
   ] }
-  const merged = mergeDiarySignals(rule, signals, ['비극', '폭력'])
+  const merged = mergeDiarySignals(rule, sanitizeLlmOutput(signals), ['비극', '폭력'])
   assert.deepEqual(merged.avoid, ['폭력'])
   assert.equal(merged.uncertain_avoid.length, 1)
   assert.equal(merged.ruleDroppedUnmapped, true)
-  const rescued = { ...signals, ruleDroppedUnmapped: true }
+  const rescued = { ...sanitizeLlmOutput(signals), ruleDroppedUnmapped: true }
   assert.equal(shouldUseVerifiedCatalog(rescued), true)
   assert.equal(computeHybridAvoidStatus(rescued, [movie]), 'unconfirmed')
   assert.equal(sanitizeLlmOutput({ ...signals, companion_child: 'false' }).companion_child, true)
@@ -183,7 +202,7 @@ test('verified route rejects unsafe AI picks, fills from ranked pool or holds', 
     assert.equal(m.avoid_review.공포, 'safe')
     assert.equal(item.rating, 'ALL')
   }
-  const uncertain = { ...signals, uncertain_avoid: [{ reason: 'unmapped_target', candidate_axes: [] }] }
+  const uncertain = { ...signals, unmapped_avoid: '뮤지컬' }
   const hold = await (await post({}, { ...env, AI: { run: async () => uncertain } })).json()
   assert.deepEqual(hold.items, [])
   assert.equal(hold.status, 'unconfirmed')
@@ -221,7 +240,8 @@ test('client build gate, toggle race, whole response rejection and abort', async
   await assert.rejects(recommendHybrid(diary, { ...options, signal: AbortSignal.abort() }), { name: 'AbortError' })
 })
 
-test('only free recommendations receive the rating setting and a 480-token budget', async () => {
+test('free and extraction requests use separate budgets and only free receives the rating setting', async t => {
+  t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
   const calls = []
   const bindings = { ...env, AI: { run: async (_, input) => {
     calls.push(input)
@@ -232,25 +252,32 @@ test('only free recommendations receive the rating setting and a 480-token budge
     const request = calls.at(-1)
     assert.equal(request.response_format.json_schema.name, 'free_recommend')
     assert.equal(JSON.parse(request.messages[1].content).includeAdultRated, includeAdultRated)
-    assert.equal(request.max_tokens, 480)
+    assert.equal(request.max_tokens, 520)
+    assert.equal(request.temperature, 0.2)
   }
   await post({ diary: '동물 나오는 영화는 당분간 패스.', includeAdultRated: true }, bindings)
-  const extract = calls.at(-1)
+  const extract = calls[2]
+  assert.equal(extract.max_tokens, 260)
+  assert.equal(extract.temperature, 0.1)
   assert.equal(extract.response_format.json_schema.name, 'extract')
   assert.equal(Object.hasOwn(JSON.parse(extract.messages[1].content), 'includeAdultRated'), false)
 })
 
-test('lightweight extraction holds unrecognized exclusions and rescues idioms conservatively', async t => {
+test('only model-confirmed unmapped exclusions hold, rule-only flags keep catalog safeguards', async t => {
   t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
   const names = []
   const bindings = { ...env, AI: { run: async (_, input) => {
     names.push(input.response_format.json_schema.name)
-    return signals
+    return names.length === 1 ? { ...signals, unmapped_avoid: '동물' } : signals
   } } }
   const hold = await (await post({ diary: '동물 나오는 영화는 당분간 패스.' }, bindings)).json()
   assert.equal(hold.status, 'unconfirmed')
   assert.deepEqual(hold.items, [])
   assert.deepEqual(names, ['extract'])
+  const ruleOnly = await (await post({ diary: '동물 나오는 영화는 당분간 패스.' }, bindings)).json()
+  assert.equal(ruleOnly.source, 'ai-catalog')
+  assert.equal(ruleOnly.status, 'unconfirmed')
+  assert.ok(ruleOnly.items.length)
   const rescued = await (await post({ diary: '오늘 눈물 쏙 빼고 내일부터 새출발하려고. 진짜 슬픈 영화 뭐 없을까?' }, bindings)).json()
   assert.equal(rescued.source, 'ai-catalog')
   assert.equal(rescued.status, 'unconfirmed')
@@ -261,7 +288,7 @@ test('server Step 1 expiry gives 504 and Step B expiry ranks safe items', async 
   const original = setTimeout
   const pending = new Promise(() => {})
   t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
-  t.mock.method(globalThis, 'setTimeout', (fn, ms) => original(fn, [10000, 4500].includes(ms) ? 0 : ms))
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => original(fn, (ms > 9000 && ms <= 12000) || ms === 4500 ? 0 : ms))
   const timeout = await post({}, { ...env, AI: { run: () => pending } })
   assert.equal(timeout.status, 504)
   assert.equal((await timeout.json()).error, 'ai_timeout')
