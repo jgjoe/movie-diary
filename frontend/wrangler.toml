@@ -1,6 +1,7 @@
 name = "diaryfilm"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["fetch_redirect_error"]
 
 [vars]
 VITE_RECOMMEND_API = "/api/recommend"
