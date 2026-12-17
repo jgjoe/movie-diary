@@ -6,9 +6,19 @@ import { RATING_ORDER, RATINGS } from './ratingCopy.js'
 
 const QUICK = ['가족', '우정', '모험', '자연', '음악', '성장']
 
-export default function BrowseView({ index, includeAdultRated, adultCount, setting }) {
-  const [query, setQuery] = useState('')
-  const [picked, setPicked] = useState('any')
+// Query and rating filter live in App, so leaving the tab and coming back
+// finds the shelf as it was.
+export default function BrowseView({
+  index,
+  includeAdultRated,
+  adultCount,
+  setting,
+  filters = { query: '', picked: 'any' },
+  onFilters = () => {},
+}) {
+  const { query, picked } = filters
+  const setQuery = (q) => onFilters({ ...filters, query: q })
+  const setPicked = (r) => onFilters({ ...filters, picked: r })
   const [selectedId, setSelectedId] = useState(null)
   // An adult filter left over from before the setting was switched off
   // falls back to every rating instead of an empty shelf.
@@ -29,12 +39,11 @@ export default function BrowseView({ index, includeAdultRated, adultCount, setti
           둘러보기
         </h1>
         <p className="view__lede">
-          오늘극장 목록{' '}
-          <strong className="view__count">{index.cards.length}편</strong>을 보여 드려요. 모두
-          영화진흥위원회 관람등급을 확인한 극장 개봉작이에요.
+          극장 개봉작 <strong className="view__count">{index.cards.length}편</strong>을 영화진흥위원회
+          관람등급과 함께 보여 드려요.
           {includeAdultRated
             ? ` 청소년관람불가 ${adultCount}편도 함께 있어요.`
-            : ` 청소년관람불가 ${adultCount}편은 아래 설정을 켜면 함께 보여요.`}
+            : ` 청소년관람불가 ${adultCount}편은 아래 설정을 켜면 보여요.`}
         </p>
       </div>
 
@@ -85,7 +94,7 @@ export default function BrowseView({ index, includeAdultRated, adultCount, setti
                 aria-label={r === 'any' ? '모든 등급' : RATINGS[r].label}
                 onClick={() => setPicked(r)}
               >
-                {r === 'any' ? '모두' : RATINGS[r].filter}
+                {r === 'any' ? '모든 등급' : RATINGS[r].filter}
               </button>
             ))}
           </div>
@@ -111,7 +120,9 @@ export default function BrowseView({ index, includeAdultRated, adultCount, setti
       </div>
 
       <p className="result-count" aria-live="polite">
-        {[q && `‘${q}’`, filterLabel].filter(Boolean).join(' · ') || '전체'} {results.length}편
+        {[[q && `‘${q}’`, filterLabel].filter(Boolean).join(' · '), `${results.length}편`]
+          .filter(Boolean)
+          .join(' ')}
       </p>
 
       {results.length ? (
@@ -135,11 +146,8 @@ export default function BrowseView({ index, includeAdultRated, adultCount, setti
         </ul>
       ) : (
         <div className="empty">
-          <p className="empty__title">찾는 작품이 없어요</p>
-          <p className="empty__text">
-            지금 오늘극장 목록에는 {index.cards.length}편이 있어요. 다른 제목이나 주제, 관람등급으로
-            찾아보세요.
-          </p>
+          <p className="empty__title">{q ? `‘${q}’에 맞는 영화가 없어요` : '이 등급의 영화가 없어요'}</p>
+          <p className="empty__text">다른 제목이나 주제, 관람등급으로 찾아보세요.</p>
         </div>
       )}
 

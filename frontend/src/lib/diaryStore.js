@@ -24,6 +24,11 @@ function storedRating({ rating }) {
   return { rating: ['ALL', '12', '15', '18'].includes(rating) ? rating : null }
 }
 
+// Release year, kept so a journal film opens with the same byline later.
+function storedYear({ year }) {
+  return Number.isInteger(year) && year >= 1888 && year <= 2100 ? { year } : {}
+}
+
 function normalizeMovie(raw) {
   if (!isRecord(raw)) return null
   const title = text(raw.title).trim()
@@ -35,6 +40,7 @@ function normalizeMovie(raw) {
     title,
     reason: text(raw.reason).trim() || null,
     ...storedRating(raw),
+    ...storedYear(raw),
   }
 }
 
@@ -104,7 +110,13 @@ export function createEntry({ id, diary, result, corrected, now = new Date() }) 
       weekday: 'long',
     }),
     diary: String(diary).trim(),
-    movies: result.items.map((m) => ({ id: m.id, title: m.title, reason: m.reason, ...storedRating(m) })),
+    movies: result.items.map((m) => ({
+      id: m.id,
+      title: m.title,
+      reason: m.reason,
+      ...storedRating(m),
+      ...storedYear(m),
+    })),
     status: result.status,
     corrected: !!corrected,
     appliedAxes: [...result.appliedAxes],

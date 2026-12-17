@@ -8,9 +8,12 @@ import BrowseView from './components/BrowseView.jsx'
 import { isDiaryDirty } from './components/screeningCopy.js'
 import RatingSetting from './components/RatingSetting.jsx'
 import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
-import { recalcSession, rerollState } from './components/session.js'
+import { nextRerollState, recalcWith, rerollRequest, rerollState } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
-import { runCorrection, runRecommendation, runReroll } from './lib/prototypeRecommender.js'
+import { correctionAxes } from './lib/prototypeRecommender.js'
+import { recommendHybrid } from './lib/hybridRecommender.js'
+import { loadDraft, saveDraft } from './lib/draftStore.js'
+import { tabFromSearch, tabHref } from './lib/tabs.js'
 import {
   createEntry,
   loadHistory,
@@ -21,13 +24,12 @@ import {
 } from './lib/diaryStore.js'
 
 const SAVE_FAILED =
-  '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 저장이 막혀 있어요. 오래된 기록을 지운 뒤 다시 시도해 주세요.'
+  '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 막혀 있어요. 오래된 일기를 지운 뒤 다시 해 주세요.'
 const UPDATE_FAILED =
-  '교정한 상영작을 일기장에 반영하지 못했어요. 일기장에는 교정 전 기록이 그대로 있어요.'
-const REROLL_FAILED =
-  '다시 고른 상영작을 일기장에 반영하지 못했어요. 일기장에는 이전 상영작 기록이 그대로 있어요.'
-const DELETE_FAILED =
-  '기록을 지우지 못했어요. 브라우저 저장 공간에 접근할 수 없어 화면도 그대로 두었어요.'
+  '다시 고른 영화를 일기장에 넣지 못했어요. 일기장에는 전에 담은 영화가 그대로 있어요.'
+const DELETE_FAILED = '저장 공간을 쓸 수 없어 일기를 지우지 못했어요.'
+const READ_FAILED = '일기를 읽지 못했어요. 문장을 조금 바꿔 다시 해 주세요.'
+const RATING_FAILED = '관람등급 설정에 맞춰 다시 고르지 못했어요. 잠시 뒤 다시 해 주세요.'
 
 function browserStorage() {
   try {
@@ -45,9 +47,14 @@ const reducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+const hasAdult = (session) => Boolean(session?.result.items.some((m) => m.rating === '18'))
+
 export default function App() {
   const storage = useMemo(() => browserStorage(), [])
   const [includeAdultRated, setIncludeAdultRated] = useState(() => loadAdultPref(storage))
+  // Requests and response checks read the setting through this ref, so a
+  // switch flipped while a request is out is seen at once.
+  const includeAdultRef = useRef(includeAdultRated)
   const [adultPrefWarning, setAdultPrefWarning] = useState(null)
   // One options object for browse, recommendation, correction and reroll, so
   // the shelf and the tickets can never disagree about which films exist.
@@ -56,8 +63,9 @@ export default function App() {
     [includeAdultRated],
   )
   const index = useMemo(() => createBrowseIndex(catalogData, catalogOptions), [catalogOptions])
-  const [tab, setTab] = useState('today')
-  const [draft, setDraft] = useState('')
+  const [tab, setTab] = useState(() => tabFromSearch(window.location.search))
+  const [draft, setDraft] = useState(() => loadDraft())
+  const [browseFilters, setBrowseFilters] = useState({ query: '', picked: 'any' })
   // One session = one submitted diary, its result, at most one correction and
   // any number of rerolls over the same exclusions.
   const [session, setSession] = useState(null)
@@ -66,10 +74,24 @@ export default function App() {
   const storageOk = storage !== null
   const [saveError, setSaveError] = useState(null)
   const [journalError, setJournalError] = useState(null)
+  // 'submit' | 'correct' | 'reroll' | 'rating' while a request is out.
+  const [busy, setBusy] = useState(null)
+  const opRef = useRef(null)
   const runCounter = useRef(0)
   const headingRef = useRef(null)
   const textareaRef = useRef(null)
   const pendingFocus = useRef(false)
+
+  useEffect(() => saveDraft(draft), [draft])
+
+  useEffect(() => {
+    const onPop = () => {
+      setTab(tabFromSearch(window.location.search))
+      setJournalError(null)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   // The screen only shows a list that was actually written.
   const persist = useCallback(
@@ -91,116 +113,181 @@ export default function App() {
     })
   }, [session])
 
-  const submit = () => {
+  const optionsNow = () => ({ mode: 'option1', includeAdultRated: includeAdultRef.current })
+
+  // Every new request aborts the one still out: repeated clicks, a new diary,
+  // a correction, a reroll or a flipped rating switch.
+  const cancel = () => {
+    opRef.current?.controller.abort()
+    opRef.current = null
+    setBusy(null)
+  }
+
+  // Resolves to the result, or null when a later action superseded this one.
+  const ask = async (kind, diary, request = {}) => {
+    opRef.current?.controller.abort()
+    const op = { kind, diary, controller: new AbortController() }
+    opRef.current = op
+    setBusy(kind)
+    const current = () => opRef.current === op
     try {
-      const result = runRecommendation(draft, catalogData, catalogOptions)
-      setError(null)
-      setSaveError(null)
-      pendingFocus.current = true
-      runCounter.current += 1
-      setSession({
-        id: newEntryId(),
-        runId: runCounter.current,
-        diary: draft,
-        result,
-        corrected: false,
-        saved: false,
-        ratingChanged: false,
-        reroll: rerollState(draft, result, catalogOptions),
-        announce: '',
+      const result = await recommendHybrid(diary, {
+        ...request,
+        includeAdultRated: includeAdultRef.current,
+        getIncludeAdultRated: () => includeAdultRef.current,
+        signal: op.controller.signal,
       })
-    } catch {
-      setError('일기를 읽지 못했어요. 문장을 조금 바꿔 다시 시도해 주세요.')
+      return current() ? result : null
+    } catch (e) {
+      if (!current()) return null
+      throw e
+    } finally {
+      if (current()) {
+        opRef.current = null
+        setBusy(null)
+      }
     }
   }
 
-  const correct = (axes) => {
+  const submit = async (text = draft) => {
+    let result
+    try {
+      result = await ask('submit', text)
+    } catch {
+      setError(READ_FAILED)
+      return
+    }
+    if (!result) return
+    setError(null)
+    setSaveError(null)
+    pendingFocus.current = true
+    runCounter.current += 1
+    setSession({
+      id: newEntryId(),
+      runId: runCounter.current,
+      diary: text,
+      result,
+      first: result,
+      corrected: false,
+      saved: false,
+      ratingChanged: false,
+      reroll: rerollState(text, result, optionsNow()),
+      announce: '',
+    })
+  }
+
+  const correct = async (axes) => {
     if (!session || session.corrected) return
+    const extraAxes = correctionAxes(axes, session.result.appliedAxes)
+    if (!extraAxes.length) return
+    const base = session
+    let result
     try {
-      const result = runCorrection(
-        session.diary,
-        axes,
-        catalogData,
-        session.result.appliedAxes,
-        catalogOptions,
-      )
-      const next = {
-        ...session,
-        result,
-        corrected: true,
-        reroll: rerollState(session.diary, result, catalogOptions),
-        announce: '',
-      }
-      setSession(next)
-      if (session.saved)
-        setSaveError(
-          persist(upsertEntry(entries, createEntry(next))) ? null : UPDATE_FAILED,
-        )
+      result = await ask('correct', base.diary, { extraAxes })
     } catch {
-      setError('다시 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+      setError('다시 고르지 못했어요. 잠시 뒤 다시 해 주세요.')
+      return
     }
+    if (!result) return
+    const next = {
+      ...base,
+      result,
+      first: result,
+      corrected: true,
+      reroll: rerollState(base.diary, result, optionsNow()),
+      announce: '',
+    }
+    setError(null)
+    setSession(next)
+    if (base.saved)
+      setSaveError(persist(upsertEntry(entries, createEntry(next))) ? null : UPDATE_FAILED)
   }
 
-  // Next unseen films, or — once every eligible film was shown — back to the
-  // first three. With nothing else to show the button is disabled instead.
-  const reroll = () => {
+  // Next unseen films, or — once every film was shown — back to the first
+  // three without asking again. With nothing else to show there is no button.
+  const reroll = async () => {
     if (!session || !session.result.items.length) return
-    const { seenIds, rerolls, hasMore } = session.reroll
+    const base = session
+    const { hasMore, rerolls } = base.reroll
     if (!hasMore && !rerolls) return
-    try {
-      const { extraAxes } = session.result
-      const fresh = runReroll(
-        session.diary,
-        catalogData,
-        { extraAxes, excludeIds: hasMore ? seenIds : [] },
-        catalogOptions,
-      )
-      if (!fresh.items.length) throw new Error('no films')
-      const { hasMore: more, ...result } = fresh
-      const ids = result.items.map((m) => m.id)
-      const next = {
-        ...session,
-        result,
-        reroll: hasMore
-          ? { seenIds: [...seenIds, ...ids], rerolls: rerolls + 1, hasMore: more }
-          : { seenIds: ids, rerolls: 0, hasMore: more },
-        announce: hasMore
-          ? `${rerolls + 1}번째로 다른 상영작 ${ids.length}편을 골랐어요.`
-          : '처음 고른 상영작으로 돌아왔어요.',
+    let next
+    if (!hasMore) {
+      cancel()
+      next = {
+        ...base,
+        result: base.first,
+        reroll: rerollState(base.diary, base.first, optionsNow()),
+        announce: '처음 고른 상영작으로 돌아왔어요.',
       }
-      setError(null)
-      setSession(next)
-      if (session.saved)
-        setSaveError(
-          persist(upsertEntry(entries, createEntry(next))) ? null : REROLL_FAILED,
-        )
-    } catch {
-      setError('다른 영화를 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+    } else {
+      let fresh
+      try {
+        fresh = await ask('reroll', base.diary, rerollRequest(base))
+      } catch {
+        setError('다른 영화를 고르지 못했어요. 잠시 뒤 다시 해 주세요.')
+        return
+      }
+      if (!fresh) return
+      if (!fresh.items.length) {
+        setSession({
+          ...base,
+          reroll: { ...base.reroll, hasMore: false },
+          announce: '더 고를 영화가 없었어요.',
+        })
+        return
+      }
+      next = {
+        ...base,
+        result: fresh,
+        reroll: nextRerollState(base, fresh, optionsNow()),
+        announce: `다른 상영작 ${fresh.items.length}편을 골랐어요.`,
+      }
     }
+    setError(null)
+    setSession(next)
+    if (base.saved)
+      setSaveError(persist(upsertEntry(entries, createEntry(next))) ? null : UPDATE_FAILED)
   }
 
   const save = () => {
-    if (!session) return
+    if (!session || busy) return
     const ok = persist(upsertEntry(entries, createEntry(session)))
     setSaveError(ok ? null : SAVE_FAILED)
     if (ok) setSession({ ...session, saved: true, ratingChanged: false })
   }
 
-  // The setting is a catalog policy, not a display filter: a shown result is
-  // picked again through the same pipeline with the new options.
-  const changeAdult = (on) => {
+  // The setting is a catalog policy, not a display filter: whatever is out is
+  // aborted and the shown result is picked again with the new options.
+  const changeAdult = async (on) => {
+    includeAdultRef.current = on
     setIncludeAdultRated(on)
-    const saved = saveAdultPref(storage, on)
-    setAdultPrefWarning(saved ? null : adultPrefFailureMessage(on))
-    if (!session) return
-    try {
-      setSession(recalcSession(session, { mode: 'option1', includeAdultRated: on }))
-      setError(null)
-      setSaveError(null)
-    } catch {
-      if (!on) setSession(null)
-      setError('관람등급 설정에 맞춰 다시 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+    const stored = saveAdultPref(storage, on)
+    setAdultPrefWarning(stored ? null : adultPrefFailureMessage(on))
+    const pending = opRef.current?.kind === 'submit' ? opRef.current.diary : null
+    cancel()
+    if (pending !== null) {
+      // A diary was being read: read it again under the new setting.
+      if (!on && hasAdult(session)) setSession(null)
+      submit(pending)
+      return
     }
+    if (!session) return
+    const base = session
+    let result
+    try {
+      result = await ask('rating', base.diary, {
+        extraAxes: base.corrected ? base.result.extraAxes : [],
+      })
+    } catch {
+      // Fail closed: switching off never leaves an adult title on screen.
+      if (!on) setSession(null)
+      setError(RATING_FAILED)
+      return
+    }
+    if (!result) return
+    setSession(recalcWith(base, result, { mode: 'option1', includeAdultRated: on }))
+    setError(null)
+    setSaveError(null)
   }
 
   const ratingSetting = (
@@ -221,6 +308,7 @@ export default function App() {
   }
 
   const startNew = () => {
+    cancel()
     setSession(null)
     setDraft('')
     setError(null)
@@ -229,6 +317,7 @@ export default function App() {
   }
 
   const changeTab = (next) => {
+    if (next !== tab) window.history.pushState(null, '', tabHref(window.location.href, next))
     setTab(next)
     setJournalError(null)
     window.scrollTo({ top: 0 })
@@ -249,17 +338,15 @@ export default function App() {
                 <h1 id="today-title" className="today__title">
                   오늘 있었던 일을 적어 주세요
                 </h1>
-                <p className="today__lede">
-                  적은 내용으로 오늘 볼 만한 영화를 골라 드려요. 기분을 고를 필요 없이, 쓰고 싶은 만큼만
-                  쓰면 돼요.
-                </p>
+                <p className="today__lede">쓴 만큼 읽고, 오늘 볼 영화를 골라 드려요.</p>
               </div>
               <DiaryComposer
                 value={draft}
                 onChange={setDraft}
-                onSubmit={submit}
+                onSubmit={() => submit()}
                 textareaRef={textareaRef}
                 dirty={isDiaryDirty(session, draft)}
+                busy={busy === 'submit'}
               />
               {error && (
                 <p className="form-error" role="alert">
@@ -280,6 +367,7 @@ export default function App() {
                 saved={session.saved}
                 ratingChanged={session.ratingChanged}
                 saveError={saveError}
+                busy={busy}
                 metaFor={index.get}
                 onCorrect={correct}
                 onReroll={reroll}
@@ -297,6 +385,7 @@ export default function App() {
             entries={entries}
             storageOk={storageOk}
             storeError={journalError}
+            metaFor={index.get}
             onDelete={(id) => {
               const ok = persist(removeEntry(entries, id))
               setJournalError(ok ? null : DELETE_FAILED)
@@ -317,11 +406,13 @@ export default function App() {
             includeAdultRated={includeAdultRated}
             adultCount={ADULT_COUNT}
             setting={ratingSetting}
+            filters={browseFilters}
+            onFilters={setBrowseFilters}
           />
         )}
       </main>
 
-      <SiteFooter />
+      <SiteFooter adultCount={ADULT_COUNT} />
       <TabBar active={tab} onChange={changeTab} journalCount={entries.length} />
     </div>
   )

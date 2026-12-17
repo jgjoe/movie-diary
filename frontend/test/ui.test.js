@@ -14,7 +14,19 @@ import {
   ratingInfo,
   saveAdultPref,
 } from '../src/components/ratingCopy.js'
-import { RATING_RECALC_NOTICE, recalcSession, rerollState } from '../src/components/session.js'
+import {
+  REROLL_LIMIT,
+  nextRerollState,
+  recalcSession,
+  recalcWith,
+  rerollRequest,
+  rerollState,
+} from '../src/components/session.js'
+import { tabFromSearch, tabHref } from '../src/lib/tabs.js'
+import { DRAFT_KEY, loadDraft, saveDraft } from '../src/lib/draftStore.js'
+import { mergeMovie, ottOffer, posterSrc, watchLink } from '../src/lib/movieMedia.js'
+import { axisPhrase, josa } from '../src/lib/axisLabels.js'
+import { EXAMPLES } from '../src/lib/examples.js'
 
 // Components are JSX; esbuild (Vite's own transformer) bundles each one into
 // node_modules/.cache so react resolves, then react-dom/server renders it.
@@ -87,7 +99,7 @@ test('blocked removal leaves the switch off and warns about the stored opt-in', 
     on: false, onChange() {}, adultCount: 25, warning: adultPrefFailureMessage(false),
   })
   assert.match(html, /aria-checked="false"/)
-  assert.match(html, /role="alert">브라우저 저장소에 접근할 수 없어 끄기 설정을 저장하지 못했어요. 새로고침하면 이전 설정이 남을 수 있어요./)
+  assert.match(html, /role="alert">꺼 둔 설정을 저장하지 못했어요. 새로고침하면 다시 켜질 수 있어요./)
 })
 
 test('rating labels follow the Korean theatrical names', () => {
@@ -153,9 +165,12 @@ test('rating mark and setting switch render their state for assistive technology
   assert.match(render(RatingMark, { rating: '15', decorative: true }), /aria-hidden="true"/)
   const off = render(RatingSetting, { on: false, onChange() {}, adultCount: 25 })
   assert.match(off, /role="switch" aria-checked="false"/)
-  assert.match(off, /꺼짐/)
-  assert.match(off, /청소년관람불가로 개봉한 25편/)
-  assert.match(off, /아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만/)
+  assert.match(off, /청소년관람불가 영화도 보기/)
+  // One visible line; the longer explanation is only read out, and lives in
+  // the footer's info sheet for everyone else.
+  assert.match(off, /class="sr-only">켜면 청소년관람불가 25편도/)
+  assert.match(off, /아이와 함께 볼 영화라고 적으면\s*켜 두어도 전체관람가만/)
+  assert.doesNotMatch(off, /이 기기에만 저장|꺼짐/)
   assert.match(render(RatingSetting, { on: true, onChange() {}, adultCount: 25 }), /aria-checked="true"/)
 })
 
@@ -163,15 +178,49 @@ test('ticket shows its rating, a reviewed synopsis and a details button', async 
   const { default: Ticket } = await load('Ticket')
   const index = createBrowseIndex(catalogData, adult)
   const film = index.cards.find((c) => c.rating === '15')
-  const item = { id: film.id, title: film.title, rating: film.rating, synopsis: film.synopsis, reason: '위로 · 따뜻해요' }
+  const item = { id: film.id, title: film.title, rating: film.rating, synopsis: film.synopsis, reason: '위로 · 가족 · 일 · 따뜻해요' }
   const html = render(Ticket, { item, meta: film, order: 1, onOpen() {} })
   assert.match(html, /15세이상관람가/)
   assert.match(html, new RegExp(`${film.year}`))
   assert.ok(html.includes(film.synopsis))
-  assert.match(html, /aria-haspopup="dialog"[^>]*>.*자세히 보기 · 시청처 찾기/)
-  assert.doesNotMatch(html, /JustWatch|검수/)
+  assert.match(html, /첫 번째 상영작/)
+  assert.match(html, /aria-haspopup="dialog"[^>]*>.*자세히 보기<\/button>/)
+  // Engine intent and one-letter topics are not shown as tags.
+  assert.match(html, /<li class="tag">가족<\/li>/)
+  assert.doesNotMatch(html, /<li class="tag">(?:위로|일)<\/li>/)
+  // Separators are drawn by CSS, never as a lone text node.
+  assert.doesNotMatch(html, /<span aria-hidden="true">·<\/span>/)
+  assert.doesNotMatch(html, /JustWatch|<img/)
   // Without its own rating the ticket falls back to the catalog card.
   assert.match(render(Ticket, { item: { ...item, rating: undefined }, meta: film, order: 1 }), /15세이상관람가/)
+})
+
+test('a TMDB pick shows its poster and Korean streaming offer; an adult one never shows a poster', async () => {
+  const { default: Ticket } = await load('Ticket')
+  const poster = 'https://image.tmdb.org/t/p/w500/abc-1.jpg'
+  const item = {
+    id: 'tmdb-77', title: '자유 추천', year: 2019, rating: '12', poster, reason: '오늘 기분과 닮은 영화예요.',
+    ott: { flatrate: ['넷플릭스', '티빙', '왓챠', '웨이브'], rent: ['구글 플레이'] },
+    justWatchLink: 'https://www.themoviedb.org/movie/77/watch?locale=KR',
+  }
+  const html = render(Ticket, { item, meta: null, order: 2, onOpen() {} })
+  assert.match(html, /두 번째 상영작/)
+  assert.equal(html.match(new RegExp(`<img[^>]*src="${poster}"`, 'g')).length, 2)
+  assert.match(html, /loading="lazy"/)
+  assert.match(html, /구독으로 볼 수 있어요/)
+  assert.match(html, /넷플릭스.*티빙.*왓챠/)
+  assert.match(html, /외 1곳/)
+  assert.doesNotMatch(html, /구글 플레이/)
+  assert.match(html, /정보 제공 JustWatch/)
+  assert.match(html, /href="https:\/\/www\.themoviedb\.org\/movie\/77\/watch\?locale=KR" target="_blank" rel="noopener noreferrer"/)
+  const rentOnly = render(Ticket, { item: { ...item, ott: { flatrate: [], rent: ['구글 플레이'] } }, meta: null, order: 3 })
+  assert.match(rentOnly, /대여로 볼 수 있어요/)
+  for (const rating of ['18', null]) {
+    const hidden = render(Ticket, { item: { ...item, rating }, meta: null, order: 1 })
+    assert.doesNotMatch(hidden, /<img/)
+    assert.match(hidden, /class="poster poster--/)
+  }
+  assert.doesNotMatch(render(Ticket, { item: { ...item, poster: 'https://evil.example/a.jpg' }, meta: null, order: 1 }), /<img/)
 })
 
 test('movie sheet lists verified meta and two external search links only', async () => {
@@ -179,7 +228,7 @@ test('movie sheet lists verified meta and two external search links only', async
   const film = createBrowseIndex(catalogData, basic).get('movie-001')
   const html = render(MovieDialog, { movie: film, onClose() {} })
   assert.match(html, /전체관람가/)
-  assert.match(html, /1988 · 미야자키 하야오 감독/)
+  assert.match(html, /1988<\/span><span class="movie-meta__item">미야자키 하야오 감독/)
   assert.ok(html.includes(film.synopsis))
   const links = [...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)]
   assert.equal(links.length, 2)
@@ -191,23 +240,42 @@ test('movie sheet lists verified meta and two external search links only', async
   assert.match(links[1][1], /^https:\/\/search\.naver\.com\/search\.naver\?query=/)
   assert.match(html, /키노라이츠에서 찾기/)
   assert.match(html, /네이버에서 찾기/)
-  assert.doesNotMatch(html, /검수 전이라|시청처 정보는 확인 중|JustWatch/)
+  assert.doesNotMatch(html, /오늘극장 한마디|시청처|JustWatch|<img/)
   const noDirector = { ...film, director: undefined, year: undefined }
   assert.doesNotMatch(render(MovieDialog, { movie: noDirector, onClose() {} }), /감독/)
+  // A free TMDB pick has no topics or directions and still opens.
+  const free = render(MovieDialog, {
+    movie: { id: 'tmdb-9', title: '자유 추천', rating: '18', poster: 'https://image.tmdb.org/t/p/w500/x.jpg', reason: '오늘 어울려 골라 봤어요.' },
+    onClose() {},
+  })
+  assert.match(free, /자유 추천/)
+  assert.match(free, /고른 이유/)
+  assert.doesNotMatch(free, /<img/)
 })
 
-test('footer carries no TMDB or JustWatch credit and opens a privacy sheet', async () => {
+test('footer credits TMDB and JustWatch and lists the overseas transfer only in online builds', async () => {
   const { default: SiteFooter } = await load('SiteFooter')
-  const html = render(SiteFooter, {})
-  assert.doesNotMatch(html, /TMDB|tmdb|JustWatch|시제품|시험 카탈로그/)
-  assert.match(html, /영화진흥위원회\(KOFIC\)/)
-  assert.match(html, /FONT-LICENSES\.txt/)
-  assert.match(html, /이 기기 안에만 저장되며 외부 전송과 광고가 없어요/)
-  assert.match(html, /<dialog[^>]*aria-labelledby="info-title"/)
-  assert.match(html, /개인정보 · 이용 안내/)
-  assert.match(html, /그 사이트의\s*개인정보 처리방침/)
-  assert.match(html, /접속 기록/)
-  assert.doesNotMatch(html, /<img\b|\b(?:src|href)="https?:\/\//)
+  const local = render(SiteFooter, { online: false, adultCount: 25 })
+  assert.doesNotMatch(local, /TMDB|tmdb|JustWatch|Cloudflare, Inc|제28조의8/)
+  assert.match(local, /영화진흥위원회\(KOFIC\)/)
+  assert.match(local, /FONT-LICENSES\.txt/)
+  assert.match(local, /이 브라우저에만 저장되고 밖으로 보내지 않아요/)
+  assert.match(local, /<dialog[^>]*aria-labelledby="info-title"/)
+  assert.match(local, /청소년관람불가 영화 25편/)
+  assert.match(local, /아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만/)
+  assert.match(local, /만 14세 이상/)
+  assert.doesNotMatch(local, /<img\b|\b(?:src|href)="https?:\/\//)
+
+  const online = render(SiteFooter, { online: true, adultCount: 25 })
+  assert.match(online, /<img src="\/tmdb\.svg" alt="TMDB"/)
+  assert.match(online, /This product uses the TMDB API but is not endorsed or certified by TMDB\./)
+  assert.match(online, /JustWatch/)
+  for (const needle of [
+    '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
+    'privacyquestions@cloudflare.com', '미국', 'HTTPS', '저장하지 않고 AI 학습에도 쓰지 않아요',
+    'image.tmdb.org', 'Cloudflare Pages', '만 14세 이상', '광고',
+  ]) assert.ok(online.includes(needle), needle)
+  assert.doesNotMatch(online, /\b(?:src|href)="https?:\/\//)
 })
 
 test('browse counts 155 or 180 films and offers the adult filter only when on', async () => {
@@ -216,8 +284,16 @@ test('browse counts 155 or 180 films and offers the adult filter only when on', 
     index: createBrowseIndex(catalogData, basic), includeAdultRated: false, adultCount: 25, setting: null,
   })
   assert.match(off, /155편<\/strong>/)
-  assert.match(off, /전체 155편/)
-  assert.doesNotMatch(off, /aria-label="청소년관람불가"/)
+  assert.match(off, /aria-live="polite">155편</)
+  assert.match(off, /aria-pressed="true" aria-label="모든 등급">모든 등급</)
+  assert.match(off, /aria-label="전체관람가">전체관람가</)
+  assert.doesNotMatch(off, /오늘극장 목록|aria-label="청소년관람불가"/)
+  const kept = render(BrowseView, {
+    index: createBrowseIndex(catalogData, basic), includeAdultRated: false, adultCount: 25, setting: null,
+    filters: { query: '가족', picked: 'ALL' }, onFilters() {},
+  })
+  assert.match(kept, /value="가족"/)
+  assert.match(kept, /aria-live="polite">‘가족’ · 전체관람가 \d+편</)
   const on = render(BrowseView, {
     index: createBrowseIndex(catalogData, adult), includeAdultRated: true, adultCount: 25, setting: null,
   })
@@ -237,7 +313,152 @@ test('journal keeps an adult-rated title and marks it quietly', async () => {
     ],
   }
   const html = render(JournalView, { entries: [entry], storageOk: true, onDelete() {}, onDeleteAll() {}, onWrite() {} })
-  assert.match(html, /어른 영화<span class="mark mark--adult">.*청소년관람불가/)
-  assert.match(html, /예전 기록<\/span>/)
+  assert.match(html, /aria-haspopup="dialog">어른 영화<\/button><span class="mark mark--adult">.*청소년관람불가/)
+  assert.match(html, /예전 기록<\/button>/)
   assert.equal(html.match(/mark--adult/g).length, 1)
+  assert.match(html, /일기 1개/)
+  assert.doesNotMatch(html, /제외 조건|1회 교정|이전 버전 기록|서버로 보내지/)
+  const marked = render(JournalView, {
+    entries: [{ ...entry, status: 'honored', appliedAxes: ['공포', '로맨스'] }],
+    storageOk: true, onDelete() {}, onDeleteAll() {}, onWrite() {},
+  })
+  assert.match(marked, /mark--honored">뺀 장면 · 무서운 장면·연애</)
+})
+
+test('tab lives in ?tab= and keeps the rest of the address', () => {
+  assert.equal(tabFromSearch(''), 'today')
+  assert.equal(tabFromSearch('?tab=journal'), 'journal')
+  assert.equal(tabFromSearch('?tab=browse&x=1'), 'browse')
+  assert.equal(tabFromSearch('?tab=admin'), 'today')
+  assert.equal(tabHref('https://a.example/movie-diary/?x=1#top', 'browse'), '/movie-diary/?x=1&tab=browse#top')
+  assert.equal(tabHref('https://a.example/?tab=browse', 'today'), '/?tab=today')
+})
+
+test('draft is kept per tab and survives a blocked sessionStorage', () => {
+  const s = memoryStorage()
+  saveDraft('비가 왔다', s)
+  assert.equal(s.map.get(DRAFT_KEY), '비가 왔다')
+  assert.equal(loadDraft(s), '비가 왔다')
+  saveDraft('', s)
+  assert.equal(s.map.has(DRAFT_KEY), false)
+  assert.equal(loadDraft({ getItem() { throw new Error('blocked') } }), '')
+  assert.doesNotThrow(() => saveDraft('x', { setItem() { throw new Error('quota') } }))
+  assert.equal(loadDraft(null), '')
+})
+
+test('poster, streaming and merge helpers stay strict', () => {
+  const poster = 'https://image.tmdb.org/t/p/w500/abc.jpg'
+  assert.equal(posterSrc({ rating: '12', poster }), poster)
+  assert.equal(posterSrc({ rating: '18', poster }), null)
+  assert.equal(posterSrc({ rating: null, poster }), null)
+  assert.equal(posterSrc({ rating: 'ALL', poster: 'placeholder' }), null)
+  assert.equal(posterSrc({ rating: 'ALL', poster: 'http://image.tmdb.org/t/p/w500/abc.jpg' }), null)
+  assert.equal(posterSrc({ rating: 'ALL', poster: 'https://image.tmdb.org.evil/t/p/w500/abc.jpg' }), null)
+  assert.deepEqual(ottOffer({ flatrate: ['넷플릭스', '넷플릭스'], rent: ['왓챠'] }), { kind: 'flatrate', label: '구독', names: ['넷플릭스'] })
+  assert.deepEqual(ottOffer({ flatrate: [], rent: ['왓챠'] }), { kind: 'rent', label: '대여', names: ['왓챠'] })
+  assert.equal(ottOffer(null), null)
+  assert.equal(watchLink({ justWatchLink: 'https://www.themoviedb.org/movie/1/watch?locale=KR' }), 'https://www.themoviedb.org/movie/1/watch?locale=KR')
+  assert.equal(watchLink({ justWatchLink: 'https://evil.example/watch' }), null)
+  assert.deepEqual(
+    mergeMovie({ id: 'm', synopsis: '검수된 소개', poster: 'placeholder' }, { synopsis: null, poster }, { poster: 'placeholder' }),
+    { id: 'm', synopsis: '검수된 소개', poster },
+  )
+})
+
+test('axis words read like people talk', () => {
+  assert.equal(axisPhrase(['공포', '상실', '비극', '로맨스', '갈등', '폭력']), '무서운 장면·누군가 떠나는 이야기·슬픈 결말·연애·다투는 장면·폭력')
+  assert.equal(josa('연애', '은/는'), '연애는')
+  assert.equal(josa('무서운 장면', '을/를'), '무서운 장면을')
+  assert.equal(josa('슬픈 결말', '으로/로'), '슬픈 결말로')
+  const kept = runRecommendation(EXAMPLES[1].text, catalogData, basic)
+  assert.equal(kept.status, 'honored')
+})
+
+test('free TMDB picks reroll by id and title with a cap; catalog picks keep counting locally', () => {
+  const items = [1, 2, 3].map((n) => ({ id: `tmdb-${n}`, title: `영화 ${n}` }))
+  const free = { items, source: 'ai-tmdb', extraAxes: [], appliedAxes: [] }
+  const state = rerollState(tired, free, basic)
+  assert.equal(state.hasMore, true)
+  const session = { diary: tired, result: free, reroll: state }
+  assert.deepEqual(rerollRequest(session), {
+    extraAxes: [], excludeIds: ['tmdb-1', 'tmdb-2', 'tmdb-3'], excludeTitles: ['영화 1', '영화 2', '영화 3'],
+  })
+  const many = Array.from({ length: 40 }, (_, i) => `tmdb-${i}`)
+  const long = { ...session, reroll: { ...state, seenIds: many, seenTitles: many } }
+  assert.equal(rerollRequest(long).excludeIds.length, REROLL_LIMIT)
+  assert.equal(rerollRequest(long).excludeTitles.length, REROLL_LIMIT)
+  assert.equal(rerollState(tired, free, basic, 9, many).hasMore, false)
+  const fresh = { ...free, items: [{ id: 'tmdb-4', title: '영화 4' }] }
+  const after = nextRerollState(session, fresh, basic)
+  assert.equal(after.rerolls, 1)
+  assert.deepEqual(after.seenTitles, ['영화 1', '영화 2', '영화 3', '영화 4'])
+
+  const local = { ...runRecommendation(tired, catalogData, basic), source: 'local-only' }
+  assert.deepEqual(rerollState(tired, local, basic).hasMore, rerollState(tired, runRecommendation(tired, catalogData, basic), basic).hasMore)
+  assert.equal(rerollState(tired, { ...local, items: [] }, basic).hasMore, false)
+})
+
+test('a re-run under a new rating keeps the correction and resets what was seen', () => {
+  const result = runRecommendation(tired, catalogData, basic)
+  const session = { diary: tired, result, corrected: false, saved: true, reroll: { seenIds: ['x'], seenTitles: ['x'], rerolls: 4, hasMore: true } }
+  const next = recalcWith(session, result, basic)
+  assert.equal(next.first, result)
+  assert.equal(next.reroll.rerolls, 0)
+  assert.equal(next.saved, false)
+  assert.equal(next.ratingChanged, true)
+})
+
+test('a held result keeps the six scene chips open and offers no journal button', async () => {
+  const { default: ScreeningResult } = await load('ScreeningResult')
+  const held = runRecommendation('마음 아픈 건 빼고 따뜻한 영화', catalogData, basic)
+  assert.equal(held.items.length, 0)
+  const html = render(ScreeningResult, {
+    runId: 1, result: held, corrected: false, reroll: rerollState('마음 아픈 건 빼고 따뜻한 영화', held, basic),
+    announce: '', saved: false, metaFor: () => null,
+    onCorrect() {}, onReroll() {}, onSave() {}, onOpenJournal() {}, onEdit() {}, onNew() {},
+  })
+  for (const label of ['폭력', '무서운 장면', '누군가 떠나는 이야기', '슬픈 결말', '연애', '다투는 장면'])
+    assert.ok(html.includes(`${label}</button>`) || html.includes(`${label}<span`), label)
+  assert.match(html, /빼고 다시 고르기/)
+  assert.match(html, /못 알아들었어요/)
+  assert.doesNotMatch(html, /일기장에 담기|다른 영화 보기|reading__line/)
+  assert.doesNotMatch(html, /1회 교정|반영|요소|적격|보류|기기 규칙|오늘극장 목록/)
+})
+
+test('a picked result names the films, hides the dot orphans and flags a local fallback', async () => {
+  const { default: ScreeningResult } = await load('ScreeningResult')
+  const result = { ...runRecommendation(tired, catalogData, basic), source: 'local-fallback' }
+  const index = createBrowseIndex(catalogData, basic)
+  const props = {
+    runId: 1, result, corrected: false, reroll: rerollState(tired, result, basic),
+    announce: '', saved: false, metaFor: index.get,
+    onCorrect() {}, onReroll() {}, onSave() {}, onOpenJournal() {}, onEdit() {}, onNew() {},
+  }
+  const html = render(ScreeningResult, props)
+  assert.match(html, /AI 연결이 잠시 바빠서 이 브라우저 안 목록으로 골랐어요\./)
+  assert.match(html, /일기장에 담기/)
+  assert.match(html, /일기를 읽고, 마음을 다독여 줄 영화를 골랐어요\./)
+  assert.doesNotMatch(html, /stamp|1회 교정|걸러 낸|적격/)
+  assert.doesNotMatch(render(ScreeningResult, { ...props, result: { ...result, source: 'ai-catalog' } }), /AI 연결이 잠시 바빠서/)
+  // While the rating is re-applied the old films are hidden.
+  const busy = render(ScreeningResult, { ...props, busy: 'rating' })
+  assert.doesNotMatch(busy, /class="ticket"/)
+  assert.match(busy, /관람등급 설정에 맞춰 다시 고르고 있어요/)
+  const corrected = render(ScreeningResult, { ...props, corrected: true, result: { ...result, extraAxes: ['공포'] } })
+  assert.match(corrected, /무서운 장면을 빼고 다시 골랐어요/)
+  assert.match(corrected, /더 빼고 싶으면 새 일기로 시작해 주세요/)
+})
+
+test('diary page is labelled for screen readers and protects what was being written', async () => {
+  const { default: DiaryComposer } = await load('DiaryComposer')
+  const props = { value: '', onChange() {}, onSubmit() {}, textareaRef: { current: null } }
+  const html = render(DiaryComposer, props)
+  assert.match(html, /<textarea[^>]*aria-label="오늘 일기"[^>]*aria-describedby="[^"]+ [^"]+"/)
+  assert.doesNotMatch(html, /<label/)
+  assert.match(html, /일기는 이 브라우저에만 저장되고, 추천도 이 브라우저 안에서 골라요/)
+  assert.match(render(DiaryComposer, { ...props, online: true }), /추천할 때만 AI가 읽고 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요/)
+  assert.match(html, /예시 일기/)
+  const busy = render(DiaryComposer, { ...props, value: '오늘', busy: true })
+  assert.match(busy, /<button type="submit" class="btn btn--lamp" disabled="">/)
+  assert.match(busy, /role="status">일기를 읽고 어울리는 영화를 찾고 있어요…/)
 })

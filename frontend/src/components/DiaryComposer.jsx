@@ -1,6 +1,8 @@
-import { useLayoutEffect } from 'react'
+import { useId, useLayoutEffect, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { EXAMPLES } from '../lib/examples.js'
+import { AI_ENABLED } from '../lib/features.js'
+import { LOADING_COPY, PRIVACY_NOTE } from './screeningCopy.js'
 
 const MAX = 2000
 
@@ -24,20 +26,40 @@ function today() {
   })
 }
 
-export default function DiaryComposer({ value, onChange, onSubmit, textareaRef, dirty = false }) {
+export default function DiaryComposer({
+  value,
+  onChange,
+  onSubmit,
+  textareaRef,
+  dirty = false,
+  busy = false,
+  online = AI_ENABLED,
+}) {
   const empty = !value.trim()
+  const dateId = useId()
+  const noteId = useId()
+  // What was on the page before an example replaced it, until the next edit.
+  const [undo, setUndo] = useState(null)
   useAutoHeight(textareaRef, value)
   const submit = (e) => {
     e.preventDefault()
-    if (!empty) onSubmit()
+    if (!empty && !busy) {
+      setUndo(null)
+      onSubmit()
+    }
+  }
+  const fillExample = (text) => {
+    const mine = value.trim() && !EXAMPLES.some((ex) => ex.text === value)
+    setUndo(mine ? value : null)
+    onChange(text)
   }
   return (
-    <form className="composer" onSubmit={submit}>
+    <form className="composer" onSubmit={submit} aria-busy={busy}>
       <div className="page">
         <div className="page__head">
-          <label htmlFor="diary" className="page__date">
+          <p id={dateId} className="page__date">
             {today()}
-          </label>
+          </p>
           <span className="page__count" aria-live="off">
             {value.length.toLocaleString('ko-KR')} / {MAX.toLocaleString('ko-KR')}
           </span>
@@ -46,44 +68,66 @@ export default function DiaryComposer({ value, onChange, onSubmit, textareaRef, 
           id="diary"
           ref={textareaRef}
           className="page__text"
+          aria-label="오늘 일기"
+          aria-describedby={`${dateId} ${noteId}`}
           value={value}
           maxLength={MAX}
           rows={7}
-          placeholder="오늘 있었던 일, 마음에 남은 장면, 보고 싶은 분위기나 피하고 싶은 장면을 편하게 적어 주세요."
-          onChange={(e) => onChange(e.target.value)}
+          placeholder="퇴근길에 비가 왔다. 오늘은 조용한 영화가 보고 싶다…"
+          onChange={(e) => {
+            setUndo(null)
+            onChange(e.target.value)
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e)
           }}
         />
-        <p className="page__privacy">
+        <p id={noteId} className="page__privacy">
           <Lock size={14} aria-hidden="true" />
-          이 글은 이 기기에서만 읽어요. 어디로도 보내지 않아요.
+          <span>{online ? PRIVACY_NOTE.online : PRIVACY_NOTE.local}</span>
         </p>
       </div>
 
       <div className="composer__row">
         <div className="examples" role="group" aria-labelledby="examples-label">
           <span id="examples-label" className="examples__label">
-            예시로 채워 보기
+            예시 일기
           </span>
           {EXAMPLES.map((ex) => (
             <button
               key={ex.label}
               type="button"
-              className="chip chip--quiet"
-              onClick={() => onChange(ex.text)}
+              className={`chip chip--quiet${value === ex.text ? ' is-on' : ''}`}
+              aria-pressed={value === ex.text}
+              onClick={() => fillExample(ex.text)}
             >
               {ex.label}
             </button>
           ))}
         </div>
-        <button type="submit" className="btn btn--lamp" disabled={empty}>
+        <button type="submit" className="btn btn--lamp" disabled={empty || busy}>
           {dirty ? '고친 일기로 다시 고르기' : '오늘의 상영작 고르기'}
         </button>
       </div>
+      {undo !== null && (
+        <p className="composer__undo">
+          쓰던 일기를 예시로 바꿨어요.
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              onChange(undo)
+              setUndo(null)
+            }}
+          >
+            쓰던 일기 되돌리기
+          </button>
+        </p>
+      )}
       {/* Always mounted so the polite live region announces the change. */}
-      <p className="composer__dirty" role="status">
-        {dirty && '일기를 고쳤어요. 버튼을 누르면 고친 내용으로 다시 골라 드려요.'}
+      <p className="composer__status" role="status">
+        {busy ? LOADING_COPY.submit : ''}
+        {!busy && dirty && <span className="sr-only">일기를 고쳤어요. 고친 내용으로 다시 고를 수 있어요.</span>}
       </p>
     </form>
   )

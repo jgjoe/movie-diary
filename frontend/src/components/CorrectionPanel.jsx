@@ -1,24 +1,25 @@
 import { useState } from 'react'
-import { Check, LockKeyhole } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { AXES, correctionAxes } from '../lib/prototypeRecommender.js'
+import { axisLabel, axisPhrase, josa } from '../lib/axisLabels.js'
 
-export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onApply }) {
+// Scenes to take out, once per diary. The engine keys stay internal; the
+// chips say what a person would say.
+export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onApply, busy = false }) {
   const [picked, setPicked] = useState([])
   const toggle = (k) =>
     setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
   const chosen = correctionAxes(picked, appliedAxes)
 
   if (corrected) {
+    const removed = axisPhrase(extraAxes)
     return (
       <section className="correction correction--done" aria-labelledby="correction-title">
         <h3 id="correction-title" className="correction__title">
-          <LockKeyhole size={16} aria-hidden="true" />
-          1회 교정을 반영했어요
+          <Check size={16} aria-hidden="true" />
+          {removed ? `${josa(removed, '을/를')} 빼고 다시 골랐어요` : '고른 장면을 빼고 다시 골랐어요'}
         </h3>
-        <p className="correction__text">
-          고른 요소({extraAxes.join(', ')})를 더 빼고 다시 골랐어요. 교정은 일기 한 편에 한
-          번만 할 수 있고, 새 일기를 쓰면 다시 열려요.
-        </p>
+        <p className="correction__text">더 빼고 싶으면 새 일기로 시작해 주세요.</p>
       </section>
     )
   }
@@ -26,12 +27,10 @@ export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onA
   return (
     <section className="correction" aria-labelledby="correction-title">
       <h3 id="correction-title" className="correction__title">
-        이 중 빼고 싶은 것이 있나요?
+        빼고 싶은 장면이 있나요?
       </h3>
-      <p className="correction__text">
-        고르면 그 요소가 없는 작품으로 한 번 더 골라 드려요. 한 번만 고칠 수 있어요.
-      </p>
-      <div className="axis-chips" role="group" aria-label="뺄 요소">
+      <p className="correction__text">고르면 그 장면이 없는 영화로 한 번 더 골라 드려요.</p>
+      <div className="axis-chips" role="group" aria-label="뺄 장면">
         {AXES.map((k) => {
           const applied = appliedAxes.includes(k)
           const on = chosen.includes(k)
@@ -45,8 +44,8 @@ export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onA
               onClick={() => toggle(k)}
             >
               {(on || applied) && <Check size={14} aria-hidden="true" />}
-              {k}
-              {applied && <span className="chip__note">이미 걸렀어요</span>}
+              {axisLabel(k)}
+              {applied && <span className="chip__note">이미 뺐어요</span>}
             </button>
           )
         })}
@@ -54,10 +53,10 @@ export default function CorrectionPanel({ appliedAxes, corrected, extraAxes, onA
       <button
         type="button"
         className="btn btn--ghost"
-        disabled={!chosen.length}
+        disabled={!chosen.length || busy}
         onClick={() => chosen.length && onApply(chosen)}
       >
-        {chosen.length ? `${chosen.join(', ')} 빼고 다시 고르기` : '뺄 요소를 골라 주세요'}
+        빼고 다시 고르기
       </button>
     </section>
   )

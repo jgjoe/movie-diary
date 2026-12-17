@@ -1,10 +1,20 @@
 import { useState } from 'react'
 import { BookOpen, ChevronDown, HardDrive, Trash2 } from 'lucide-react'
+import MovieDialog from './MovieDialog.jsx'
 import { splitReason } from '../lib/prototypeRecommender.js'
+import { axisPhrase } from '../lib/axisLabels.js'
+import { mergeMovie } from '../lib/movieMedia.js'
 
-const statusLabel = {
-  honored: '제외 조건 지킴',
-  unconfirmed: '제외 조건 확정 못 함',
+// Only the scenes that were taken out, in plain words. An unconfirmed claim
+// says the net was cast wide; it never reads as kept.
+function removedMark(entry) {
+  const removed = axisPhrase(entry.appliedAxes)
+  if (!removed) return null
+  if (entry.status === 'honored')
+    return { key: 'removed', className: 'mark mark--honored', text: `뺀 장면 · ${removed}` }
+  if (entry.status === 'unconfirmed')
+    return { key: 'removed', className: 'mark mark--unconfirmed', text: `넉넉히 뺀 장면 · ${removed}` }
+  return null
 }
 
 function ConfirmRow({ text, confirmLabel, onConfirm, onCancel }) {
@@ -31,19 +41,11 @@ function stubDate(date) {
   return { day: `${m[2]}.${m[3].padStart(2, '0')}`, sub: [m[1], m[4]].filter(Boolean).join(' · ') }
 }
 
-function Entry({ entry, onDelete }) {
+function Entry({ entry, onDelete, onOpenMovie }) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const stub = stubDate(entry.date)
-  const marks = [
-    entry.legacy && { key: 'legacy', className: 'mark', text: '이전 버전 기록' },
-    entry.corrected && { key: 'corrected', className: 'mark', text: '1회 교정' },
-    statusLabel[entry.status] && {
-      key: 'status',
-      className: `mark mark--${entry.status}`,
-      text: statusLabel[entry.status],
-    },
-  ].filter(Boolean)
+  const marks = [removedMark(entry)].filter(Boolean)
   return (
     <li className="entry">
       {/* The stub torn off at the perforation: when this screening happened. */}
@@ -85,7 +87,14 @@ function Entry({ entry, onDelete }) {
                   {/* A kept record stays as written even with adult titles
                       switched off; the mark only says what it was. */}
                   <span className="entry__movie-title">
-                    {m.title}
+                    <button
+                      type="button"
+                      className="entry__movie-open"
+                      aria-haspopup="dialog"
+                      onClick={() => onOpenMovie(m)}
+                    >
+                      {m.title}
+                    </button>
                     {m.rating === '18' && (
                       <span className="mark mark--adult">
                         <span aria-hidden="true">청불</span>
@@ -104,7 +113,7 @@ function Entry({ entry, onDelete }) {
 
         {confirming ? (
           <ConfirmRow
-            text="이 기록을 지울까요? 지우면 되돌릴 수 없어요."
+            text="이 일기를 지울까요? 지우면 되돌릴 수 없어요."
             confirmLabel="지우기"
             onConfirm={() => onDelete(entry.id)}
             onCancel={() => setConfirming(false)}
@@ -131,8 +140,29 @@ function Entry({ entry, onDelete }) {
   )
 }
 
-export default function JournalView({ entries, storageOk, storeError, onDelete, onDeleteAll, onWrite }) {
+export default function JournalView({
+  entries,
+  storageOk,
+  storeError,
+  onDelete,
+  onDeleteAll,
+  onWrite,
+  metaFor = () => null,
+}) {
   const [confirmAll, setConfirmAll] = useState(false)
+  // A kept film opens with what the journal stored, filled in from today's
+  // catalog card when the film is still on the list.
+  const [openMovie, setOpenMovie] = useState(null)
+  const openFilm = (m) =>
+    setOpenMovie(
+      mergeMovie(metaFor(m.id), {
+        id: m.id,
+        title: m.title,
+        rating: m.rating,
+        year: m.year,
+        reason: m.reason,
+      }),
+    )
   return (
     <section className="view" aria-labelledby="journal-title">
       <div className="view__head">
@@ -145,12 +175,11 @@ export default function JournalView({ entries, storageOk, storeError, onDelete, 
       <div className="device-note">
         <HardDrive size={18} aria-hidden="true" />
         <p>
-          일기와 기록은 이 브라우저 저장 공간에만 있어요. 서버로 보내지 않고, 브라우저 데이터를 지우면
-          함께 사라져요.
+          일기장은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라져요.
           {!storageOk && (
             <strong className="device-note__warn">
               {' '}
-              지금은 이 브라우저 저장 공간을 쓸 수 없어 일기를 담거나 지울 수 없어요.
+              지금은 이 브라우저에 저장할 수 없어 일기를 담거나 지울 수 없어요.
             </strong>
           )}
         </p>
@@ -176,10 +205,10 @@ export default function JournalView({ entries, storageOk, storeError, onDelete, 
       ) : (
         <>
           <div className="journal-bar">
-            <p className="journal-bar__count">{entries.length}편</p>
+            <p className="journal-bar__count">일기 {entries.length}개</p>
             {confirmAll ? (
               <ConfirmRow
-                text={`기록 ${entries.length}편을 모두 지울까요? 되돌릴 수 없어요.`}
+                text={`일기 ${entries.length}개를 모두 지울까요? 되돌릴 수 없어요.`}
                 confirmLabel="모두 지우기"
                 onConfirm={() => {
                   onDeleteAll()
@@ -196,11 +225,12 @@ export default function JournalView({ entries, storageOk, storeError, onDelete, 
           </div>
           <ol className="entries">
             {entries.map((e) => (
-              <Entry key={e.id} entry={e} onDelete={onDelete} />
+              <Entry key={e.id} entry={e} onDelete={onDelete} onOpenMovie={openFilm} />
             ))}
           </ol>
         </>
       )}
+      <MovieDialog movie={openMovie} onClose={() => setOpenMovie(null)} />
     </section>
   )
 }

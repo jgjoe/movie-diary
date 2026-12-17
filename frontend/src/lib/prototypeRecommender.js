@@ -1,6 +1,7 @@
 import { analyzeDiary } from '../recommendation/rules/analyzeDiary.js'
 import { recommend } from '../recommendation/ranking/recommend.js'
 import { axes } from '../recommendation/rules/lexicon.js'
+import { axisPhrase, josa } from './axisLabels.js'
 
 export const AXES = [...axes]
 
@@ -100,33 +101,42 @@ export function splitReason(reason) {
 }
 
 // Copy for the exclusion claim. 'honored' is the only state that may say the
-// request was kept.
+// scenes were taken out without a caveat.
 export function claimNotice(result) {
-  const { status, items, uncertainCount, extraAxes } = result
+  const { status, items, uncertainCount, extraAxes = [], appliedAxes = [] } = result
+  const removed = axisPhrase(appliedAxes)
   if (status === 'honored')
-    return { tone: 'kept', text: '요청한 제외 조건을 지켰어요' }
+    return {
+      tone: 'kept',
+      text: removed ? `${josa(removed, '은/는')} 뺐어요.` : '말씀하신 장면은 뺐어요.',
+    }
   if (status === 'unconfirmed') {
     if (items.length)
       return {
         tone: 'caution',
-        text: '일부 표현이 모호해 관련 요소를 보수적으로 걸렀어요(확정 보장 아님)',
+        text: removed
+          ? `${removed}까지 넉넉히 뺐어요.`
+          : '비슷한 장면까지 넉넉히 뺐어요.',
+        hint: '적어 주신 표현이 애매해서, 다 걸러졌다고 장담하긴 어려워요.',
       }
     if (!uncertainCount && extraAxes.length)
       return {
         tone: 'hold',
-        text: '고른 조건을 모두 피한 작품을 오늘극장 목록에서 찾지 못해 추천을 보류했어요',
-        hint: '빼고 싶은 요소를 줄여 일기를 다시 적어 보세요.',
+        text: '고른 장면을 모두 피하는 영화를 못 찾았어요.',
+        hint: '새 일기로 다시 시작해 보세요.',
       }
     return {
       tone: 'hold',
-      text: '기기 규칙으로 확인할 수 없는 제외 조건이 있어 추천을 보류했어요',
-      hint: '피하고 싶은 것을 폭력·공포·상실·비극·로맨스·갈등 가운데 하나로 바꿔 적으면 다시 골라 볼 수 있어요.',
+      text: '피하고 싶은 장면을 정확히 못 알아들었어요.',
+      hint: extraAxes.length
+        ? '‘무서운 장면은 빼고’처럼 새 일기로 다시 적어 주세요.'
+        : '아래에서 빼고 싶은 장면을 골라 다시 찾아보거나, ‘무서운 장면은 빼고’처럼 새 일기로 적어 주세요.',
     }
   }
   if (!items.length)
     return {
       tone: 'hold',
-      text: '이 일기에 맞는 작품을 오늘극장 목록에서 찾지 못했어요',
+      text: '이 일기에 맞는 영화를 못 골랐어요.',
       hint: '보고 싶은 분위기를 한 문장 더 적어 보세요.',
     }
   return null

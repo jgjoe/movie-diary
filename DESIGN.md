@@ -153,15 +153,15 @@ components:
 
 오늘극장은 불 꺼진 작은 상영관에 일기장 한 장만 등불 아래 놓인 장면을 화면으로 옮긴다. 바탕은 따뜻한 검은 갈색(`--house`)이고, 빛은 호박색 등불(`--lamp`) 한 가지뿐이다. 일기를 쓰는 곳만 종이색(`--paper`)으로 밝고, 추천 결과는 절취선과 펀치 구멍이 있는 종이 입장권(`.ticket`)으로 나온다. 로고(`frontend/public/logo.svg`)도 같은 이야기를 한다. 호박색 입장권에 그믐달이 뚫려 있다.
 
-화면은 조용하고 손으로 쓰는 느낌을 지킨다. 장식은 등불이 비치는 방향(위쪽 호박빛, 아래쪽 벨벳빛의 `radial-gradient`)과 종이의 결 정도에 그친다. 포스터는 검수 전 이미지를 쓰지 않고 색면과 선 모티프로 그린 타이포그래피 포스터(`PosterPlaceholder`)로 대신한다. 모든 그림은 인라인 SVG와 CSS로 그리고, 글꼴은 같은 사이트에서 내려받는 고운바탕 하나뿐이라 화면을 그리는 데 외부 도메인 요청이 하나도 나가지 않는다.
+화면은 조용하고 손으로 쓰는 느낌을 지킨다. 장식은 등불이 비치는 방향(위쪽 호박빛, 아래쪽 벨벳빛의 `radial-gradient`)과 종이의 결 정도에 그친다. 기본 포스터는 색면과 선 모티프로 그린 타이포그래피 포스터(`PosterPlaceholder`)다. 온라인에서는 등급에 따라 TMDB 포스터도 쓴다.
 
 이 North Star는 `frontend/src/App.css` 첫 줄 주석("a small dark auditorium, one lit diary page, paper-stub tickets")과 로고 주석("an amber admit-one ticket with a late-night crescent")에서 가져온 것이다. 사용자 인터뷰로 확정한 이름은 아니다.
 
 **Key Characteristics:**
 - 어두운 갈색 극장, 빛은 호박색 등불 하나(`--lamp`)
 - 밝은 면은 일기 종이(`.page`) 하나뿐
-- 결과는 절취선 입장권(`.ticket`), 포스터는 직접 그린 타이포그래피 포스터
-- 외부 요청 없이 그림: 글꼴은 사이트에 함께 담은 고운바탕(OFL) 하나와 시스템 한글 산세리프, 그림은 인라인 SVG
+- 결과는 절취선 입장권(`.ticket`), 포스터는 타이포그래피 또는 TMDB 이미지
+- 화면을 그릴 때 외부 도메인 요청은 TMDB 포스터(`image.tmdb.org`) 외 0건, 오프라인/기본 빌드 0건이다. 고운바탕과 아이콘은 사이트에 함께 담는다.
 - 작은 화면에서는 한 손 하단 탭 바(`.tab-bar`)와 44px 터치 영역
 
 ## Colors
@@ -300,33 +300,39 @@ components:
 가벼운 알약형 선택지. `.chip`은 `min-height: 34px`(640px 이하 44px, 패딩 15px), `0 13px`, 999px, `--line-strong` 테두리, `--text-2` 글자, 600/14px.
 - hover: `--text-3` 테두리, `--text` 글자. 누를 때 `scale(0.96)`.
 - **`.is-on`** (`aria-pressed="true"`): `--lamp` 면, `--lamp-ink` 글자, 체크 아이콘.
-- **`.is-applied`** (이미 걸러진 축, `disabled`): dashed 테두리, `--text-3` 글자, `.chip__note` "이미 걸렀어요".
+- **`.is-applied`** (이미 걸러진 축, `disabled`): dashed 테두리, `--text-3` 글자, `.chip__note` "이미 뺐어요".
 - 쓰임: 예시 채우기(`.chip--quiet`), 둘러보기 빠른 주제, 교정 축(`.chip--axis`). `--quiet`·`--axis`는 선택자용 표식이고 따로 스타일이 없다.
 - 640px 이하 예시 채우기(`.examples`)는 라벨 한 줄 + 칩 3개 한 줄 grid(`repeat(3, auto)`, 칩 13px·좌우 8px)다. 320px에서도 2+1로 꺾이지 않는다.
 
 ### Diary page (Signature)
-`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 아래에 잠금 아이콘과 "이 글은 이 기기에서만 읽어요. 어디로도 보내지 않아요." 안내(`.page__privacy`). 결과가 떠 있는 동안 일기를 제출한 원문과 다르게 고치면 주 버튼이 "고친 일기로 다시 고르기"로 바뀌고, 버튼 줄 아래에 `--text-2` 14px 안내 `.composer__dirty`("일기를 고쳤어요. 버튼을 누르면 고친 내용으로 다시 골라 드려요.", `role="status"`, 640px 이하 왼쪽 정렬)가 붙는다. 다시 고르거나 원문으로 되돌리거나 새 일기를 쓰면 사라진다.
+`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 잠금 아이콘 옆에 기본 빌드는 브라우저 안에서 추천한다는 안내를, 온라인은 추천 시 AI가 읽는다는 안내를 둔다. 예시로 쓰던 글을 바꾸면 다음 편집 전까지 “쓰던 일기 되돌리기”를 제공한다. 결과를 받은 뒤 글을 수정하면 버튼은 “고친 일기로 다시 고르기”로 바뀐다.
 
 ### RatingSetting
-일기 입력란 아래와 둘러보기 선반 위에 "청소년관람불가 작품 포함" 스위치를 둔다. 버튼의 `role="switch"`와 `aria-checked`, 켜짐·꺼짐 문구로 상태를 알린다. 기본은 꺼짐(155편)이며 켜면 추천과 둘러보기에 청불 25편을 더한다. 이 브라우저에만 설정을 저장하고 아이 동반 추천은 항상 전체관람가로 제한한다.
+일기 입력란 아래와 둘러보기 선반 위에 등급 배지, “청소년관람불가 영화도 보기”, 스위치를 한 줄에 둔다. 버튼은 `role="switch"`와 `aria-checked`로 상태를 알리고 자세한 설명은 `aria-describedby`와 개인정보 시트에 둔다. 기본은 꺼짐(155편)이며 켜면 청불 25편을 더한다. 설정은 이 브라우저에만 저장하고 아이 동반 추천은 항상 전체관람가로 제한한다.
 
 ### Ticket (Signature)
-`Ticket.jsx`의 `.ticket`. `--house-raised` 위에 아주 옅은 위쪽 그라디언트, 1px `--line`, 14px 모서리. 위에서부터 제목 없는 포스터(분위기 색면·모티프·주제), 절취선과 펀치 구멍, 본문(`n번째 상영작` 호박색 라벨 → serif 제목 → 관람등급 배지와 명칭·연도·감독 → "고른 이유" 태그와 문장 → 제공되는 경우 소개). `onOpen`이 있으면 "자세히 보기 · 시청처 찾기" 버튼(`.ticket__open`)으로 작품 상세를 연다.
+`Ticket.jsx`의 `.ticket`. `--house-raised` 위에 아주 옅은 위쪽 그라디언트, 1px `--line`, 14px 모서리. 위에서부터 포스터, 절취선과 펀치 구멍, 본문(`n번째 상영작` 호박색 라벨 → serif 제목 → 관람등급 배지와 명칭·연도·감독 → "고른 이유" 태그와 문장 → 제공되는 경우 소개와 한국 OTT 배지). `onOpen`이 있으면 "자세히 보기" 버튼(`.ticket__open`)으로 작품 상세를 연다.
 
 ### Poster placeholder
-`PosterPlaceholder.jsx`의 `.poster`. 검수된 포스터 이미지를 쓰지 않는 자리에 색면(위 표) + 선 모티프(`stage`·`waves`·`hills`·`stars`·`window`·`beam`, `lib/posterMotif.js`가 주제어로 고름) + "오늘극장" 극장명 + 제목 + 하단(관람등급 배지, 주제 최대 2개)을 그린다. `aria-hidden="true"`이고 제목은 옆 텍스트가 따로 읽어 준다. 크기와 글자는 `container-type: inline-size` 기준 `cqi`로 비례한다. 주제는 말줄임 없이 줄바꿈한다. 지금 둘러보기·입장권·상세 시트 모두 이 컴포넌트를 쓰고, 포스터 `<img>`는 없다.
+`PosterPlaceholder.jsx`의 `.poster`. 검수된 포스터 이미지를 쓰지 않는 자리에 색면(위 표) + 선 모티프(`stage`·`waves`·`hills`·`stars`·`window`·`beam`, `lib/posterMotif.js`가 주제어로 고름) + "오늘극장" 극장명 + 제목 + 하단(관람등급 배지, 주제 최대 2개)을 그린다. `aria-hidden="true"`이고 제목은 옆 텍스트가 따로 읽어 준다. 크기와 글자는 `container-type: inline-size` 기준 `cqi`로 비례한다. 주제는 말줄임 없이 줄바꿈한다.
+
+`MoviePoster`는 온라인에서 허용된 TMDB 포스터를 보여 준다. 이미지가 없거나 로드에 실패하면 기본 포스터를 쓴다. 등급이 `18`이거나 없으면 URL이 있어도 요청하지 않고 항상 `PosterPlaceholder`로 그린다.
+
+`WatchOffer`는 한국 OTT 구독 서비스를 먼저 보여 주고 구독처가 없을 때만 대여처를 표시한다. 입장권은 배지 세 개까지와 나머지 개수를, 상세는 전체를 보여 준다. 시청처 아래에 JustWatch 출처를 밝힌다.
 - **겹침 끄기:** `showTitle`·`showRating`·`showTopics`로 옆 텍스트가 이미 말하는 것을 뺀다. 입장권은 제목·등급을 빼고(본문에 있음) 주제만, 둘러보기 선반은 주제를 빼고(캡션 `.shelf__topics`에 있음) 제목·등급만, 상세 시트는 셋 다 뺀다. 제목이 없으면 `.poster--untitled`가 하단 줄을 바닥에 붙이고 모티프를 더 아래까지 보인다.
 - **색 분산:** `fieldFor()`는 FNV-1a + 마지막 avalanche 해시다. 40편 기준 velvet 4 · teal 6 · ochre 9 · moss 7 · dusk 6 · plum 8편이고, 같은 시리즈(지브리 등)는 같은 색면을 공유한다.
 
 ### Reading, notices, correction
-- **`.reading`**: 상자 없이 결과 머리 아래에 놓인다. serif 큐레이터 한 줄(`.reading__line`: "일기를 읽고 …으로 골라 봤어요." / "바라는 방향이 뚜렷하지 않아 고루 골랐어요."; 추천 보류(0편)일 때는 고른 척하지 않고 "일기를 읽고 …으로 찾아봤지만, 이번에는 추천을 잠시 멈췄어요." / "일기를 읽었지만, 이번에는 상영작 추천을 잠시 멈췄어요."), 걸러 낸 요소 칩(`.reading__axes`, 있을 때만), 상태 알림, 그리고 `<details class="reading__more">` "일기에서 읽어 낸 근거 보기"(눈여겨본 문장 60자 말줄임 인용, 뺀 요소 없음 안내, 고쳐 쓰기 안내). 접히는 것은 근거뿐이고 `.notice`는 절대 접지 않는다.
+- **`.reading`** 추천이 있을 때만 큐레이터 문장을 한 줄 보여 준다. AI 연결 실패로 브라우저에서 골랐을 때는 그 사실을 알린다. “어떤 문장을 보고 골랐는지 보기”에서 근거를 펼친다. 상태 알림은 접지 않는다.
 - **`.notice`**: 아이콘 + 굵은 문장 + 힌트. `--kept`/`--caution`/`--hold` 세 톤, `role="status"`.
-- **`.correction`**: 1px `--line` 테두리 상자. 축 칩 6개와 ghost 실행 버튼. 교정 후에는 `.correction--done`(`--house-raised` 면, 잠금 아이콘, 호박색 제목)으로 잠긴다. 결과 머리에 `.stamp` "1회 교정 반영".
+- **`.correction`** 장면 칩과 “빼고 다시 고르기” 버튼을 둔다. 한 번 교정하면 뺀 장면을 알려 주고 추가 교정은 새 일기에서 시작하도록 안내한다.
 
 ### Journal
-`.entry`는 상영 기록 한 장이다. 왼쪽 7rem 날짜 스텁(`.entry__stub`, 종이색 2.5% 틴트, serif `12.13` + `2026 · 일요일`; 형식이 다르면 원문 그대로), 입장권과 같은 2px 절취선과 펀치 구멍, 오른쪽 본문(`.entry__main`). 본문은 표식(`.mark`: 이전 버전 기록, 1회 교정, `.mark--honored` 제외 조건 지킴, `.mark--unconfirmed` 제외 조건 확정 못 함), serif로 3줄 접힌 일기(`.is-clamped`), 호박색 순번이 붙은 그날의 상영작 `ol` 순서다. 560px 이하는 스텁이 위 띠가 되고 절취선·구멍이 위로 옮겨 간다. 종이색 면(`--paper`)은 쓰지 않는다. 삭제는 모달 없이 그 자리의 `.confirm` 줄(`role="alertdialog"`, `--hold` 45% 테두리, 확인 버튼에 `autoFocus`)로 묻는다. 위에 `.device-note`로 저장 위치를 알린다.
+`.entry`는 상영 기록 한 장이다. 왼쪽 7rem 날짜 스텁(`.entry__stub`, 종이색 2.5% 틴트, serif `12.13` + `2026 · 일요일`; 형식이 다르면 원문 그대로), 입장권과 같은 2px 절취선과 펀치 구멍, 오른쪽 본문(`.entry__main`). 본문은 표식(`.mark`: `.mark--honored` 뺀 장면, `.mark--unconfirmed` 넉넉히 뺀 장면), serif로 3줄 접힌 일기(`.is-clamped`), 호박색 순번이 붙은 그날의 상영작 `ol` 순서다. 560px 이하는 스텁이 위 띠가 되고 절취선·구멍이 위로 옮겨 간다. 종이색 면(`--paper`)은 쓰지 않는다. 삭제는 모달 없이 그 자리의 `.confirm` 줄(`role="alertdialog"`, `--hold` 45% 테두리, 확인 버튼에 `autoFocus`)로 묻는다. 위에 `.device-note`로 저장 위치를 알린다.
 
 ### Navigation
+탭과 URL의 `?tab=today|browse|journal`을 동기화한다. 값이 없거나 잘못되면 오늘을 열고 다른 쿼리와 해시는 보존한다.
+
 - **`.top-nav` / `.tabs`** (641px 이상): 헤더 오른쪽 텍스트 탭, 높이 60px, `--text-3` → 현재 탭 `--text` + 아래 2px `--lamp` 밑줄. 일기장 개수 `.tabs__count`.
 - **`.tab-bar`** (640px 이하): 화면 아래 고정, 3칸 grid, 칸마다 `min-height: var(--tabbar-h)`(58px), lucide 아이콘 22px(stroke 1.8) + 12px 라벨. 배경 #120e0b, 위 1px `--line`. 현재 칸은 위쪽 가운데 2px 호박색 막대 + 호박색 아이콘. 누를 때 아이콘 `scale(0.9)`. 개수 배지 `.tab-bar__count`는 호박색 면. 두 nav 중 하나만 표시되므로 보조기기가 둘을 함께 만나지 않는다.
 
@@ -337,7 +343,7 @@ components:
 `MovieDialog.jsx`의 네이티브 `<dialog class="sheet">`. `showModal()`로 열고 Escape·backdrop 클릭·닫기 버튼(40px, 640px 이하 44px)으로 닫는다. 제목과 등급, 연도·감독, 소개, 오늘극장 한마디, 주제, 어울리는 때를 값이 있는 만큼 보여 준다. "볼 수 있는 곳 찾기"에서 키노라이츠는 제목으로, 네이버는 제목과 개봉 연도로 검색한다. 시청처와 가격은 이동한 사이트에서 확인하도록 안내한다.
 
 ### Footer
-`SiteFooter`의 `.site-footer`에는 영화진흥위원회(KOFIC) 기준 등급 확인 문구, 글꼴 라이선스 링크, 기기 내 저장과 외부 전송·광고가 없다는 안내를 둔다. TMDB·JustWatch 표기는 없다. "개인정보 · 이용 안내" 버튼은 네이티브 `<dialog class="sheet sheet--info">`를 열어 브라우저 저장과 삭제 방법, 외부 검색과 해당 사이트의 약관, 호스팅 접속 기록 가능성을 설명한다.
+`SiteFooter`는 등급 기준과 글꼴 라이선스를 안내한다. 온라인 빌드에는 TMDB 로고와 비보증 고지, 시청처 정보 출처인 JustWatch를 함께 표시한다. “개인정보 · 이용 안내” 시트는 브라우저 저장과 삭제, 외부 검색, 청불 설정을 설명한다. 온라인에서는 추천 시 일기 전송과 AI 처리, TMDB 포스터 요청에 대해서도 알린다.
 
 ### Motion
 - 색 변화: `160ms ease-out`(버튼, 칩, 상단 탭, 근거 펼치기 글자와 화살표 회전), 탭 바 150ms.
@@ -365,15 +371,15 @@ components:
 - **Do** 새 애니메이션은 `prefers-reduced-motion: reduce`에서 끄거나 transform을 없앤다. 주연 모션은 입장권 발권 하나로 둔다.
 - **Do** 긴 한국어 제목과 라벨(최장 27자 "핑크퐁 시네마 콘서트 2: 원더스타 콘서트 대작전")을 320px에서 확인한다. 고정 높이로 자르지 말고 높이가 늘어나게 둔다.
 - **Do** 일기는 자유 글쓰기와 예시 채우기(`.chip--quiet`)로만 받는다.
-- **Do** 제외 조건 문구는 `claimNotice()`가 `avoid_claim_status`에 따라 정한 그대로 보여 준다. `'honored'`일 때만 "요청한 제외 조건을 지켰어요"(`.notice--kept`, `.mark--honored`)를 쓰고, `'unconfirmed'`는 "(확정 보장 아님)" 주의(`.notice--caution`, `.mark--unconfirmed`)나 보류(`.notice--hold`)로 쓴다. 교정을 해도 `'unconfirmed'`가 `'honored'`로 바뀌지 않는다.
+- **Do** 제외 조건은 `claimNotice()`의 판정을 지키되 사람이 말하듯 쓴다. `honored`일 때만 어떤 장면을 뺐다고 확정한다. `unconfirmed`이면 무엇이 불확실한지 알리고 0편이면 보류한다. 이때 장면 칩을 펼치고 일기장에 담기는 숨긴다. 교정 뒤에도 확인하지 못한 조건을 지켰다고 말하지 않는다.
 - **Do** `toDisplayCard()`의 `display_safety` 판정에 따라 안전한 제목과 소개만 표시한다. 검증된 관람등급은 배지와 명칭으로 함께 전달한다.
 - **Do** 외부 검색 링크는 `target="_blank" rel="noopener noreferrer"`로 열고 새 창임을 알린다. 일기 내용은 검색어에 넣지 않는다.
 
 ### Don't:
 - **Don't** 감정·기분을 고르는 UI(감정 버튼, 이모지 척도, 기분 선택 칩)를 만들지 않는다. 오늘 화면은 "기분을 고를 필요 없이" 쓰는 곳이다.
 - **Don't** `avoid_claim_status`가 `'honored'`가 아닌데 "지켰어요" 같은 확정 문구나 `.notice--kept`·`.mark--honored` 스타일을 쓰지 않는다.
-- **Don't** `display_safety`를 통과하지 않은 줄거리·시청처·포스터 이미지를 화면에 올리지 않는다. 포스터 자리는 `PosterPlaceholder`로 그린다.
-- **Don't** 다른 도메인의 웹폰트, CDN 아이콘, 원격 이미지, 분석·광고 스크립트를 넣지 않는다. 글꼴은 번들한 고운바탕만 같은 사이트에서 받는다. 화면을 그리는 동안 외부 도메인 요청은 0건이어야 한다. 일기는 기기 밖으로 보내지 않는다.
+- **Don't** 로컬 카탈로그에서 `display_safety`를 통과하지 않은 소개·시청처·포스터를 노출하지 않는다. 온라인에서도 `18` 포스터는 항상 placeholder로 고정한다.
+- **Don't** 외부 웹폰트, CDN 아이콘, 분석·광고 스크립트를 넣지 않는다. 외부 도메인 요청은 TMDB 포스터(`image.tmdb.org`) 외 0건, 오프라인/기본 빌드 0건이다. 기본 빌드에서는 일기를 기기 밖으로 보내지 않는다.
 - **Don't** `--lamp` 말고 두 번째 강조색이나 그라디언트 글자를 쓰지 않는다. `--paper`를 일기 종이 밖에 쓰지 않는다.
 - **Don't** 삭제 확인에 모달을 띄우지 않는다. 그 자리의 `.confirm` 줄로 묻는다.
 - **Don't** 포스터나 카드에 고정 높이와 `overflow: hidden`을 함께 걸어 제목·등급·주제를 자르지 않는다. 포스터 주제를 말줄임으로 자르지 않는다.

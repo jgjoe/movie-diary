@@ -8,10 +8,14 @@ import {
 } from '../lib/prototypeRecommender.js'
 
 export const RATING_RECALC_NOTICE =
-  '관람등급 설정이 바뀌어 상영작을 다시 골랐어요. 바뀐 결과를 남기려면 일기장에 다시 담아 주세요.'
+  '관람등급 설정에 맞춰 상영작을 다시 골랐어요. 일기장에는 전에 담은 영화가 남아 있으니, 새로 남기려면 다시 담아 주세요.'
+
+// Free TMDB picks have no local list to count, so "other films" stops after
+// this many; the server also reads at most this many titles to skip.
+export const REROLL_LIMIT = 30
 
 // Reroll bookkeeping for one result: every film shown since it was issued,
-// how many rerolls happened, and whether an unseen eligible film is left.
+// how many rerolls happened, and whether an unseen film is left.
 export function rerollState(
   diary,
   result,
@@ -19,30 +23,66 @@ export function rerollState(
   rerolls = 0,
   seenIds = result.items.map((m) => m.id),
   data = catalogData,
+  seenTitles = result.items.map((m) => m.title),
 ) {
+  if (!result.items.length) return { seenIds, seenTitles, rerolls, hasMore: false }
+  if (result.source === 'ai-tmdb')
+    return { seenIds, seenTitles, rerolls, hasMore: seenIds.length < REROLL_LIMIT }
+  // The verified-catalog route filtered every axis it applied; count the
+  // local list the same way so the button does not promise more than exists.
+  const extraAxes = result.source === 'ai-catalog' ? result.appliedAxes : result.extraAxes
   return {
     seenIds,
+    seenTitles,
     rerolls,
-    hasMore:
-      result.items.length > 0 &&
-      hasMoreCandidates(diary, data, { extraAxes: result.extraAxes, excludeIds: seenIds }, options),
+    hasMore: hasMoreCandidates(diary, data, { extraAxes, excludeIds: seenIds }, options),
   }
 }
 
-// The rating setting changed under a shown result: run the same pipeline
-// again (keeping the single correction and its axes), forget what was seen,
-// and never rewrite a saved journal entry. A saved session turns unsaved and
-// says so; the journal keeps the record it already has.
-export function recalcSession(session, options, data = catalogData) {
-  const result = session.corrected
-    ? runCorrection(session.diary, session.result.extraAxes, data, [], options)
-    : runRecommendation(session.diary, data, options)
+// What a reroll asks for: the same correction, minus everything shown.
+export function rerollRequest(session) {
+  const { seenIds, seenTitles = [] } = session.reroll
+  const free = session.result.source === 'ai-tmdb'
+  return {
+    extraAxes: session.result.extraAxes ?? [],
+    excludeIds: free ? seenIds.slice(-REROLL_LIMIT) : seenIds,
+    excludeTitles: seenTitles.slice(-REROLL_LIMIT),
+  }
+}
+
+export function nextRerollState(session, fresh, options, data = catalogData) {
+  const { seenIds, seenTitles = [], rerolls } = session.reroll
+  return rerollState(
+    session.diary,
+    fresh,
+    options,
+    rerolls + 1,
+    [...seenIds, ...fresh.items.map((m) => m.id)],
+    data,
+    [...seenTitles, ...fresh.items.map((m) => m.title)],
+  )
+}
+
+// The rating setting changed under a shown result and the pipeline ran again
+// (keeping the single correction and its axes): forget what was seen and
+// never rewrite a saved journal entry. A saved session turns unsaved and says
+// so; the journal keeps the record it already has.
+export function recalcWith(session, result, options, data = catalogData) {
   return {
     ...session,
     result,
+    first: result,
     reroll: rerollState(session.diary, result, options, 0, undefined, data),
     saved: false,
     ratingChanged: session.saved || session.ratingChanged === true,
     announce: session.saved ? '' : '관람등급 설정에 맞춰 상영작을 다시 골랐어요.',
   }
+}
+
+// The same recalculation with the on-device engine only.
+export function recalcSession(session, options, data = catalogData) {
+  const result = session.corrected
+    ? runCorrection(session.diary, session.result.extraAxes, data, [], options)
+    : runRecommendation(session.diary, data, options)
+  return recalcWith(session, result, options, data)
 }

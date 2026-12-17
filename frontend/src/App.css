@@ -272,11 +272,17 @@ html {
 }
 .page__privacy {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   margin: 10px 0 0;
   font-size: 0.8125rem;
+  line-height: 1.55;
   color: var(--ink-2);
+  text-wrap: pretty;
+}
+.page__privacy svg {
+  flex: none;
+  margin-top: 0.2em;
 }
 
 .composer__row {
@@ -298,19 +304,39 @@ html {
   color: var(--text-3);
   margin-right: 2px;
 }
-/* Quiet note under the submit row while the page differs from the diary the
-   shown result was read from. The live region stays mounted, so it collapses
-   when empty instead of disappearing. */
-.composer__dirty {
+/* Undo after an example replaced what was being written. */
+.composer__undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
   margin: 10px 0 0;
   font-size: 0.875rem;
+  color: var(--text-2);
+}
+.composer__undo .link-btn {
+  font-size: 0.875rem;
+}
+/* Calm loading line under the submit row. The live region stays mounted, so
+   it collapses when empty instead of disappearing. */
+.composer__status,
+.screening__status {
+  margin: 10px 0 0;
+  font-size: 0.9375rem;
   line-height: 1.5;
   color: var(--text-2);
-  text-align: right;
   text-wrap: pretty;
 }
-.composer__dirty:empty {
+.composer__status {
+  text-align: right;
+}
+.composer__status:empty,
+.screening__status.is-empty {
   margin: 0;
+}
+.screening__status:not(.is-empty) {
+  margin-top: 20px;
+  color: var(--lamp);
 }
 .form-error {
   margin: 12px 0 0;
@@ -519,17 +545,8 @@ html {
 .screening__title:focus {
   outline: none;
 }
-.stamp {
-  padding: 2px 10px;
-  border: 1px solid var(--lamp);
-  border-radius: 6px;
-  color: var(--lamp);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
 /* The curator's note above the tickets: one line in the serif voice, the
-   filtered axes as chips, and the evidence folded away below. */
+   notices, and the evidence folded away below. */
 .reading__line {
   margin: 0;
   max-width: 40em;
@@ -538,17 +555,6 @@ html {
   line-height: 1.6;
   color: var(--text-2);
   text-wrap: pretty;
-}
-.reading__axes {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-top: 10px;
-}
-.reading__axes-label {
-  font-size: 0.8125rem;
-  color: var(--text-3);
 }
 .reading__more {
   margin-top: 8px;
@@ -747,19 +753,28 @@ html {
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.ticket__rating {
+/* Rating, year and director on one wrapping line. Each item after the first
+   carries its own dot, so a wrap moves the dot with its word instead of
+   stranding it at the end of the line above. */
+.movie-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 2px 0;
   margin: 6px 0 0;
   font-size: 0.8125rem;
   color: var(--text-3);
-}
-.ticket__rating {
-  flex-wrap: wrap;
-}
-.ticket__byline {
   font-variant-numeric: tabular-nums;
+}
+.movie-meta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.movie-meta__item + .movie-meta__item::before {
+  content: '·';
+  margin: 0 6px;
 }
 .ticket__why {
   margin-top: 14px;
@@ -788,6 +803,65 @@ html {
   font-size: 0.8125rem;
   color: var(--text-3);
 }
+/* Korean streaming services for the film, from TMDB's JustWatch data. */
+.ott {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.watch .ott {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+}
+.ott__label {
+  margin: 0 0 6px;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+}
+.ott__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ott__badge,
+.ott__more {
+  padding: 2px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.ott__more {
+  border-style: dashed;
+  color: var(--text-3);
+}
+.ott__source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+.ott__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: var(--text-2);
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+.ott__link:hover {
+  color: var(--text);
+  text-decoration-color: var(--lamp);
+}
+
 /* Pinned to the bottom so the three stubs end on the same line. */
 .ticket__open {
   align-self: flex-start;
@@ -919,6 +993,57 @@ html {
   margin: 0;
   color: var(--kept);
   font-weight: 700;
+}
+
+/* ---------- poster image ---------- */
+
+/* A TMDB poster sits whole (2:3) inside whatever frame the layout gives it;
+   a blurred, dimmed copy of itself fills the rest, so a wide ticket strip
+   shows the full poster instead of a cropped band. */
+.poster-img {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  overflow: clip;
+  isolation: isolate;
+  background: var(--house-high);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.1) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.25) inset;
+}
+.poster-img__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.45) saturate(0.8);
+  transform: scale(1.2);
+}
+.poster-img__fg {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.8);
+}
+.sheet__poster .poster-img__fg {
+  width: 100%;
+  height: auto;
+  box-shadow: none;
+}
+.ticket__poster .poster-img {
+  aspect-ratio: 16 / 9;
+}
+.ticket__poster .poster-img__fg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
 }
 
 /* ---------- poster placeholder ---------- */
@@ -1078,57 +1203,48 @@ html {
 
 /* ---------- rating setting ---------- */
 
+/* One compact line: mark, label, switch. The details live in the info sheet. */
 .rating-setting {
-  margin-top: 28px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  margin-top: 20px;
 }
 .view .rating-setting {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
 }
 .rating-setting__toggle {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 14px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
   border: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: 10px;
   background: none;
-  color: var(--text);
+  color: var(--text-2);
   font: inherit;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+.rating-setting__toggle:hover {
+  color: var(--text);
 }
 .rating-setting__toggle:hover .switch {
   border-color: var(--text-3);
 }
+.rating-setting.is-on .rating-setting__toggle {
+  color: var(--text);
+}
 .rating-setting__title {
-  flex: 1;
   min-width: 0;
 }
-.rating-setting__state {
-  flex: none;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text-3);
-}
-.rating-setting.is-on .rating-setting__state {
-  color: var(--lamp);
-}
-.rating-setting__desc {
-  margin: 0;
-  padding: 0 14px 12px 48px;
+.rating-setting__warn {
+  margin: 2px 0 0;
   font-size: 0.8125rem;
   line-height: 1.6;
-  color: var(--text-3);
-  text-wrap: pretty;
-}
-.rating-setting__warn {
   color: var(--hold);
+  text-wrap: pretty;
 }
 .switch {
   position: relative;
@@ -1408,6 +1524,21 @@ html {
 }
 .entry__movie-list.is-open > li {
   padding: 8px 12px;
+}
+.entry__movie-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.entry__movie-open:hover {
+  text-decoration-color: var(--lamp);
 }
 .entry__movie-reason {
   display: block;
@@ -1696,6 +1827,35 @@ html {
   color: var(--text-2);
   text-wrap: pretty;
 }
+.info__table {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.info__table > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 8px;
+}
+.info__table dt {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--text-3);
+}
+.info__table dd {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.info__note {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  color: var(--text-3);
+}
 .info__done {
   margin-top: 20px;
 }
@@ -1741,9 +1901,25 @@ html {
   margin: 6px 0 0;
 }
 .site-footer__link {
+  /* 15px of text, a 27px target: padding without moving the line. */
+  display: inline-block;
+  padding: 6px 0;
+  margin: -6px 0;
   color: inherit;
   text-underline-offset: 3px;
   text-decoration-color: var(--line-strong);
+}
+.site-footer__tmdb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  max-width: 30rem;
+}
+.site-footer__tmdb-logo {
+  display: block;
+  width: 88px;
+  height: auto;
 }
 .site-footer__link:hover {
   color: var(--text);
@@ -1788,7 +1964,8 @@ html {
     width: 132px;
     padding: 14px 16px 14px 14px;
   }
-  .ticket__poster .poster {
+  .ticket__poster .poster,
+  .ticket__poster .poster-img {
     aspect-ratio: 2 / 3;
   }
   .ticket__body {
@@ -1836,7 +2013,7 @@ html {
   .composer__row .btn {
     width: 100%;
   }
-  .composer__dirty {
+  .composer__status {
     text-align: left;
   }
   .reading__line {
@@ -1849,7 +2026,8 @@ html {
     width: auto;
     padding: 12px 12px 16px;
   }
-  .ticket__poster .poster {
+  .ticket__poster .poster,
+  .ticket__poster .poster-img {
     aspect-ratio: 5 / 2;
   }
   .entry {
@@ -2090,30 +2268,31 @@ html {
     width: 44px;
     height: 44px;
   }
-  /* Browse filters: the label sits above its chips; ratings share one row
-     in equal cells so the group never breaks 4 + 1. */
+  /* Browse filters: the label sits above its chips, and each chip row
+     scrolls sideways to the screen edge instead of breaking into a second
+     line or pushing the shelf down. */
   .filters__row {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
-  .rating-filter {
-    display: grid;
-    grid-template-columns: repeat(var(--cells, 4), minmax(0, 1fr));
-    gap: 6px;
-  }
-  .rating-filter--5 {
-    --cells: 5;
-  }
-  .rating-filter .chip {
-    justify-content: center;
-    padding: 0 4px;
-    font-size: 0.8125rem;
-  }
+  .rating-filter,
   .quick {
+    flex-wrap: nowrap;
     gap: 6px;
+    margin: 0 calc(-1 * var(--gutter-r)) 0 calc(-1 * var(--gutter-l));
+    padding: 0 var(--gutter-r) 2px var(--gutter-l);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
-  .rating-setting__desc {
-    padding-left: 14px;
+  .rating-filter::-webkit-scrollbar,
+  .quick::-webkit-scrollbar {
+    display: none;
+  }
+  .rating-filter .chip,
+  .quick .chip {
+    flex: none;
+    white-space: nowrap;
   }
   .info {
     padding: 20px 18px;
