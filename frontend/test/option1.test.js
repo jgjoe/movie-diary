@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import v2 from '../src/data/catalog.v2.json' with { type: 'json' }
 import data from '../../evaluation/fixtures/catalog-boundaries.json' with { type: 'json' }
 import { FixtureMovieCatalog } from '../src/recommendation/catalog/FixtureMovieCatalog.js'
 import { analyzeDiary, toBenchFields } from '../src/recommendation/rules/analyzeDiary.js'
@@ -116,4 +117,20 @@ test('search links encode the title and optional year without changing the catal
       'https://search.naver.com/search.naver?query=' + encodeURIComponent('영화 ' + title + (year ? ' 2000' : '')),
     ])
   }
+})
+
+test('v2 keeps adult titles opt-in and child recommendations all-ages', () => {
+  const standard = createBrowseIndex(v2, basic).cards
+  const expanded = createBrowseIndex(v2, adult).cards
+  assert.equal(standard.length, 155)
+  assert.ok(standard.every((card) => card.rating !== '18'))
+  assert.equal(expanded.length, 180)
+  assert.equal(expanded.filter((card) => card.rating === '18').length, 25)
+
+  const seen = { excludeIds: standard.map((card) => card.id) }
+  assert.equal(hasMoreCandidates(diary, v2, seen, basic), false)
+  assert.equal(hasMoreCandidates(diary, v2, seen, adult), true)
+  const family = '아이와 영화 보자'
+  assert.equal(hasMoreCandidates(family, v2, seen, adult), false)
+  assert.deepEqual(ratings(runRecommendation(family, v2, adult).items), ['ALL', 'ALL', 'ALL'])
 })
