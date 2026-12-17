@@ -114,7 +114,7 @@ export function claimNotice(result) {
     if (!uncertainCount && extraAxes.length)
       return {
         tone: 'hold',
-        text: '고른 조건을 모두 피한 작품을 시험 카탈로그에서 찾지 못해 추천을 보류했어요',
+        text: '고른 조건을 모두 피한 작품을 오늘극장 목록에서 찾지 못해 추천을 보류했어요',
         hint: '빼고 싶은 요소를 줄여 일기를 다시 적어 보세요.',
       }
     return {
@@ -126,7 +126,7 @@ export function claimNotice(result) {
   if (!items.length)
     return {
       tone: 'hold',
-      text: '이 일기에 맞는 작품을 시험 카탈로그에서 찾지 못했어요',
+      text: '이 일기에 맞는 작품을 오늘극장 목록에서 찾지 못했어요',
       hint: '보고 싶은 분위기를 한 문장 더 적어 보세요.',
     }
   return null

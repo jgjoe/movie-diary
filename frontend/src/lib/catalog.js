@@ -1,8 +1,11 @@
 import { FixtureMovieCatalog } from '../recommendation/catalog/FixtureMovieCatalog.js'
 import { display, eligible } from '../recommendation/ranking/safetyFilter.js'
-import catalogData from '../data/catalog.v1.json' with { type: 'json' }
+import catalogData from '../data/catalog.v2.json' with { type: 'json' }
+import catalogV1 from '../data/catalog.v1.json' with { type: 'json' }
 
-export { catalogData }
+// The site runs on the 180-film v2 list. The 40-film v1 list stays importable
+// so older fixtures and tests keep working with the same functions.
+export { catalogData, catalogV1 }
 
 export function toDisplayCard(m) {
   const card = display(m)

@@ -21,6 +21,11 @@
   --caution: #e8b25a;
   --hold: #eb9a85;
   --rating-all: #2f9a52;
+  /* Rating marks only: toned down so none reads as a second accent beside
+     --lamp. White mark text stays above 5:1 on 12/15/18. */
+  --rating-12: #7a6f1e;
+  --rating-15: #a4561f;
+  --rating-18: #a8403b;
   --radius: 14px;
   --radius-sm: 8px;
   --font: 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', '맑은 고딕',

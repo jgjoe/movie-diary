@@ -82,7 +82,17 @@ function Entry({ entry, onDelete }) {
             <ol className={open ? 'entry__movie-list is-open' : 'entry__movie-list'}>
               {entry.movies.map((m) => (
                 <li key={m.id}>
-                  <span className="entry__movie-title">{m.title}</span>
+                  {/* A kept record stays as written even with adult titles
+                      switched off; the mark only says what it was. */}
+                  <span className="entry__movie-title">
+                    {m.title}
+                    {m.rating === '18' && (
+                      <span className="mark mark--adult">
+                        <span aria-hidden="true">청불</span>
+                        <span className="sr-only">청소년관람불가</span>
+                      </span>
+                    )}
+                  </span>
                   {open && m.reason && (
                     <span className="entry__movie-reason">{splitReason(m.reason).sentence}</span>
                   )}

@@ -1,4 +1,4 @@
-import { forwardRef, useRef } from 'react'
+import { forwardRef, useRef, useState } from 'react'
 import {
   BookmarkCheck,
   BookmarkPlus,
@@ -9,8 +9,11 @@ import {
   PenLine,
   RefreshCw,
   RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react'
 import Ticket from './Ticket.jsx'
+import MovieDialog from './MovieDialog.jsx'
+import { RATING_RECALC_NOTICE } from './session.js'
 import CorrectionPanel from './CorrectionPanel.jsx'
 import { claimNotice } from '../lib/prototypeRecommender.js'
 import { curatorLine } from './screeningCopy.js'
@@ -41,6 +44,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
     reroll,
     announce,
     saved,
+    ratingChanged = false,
     saveError,
     metaFor,
     onCorrect,
@@ -56,6 +60,8 @@ const ScreeningResult = forwardRef(function ScreeningResult(
   const Icon = notice ? noticeIcon[notice.tone] : null
   const hasItems = result.items.length > 0
   const ticketsRef = useRef(null)
+  const [openId, setOpenId] = useState(null)
+  const openMovie = openId ? metaFor(openId) : null
   const next = rerollLabel(reroll ?? { hasMore: false, rerolls: 0 })
 
   // The button sits under the tickets; when the new first ticket has scrolled
@@ -98,6 +104,15 @@ const ScreeningResult = forwardRef(function ScreeningResult(
             </ul>
           </div>
         )}
+        {/* Mounted with the result so the sentence is announced when it appears. */}
+        <div className="reading__rating" role="status">
+          {ratingChanged && (
+            <div className="notice notice--caution">
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              <p className="notice__text">{RATING_RECALC_NOTICE}</p>
+            </div>
+          )}
+        </div>
         {notice && (
           <div className={`notice notice--${notice.tone}`} role="status">
             <Icon size={18} aria-hidden="true" />
@@ -138,13 +153,15 @@ const ScreeningResult = forwardRef(function ScreeningResult(
         <>
           <div className="tickets" ref={ticketsRef}>
             {result.items.map((item, i) => (
-              <Ticket key={item.id} item={item} meta={metaFor(item.id)} order={i + 1} />
+              <Ticket
+                key={item.id}
+                item={item}
+                meta={metaFor(item.id)}
+                order={i + 1}
+                onOpen={setOpenId}
+              />
             ))}
           </div>
-          {/* Said once for the row instead of an empty field on every ticket. */}
-          {result.items.some((m) => !m.synopsis || !m.ott) && (
-            <p className="tickets__note">줄거리와 볼 수 있는 곳은 검수를 마친 작품에만 보여 드려요.</p>
-          )}
           <div className="reroll">
             <button
               type="button"
@@ -211,6 +228,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
           {saveError}
         </p>
       )}
+      <MovieDialog movie={openMovie} onClose={() => setOpenId(null)} />
     </section>
   )
 })

@@ -6,13 +6,11 @@ import ScreeningResult from './components/ScreeningResult.jsx'
 import JournalView from './components/JournalView.jsx'
 import BrowseView from './components/BrowseView.jsx'
 import { isDiaryDirty } from './components/screeningCopy.js'
+import RatingSetting from './components/RatingSetting.jsx'
+import { loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
+import { recalcSession, rerollState } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
-import {
-  hasMoreCandidates,
-  runCorrection,
-  runRecommendation,
-  runReroll,
-} from './lib/prototypeRecommender.js'
+import { runCorrection, runRecommendation, runReroll } from './lib/prototypeRecommender.js'
 import {
   createEntry,
   loadHistory,
@@ -39,25 +37,24 @@ function browserStorage() {
   }
 }
 
-// Reroll bookkeeping for one result: every film shown since it was issued,
-// how many rerolls happened, and whether an unseen eligible film is left.
-function rerollState(diary, result, rerolls = 0, seenIds = result.items.map((m) => m.id)) {
-  return {
-    seenIds,
-    rerolls,
-    hasMore:
-      result.items.length > 0 &&
-      hasMoreCandidates(diary, catalogData, { extraAxes: result.extraAxes, excludeIds: seenIds }),
-  }
-}
+// Everything adult titles could reach, counted once for the browse lede.
+const ADULT_COUNT = createBrowseIndex(catalogData, { mode: 'option1', includeAdultRated: true })
+  .cards.filter((c) => c.rating === '18').length
 
 const reducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
-  const index = useMemo(() => createBrowseIndex(catalogData), [])
   const storage = useMemo(() => browserStorage(), [])
+  const [includeAdultRated, setIncludeAdultRated] = useState(() => loadAdultPref(storage))
+  // One options object for browse, recommendation, correction and reroll, so
+  // the shelf and the tickets can never disagree about which films exist.
+  const catalogOptions = useMemo(
+    () => ({ mode: 'option1', includeAdultRated }),
+    [includeAdultRated],
+  )
+  const index = useMemo(() => createBrowseIndex(catalogData, catalogOptions), [catalogOptions])
   const [tab, setTab] = useState('today')
   const [draft, setDraft] = useState('')
   // One session = one submitted diary, its result, at most one correction and
@@ -95,7 +92,7 @@ export default function App() {
 
   const submit = () => {
     try {
-      const result = runRecommendation(draft, catalogData)
+      const result = runRecommendation(draft, catalogData, catalogOptions)
       setError(null)
       setSaveError(null)
       pendingFocus.current = true
@@ -107,7 +104,8 @@ export default function App() {
         result,
         corrected: false,
         saved: false,
-        reroll: rerollState(draft, result),
+        ratingChanged: false,
+        reroll: rerollState(draft, result, catalogOptions),
         announce: '',
       })
     } catch {
@@ -118,12 +116,18 @@ export default function App() {
   const correct = (axes) => {
     if (!session || session.corrected) return
     try {
-      const result = runCorrection(session.diary, axes, catalogData, session.result.appliedAxes)
+      const result = runCorrection(
+        session.diary,
+        axes,
+        catalogData,
+        session.result.appliedAxes,
+        catalogOptions,
+      )
       const next = {
         ...session,
         result,
         corrected: true,
-        reroll: rerollState(session.diary, result),
+        reroll: rerollState(session.diary, result, catalogOptions),
         announce: '',
       }
       setSession(next)
@@ -144,10 +148,12 @@ export default function App() {
     if (!hasMore && !rerolls) return
     try {
       const { extraAxes } = session.result
-      const fresh = runReroll(session.diary, catalogData, {
-        extraAxes,
-        excludeIds: hasMore ? seenIds : [],
-      })
+      const fresh = runReroll(
+        session.diary,
+        catalogData,
+        { extraAxes, excludeIds: hasMore ? seenIds : [] },
+        catalogOptions,
+      )
       if (!fresh.items.length) throw new Error('no films')
       const { hasMore: more, ...result } = fresh
       const ids = result.items.map((m) => m.id)
@@ -176,8 +182,27 @@ export default function App() {
     if (!session) return
     const ok = persist(upsertEntry(entries, createEntry(session)))
     setSaveError(ok ? null : SAVE_FAILED)
-    if (ok) setSession({ ...session, saved: true })
+    if (ok) setSession({ ...session, saved: true, ratingChanged: false })
   }
+
+  // The setting is a catalog policy, not a display filter: a shown result is
+  // picked again through the same pipeline with the new options.
+  const changeAdult = (on) => {
+    setIncludeAdultRated(on)
+    saveAdultPref(storage, on)
+    if (!session) return
+    try {
+      setSession(recalcSession(session, { mode: 'option1', includeAdultRated: on }))
+      setError(null)
+      setSaveError(null)
+    } catch {
+      setError('관람등급 설정에 맞춰 다시 고르지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+    }
+  }
+
+  const ratingSetting = (
+    <RatingSetting on={includeAdultRated} onChange={changeAdult} adultCount={ADULT_COUNT} />
+  )
 
   const focusDiary = () => {
     textareaRef.current?.focus({ preventScroll: true })
@@ -233,6 +258,7 @@ export default function App() {
                   {error}
                 </p>
               )}
+              {ratingSetting}
             </section>
 
             {session && (
@@ -244,6 +270,7 @@ export default function App() {
                 reroll={session.reroll}
                 announce={session.announce}
                 saved={session.saved}
+                ratingChanged={session.ratingChanged}
                 saveError={saveError}
                 metaFor={index.get}
                 onCorrect={correct}
@@ -276,7 +303,14 @@ export default function App() {
           />
         )}
 
-        {tab === 'browse' && <BrowseView index={index} />}
+        {tab === 'browse' && (
+          <BrowseView
+            index={index}
+            includeAdultRated={includeAdultRated}
+            adultCount={ADULT_COUNT}
+            setting={ratingSetting}
+          />
+        )}
       </main>
 
       <SiteFooter />

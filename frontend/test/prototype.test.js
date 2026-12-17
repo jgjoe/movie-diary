@@ -12,7 +12,7 @@ import {
   runReroll,
   splitReason,
 } from '../src/lib/prototypeRecommender.js'
-import { catalogData, createBrowseIndex, toDisplayCard } from '../src/lib/catalog.js'
+import { catalogData, catalogV1, createBrowseIndex, toDisplayCard } from '../src/lib/catalog.js'
 import { analyzeDiary } from '../src/recommendation/rules/analyzeDiary.js'
 import { recommend } from '../src/recommendation/ranking/recommend.js'
 
@@ -25,7 +25,11 @@ test('bundled catalog is the unmodified stage 1b file', () => {
     createHash('sha256').update(bytes).digest('hex'),
     'c346f1614b3779c8ac6146ea4ed5d716f91f10bb8b41091b8802aad5f9b6af6b',
   )
-  assert.equal(catalogData.movies.length, 40)
+  assert.equal(catalogV1.movies.length, 40)
+  // The site itself runs on the 180-film v2 list; without options the
+  // browse index still shows only its 40 child-safe all-ages films.
+  assert.equal(catalogData.movies.length, 180)
+  assert.equal(createBrowseIndex().cards.length, 40)
 })
 
 test('adapter returns exactly what recommend returns', () => {
@@ -100,7 +104,7 @@ test('reason splits into tags and the reviewed sentence', () => {
 })
 
 test('browse cards never expose unreviewed fields', () => {
-  const index = createBrowseIndex()
+  const index = createBrowseIndex(catalogV1)
   assert.equal(index.cards.length, 40)
   for (const c of index.cards) {
     assert.equal(c.poster, 'placeholder')
@@ -114,7 +118,7 @@ test('browse cards never expose unreviewed fields', () => {
   assert.ok(index.search('패딩 턴').length === 2)
   assert.equal(index.search('').length, 40)
   assert.equal(index.search('일기').length, 0)
-  const m = catalogData.movies[0]
+  const m = catalogV1.movies[0]
   const leaked = toDisplayCard({
     ...m,
     poster: 'https://image.tmdb.org/x.jpg',

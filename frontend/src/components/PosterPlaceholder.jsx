@@ -2,6 +2,7 @@
 // Colour follows the series (group); a quiet line motif follows the topics.
 // Everything is drawn inline; the only download is the bundled serif title face.
 import { motifFor } from '../lib/posterMotif.js'
+import { ratingInfo } from './ratingCopy.js'
 
 const fields = ['velvet', 'teal', 'ochre', 'moss', 'dusk', 'plum']
 
@@ -79,10 +80,17 @@ function Motif({ kind }) {
   }
 }
 
-export function RatingMark({ size = 'md' }) {
+// Round rating mark for ALL / 12 / 15 / 18. Unknown values draw nothing.
+// `decorative` hides it when the text beside it already names the rating.
+export function RatingMark({ rating = 'ALL', size = 'md', decorative = false }) {
+  const info = ratingInfo(rating)
+  if (!info) return null
   return (
-    <span className={`rating-mark rating-mark--${size}`} role="img" aria-label="전체관람가">
-      전체
+    <span
+      className={`rating-mark rating-mark--${size} rating-mark--r${rating}`}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': info.label })}
+    >
+      {info.mark}
     </span>
   )
 }
@@ -100,7 +108,7 @@ export default function PosterPlaceholder({
   const field = fieldFor(movie.group && movie.group !== '단독' ? movie.group : movie.id)
   const motif = motifFor(movie.topics)
   const long = movie.title.length > 14
-  const rating = showRating && movie.rating !== null
+  const rating = showRating && ratingInfo(movie.rating) !== null
   const topics = showTopics && movie.topics?.length ? movie.topics.slice(0, 2).join(' · ') : null
   return (
     <div
@@ -120,7 +128,7 @@ export default function PosterPlaceholder({
         )}
         {(rating || topics) && (
           <span className="poster__foot">
-            {rating && <RatingMark size="sm" />}
+            {rating && <RatingMark rating={movie.rating} size="sm" />}
             {topics && <span className="poster__topics">{topics}</span>}
           </span>
         )}
