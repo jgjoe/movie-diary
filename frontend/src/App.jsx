@@ -47,10 +47,11 @@ const reducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-const withoutAdult = (result) => ({
-  ...result,
-  items: result.items.filter((m) => m.rating !== '18'),
-})
+function withoutAdult(result) {
+  const items = result.items.filter((m) => m.rating !== '18')
+  const status = !items.length && result.status === 'honored' ? 'unconfirmed' : result.status
+  return { ...result, items, status }
+}
 
 export default function App() {
   const storage = useMemo(() => browserStorage(), [])

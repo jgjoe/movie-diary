@@ -111,11 +111,11 @@ function mount(t, Component) {
   }
 }
 
-async function startSession(t, otherItems = []) {
+async function startSession(t, otherItems = [], diary = tired) {
   const { default: App } = await load('App')
   const get = mount(t, App)
   const browser = globalThis.window
-  const first = { ...runRecommendation(tired, catalogData, basic), source: 'ai-tmdb' }
+  const first = { ...runRecommendation(diary, catalogData, basic), source: 'ai-tmdb' }
   first.items = [{ id: 'adult', title: '청불 작품', rating: '18' }, ...otherItems]
   browser.recommend = () => first
   const composer = get('onSubmit')
@@ -143,6 +143,24 @@ test('rating off discards adult tickets even if another submit interrupts and fa
   })
   assert.match(get('일기를 읽지 못했어요. 문장을 조금 바꿔 다시 해 주세요.').role, /alert/)
   assert.deepEqual(get('onReroll').result.items, [safe])
+})
+
+test('an interrupted rating change cannot claim honored after filtering the last film', async (t) => {
+  const { get, browser } = await startSession(t, [], EXAMPLES[1].text)
+  assert.equal(get('onReroll').result.status, 'honored')
+  const pending = Promise.withResolvers()
+  browser.recommend = () => pending.promise
+  let changing, sending
+  act(() => { changing = get('adultCount').onChange(false) })
+  act(() => { sending = get('onSubmit').onSubmit() })
+  const { busy, result } = get('onReroll')
+  assert.equal(busy, 'submit')
+  assert.deepEqual(result.items, [])
+  assert.equal(result.status, 'unconfirmed')
+  await act(async () => {
+    pending.resolve(runRecommendation(tired, catalogData, basic))
+    await Promise.all([changing, sending])
+  })
 })
 
 test('switching back on during recalculation reuses even an adult-only session', async (t) => {
