@@ -4,6 +4,7 @@ import v2 from '../src/data/catalog.v2.json' with { type: 'json' }
 import data from '../../evaluation/fixtures/catalog-boundaries.json' with { type: 'json' }
 import { FixtureMovieCatalog } from '../src/recommendation/catalog/FixtureMovieCatalog.js'
 import { analyzeDiary, toBenchFields } from '../src/recommendation/rules/analyzeDiary.js'
+import { preferencesFor, toneMatch } from '../src/recommendation/rules/preferences.js'
 import { recommend } from '../src/recommendation/ranking/recommend.js'
 import { createBrowseIndex, toDisplayCard } from '../src/lib/catalog.js'
 import { buildOttSearchLinks } from '../src/lib/ottSearchLinks.js'
@@ -133,4 +134,46 @@ test('v2 keeps adult titles opt-in and child recommendations all-ages', () => {
   const family = '아이와 영화 보자'
   assert.equal(hasMoreCandidates(family, v2, seen, adult), false)
   assert.deepEqual(ratings(runRecommendation(family, v2, adult).items), ['ALL', 'ALL', 'ALL'])
+})
+
+test('option1 breaks exact ties by rated pool then ID for non-child diaries', () => {
+  const tied = ['ALL', '15', '18', '12'].map((rating, i) => ({
+    ...film(rating), id: 'movie-' + i, group: 'group-' + i,
+  }))
+  const result = recommend(analyzeDiary(diary), { ...data, movies: tied }, adult)
+  assert.deepEqual(result.items.map((item) => item.rating), ['15', '18', '12'])
+})
+
+test('crime, thriller and action requests outrank general adventures', () => {
+  const text = '회사에서 야근하고 너무 지쳤어요. 오늘은 속이 시원하게 풀리는 범죄 스릴러나 액션이 보고 싶어요.'
+  for (const options of [basic, adult]) {
+    const { items } = runRecommendation(text, v2, options)
+    assert.equal(items.length, 3)
+    for (const item of items) {
+      const movie = v2.movies.find((m) => m.id === item.id)
+      assert.match(movie.topics.join(' '), /수사|추격|액션|범죄|복수|추리|미스터리/)
+      assert.ok(!['토이 스토리 3', '겨울왕국'].includes(item.title))
+      assert.ok(['12', '15'].includes(item.rating) || (options === adult && item.rating === '18'))
+    }
+    if (options === adult) assert.ok(items.some((item) => item.rating === '18'))
+  }
+})
+
+test('excluding horror honors the axis without rewarding the horror tone', () => {
+  const text = '무서운 건 빼고 편하게 보고 싶어요.'
+  const preferences = preferencesFor(analyzeDiary(text), 'option1')
+  assert.equal(toneMatch(preferences, { topics: ['공포'], evidence: '' }).relevance, 0)
+  for (const options of [basic, adult]) {
+    const result = runRecommendation(text, v2, options)
+    assert.equal(result.status, 'honored')
+    assert.ok(result.appliedAxes.includes('공포'))
+    assert.ok(result.items.length)
+    for (const item of result.items)
+      assert.equal(v2.movies.find((m) => m.id === item.id).avoid_review.공포, 'safe')
+  }
+})
+
+test('an elementary school companion keeps warm recommendations all-ages', () => {
+  const text = '주말에 초등학생 아이랑 같이 볼 따뜻한 영화 추천해 주세요.'
+  assert.deepEqual(ratings(runRecommendation(text, v2, adult).items), ['ALL', 'ALL', 'ALL'])
 })

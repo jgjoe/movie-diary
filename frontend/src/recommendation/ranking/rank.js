@@ -8,9 +8,10 @@ function defaultToneFor(movie) {
   return Number(warm) - present.length
 }
 
-export function rank(pool, analysis) {
+export function rank(pool, analysis, mode) {
   const { topic, intent } = analysis
-  const preferences = preferencesFor(analysis)
+  const preferences = preferencesFor(analysis, mode)
+  const preferRated = mode === 'option1' && analysis.companion_child === false
   const known = intent !== '미정'
   const scored = pool
     .map(({ m, card }) => {
@@ -39,7 +40,12 @@ export function rank(pool, analysis) {
       return { m, card, score, direction, matches, tier, defaultTone }
     })
     .filter((row) => !known || row.direction)
-  scored.sort((a, b) => b.score - a.score || b.defaultTone - a.defaultTone || (a.m.id < b.m.id ? -1 : 1))
+  scored.sort((a, b) =>
+    b.score - a.score ||
+    b.defaultTone - a.defaultTone ||
+    (preferRated && Number(a.card.rating === 'ALL') - Number(b.card.rating === 'ALL')) ||
+    (a.m.id < b.m.id ? -1 : 1),
+  )
   const result = [],
     groups = new Set()
   for (const tier of [0, 1, 2, 3]) {
