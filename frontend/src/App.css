@@ -1705,9 +1705,22 @@ html {
   color: var(--text-2);
 }
 
+/* A modal <dialog> is fixed to the whole edge-to-edge viewport. Its insets
+   are pulled in past the status bar, the navigation bar and any side cutout,
+   so `margin: auto` centres it inside the safe area and the size caps below
+   are measured from that same area, even when the top and bottom insets
+   differ. With no insets it keeps the old 24px / 16px gap. */
 .sheet {
-  width: min(760px, calc(100% - 32px));
-  max-height: calc(100% - 48px);
+  --sheet-w: 760px;
+  --sheet-top: calc(env(safe-area-inset-top, 0px) + 24px);
+  --sheet-right: calc(env(safe-area-inset-right, 0px) + 16px);
+  --sheet-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  --sheet-left: calc(env(safe-area-inset-left, 0px) + 16px);
+  inset: var(--sheet-top) var(--sheet-right) var(--sheet-bottom) var(--sheet-left);
+  margin: auto;
+  width: min(var(--sheet-w), calc(100% - var(--sheet-left) - var(--sheet-right)));
+  max-width: none;
+  max-height: calc(100% - var(--sheet-top) - var(--sheet-bottom));
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
@@ -1801,7 +1814,7 @@ html {
   color: var(--text-3);
 }
 .sheet--info {
-  width: min(600px, calc(100% - 32px));
+  --sheet-w: 600px;
 }
 .info {
   position: relative;
@@ -1873,7 +1886,7 @@ html {
 }
 /* The OFL text in its own sheet: the whole sheet scrolls, the text wraps. */
 .sheet--license {
-  width: min(680px, calc(100% - 32px));
+  --sheet-w: 680px;
 }
 .license__lede {
   margin: 6px 0 0;
