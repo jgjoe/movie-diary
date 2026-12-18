@@ -526,7 +526,7 @@ function checkResponse(res, status, allowed = null, cache = 'no-store') {
   assert.equal(res.headers.get('Access-Control-Allow-Origin'), allowed)
   assert.equal(res.headers.get('Access-Control-Allow-Credentials'), null)
   assert.equal(res.headers.get('Vary'), status === 204
-    ? 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers' : 'Origin')
+    ? 'Origin, Sec-Fetch-Site, Access-Control-Request-Method, Access-Control-Request-Headers' : 'Origin, Sec-Fetch-Site')
   assert.equal(res.headers.get('Cache-Control'), cache)
   assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff')
 }

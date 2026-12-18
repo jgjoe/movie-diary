@@ -59,8 +59,8 @@ rank.js는 의도가 미정이고 명시 선호(requested)가 없을 때만 주�
 
 - 웹은 `Origin`이 요청 URL의 출처와 같고 `Sec-Fetch-Site`가 없거나 `same-origin`이어야 한다. `Origin`이 없으면 `same-origin`이 필수다.
 - Android는 `Origin: https://localhost`와 `Sec-Fetch-Site` 누락 또는 `cross-site` 조합만 허용한다. 실제 요청에서 허용된 Android 응답에만 오류를 포함해 `Access-Control-Allow-Origin: https://localhost`를 붙인다.
-- `OPTIONS`는 위 판정에 더해 명시적인 `Origin`과 정확한 `Access-Control-Request-Method`가 필요하다. 요청 헤더 목록은 생략하거나 추천 POST는 Content-Type, 영화 GET은 Accept만 지정할 수 있다. 성공하면 204로 허용 출처, 해당 메서드와 OPTIONS, 허용 헤더, `Access-Control-Max-Age: 7200`을 반환한다. `Vary`는 Origin, Access-Control-Request-Method, Access-Control-Request-Headers다.
-- 출처나 사전 요청 검증 실패는 403, 미지원 메서드는 405와 `Allow`로 응답하며 둘 다 출처 허용 헤더를 생략한다. 와일드카드와 자격 증명 허용 헤더는 사용하지 않는다. 모든 응답에 `nosniff`를 설정하고 사전 요청 성공 외에는 `Vary: Origin`을 적용한다. 영화 정보 성공 응답 외에는 모두 `Cache-Control: no-store`다.
+- `OPTIONS`는 위 판정에 더해 명시적인 `Origin`과 정확한 `Access-Control-Request-Method`가 필요하다. 요청 헤더 목록은 생략하거나 추천 POST는 Content-Type, 영화 GET은 Accept만 지정할 수 있다. 성공하면 204로 허용 출처, 해당 메서드와 OPTIONS, 허용 헤더, `Access-Control-Max-Age: 7200`을 반환한다. `Vary`는 Origin, Sec-Fetch-Site, Access-Control-Request-Method, Access-Control-Request-Headers다.
+- 출처나 사전 요청 검증 실패는 403, 미지원 메서드는 405와 `Allow`로 응답하며 둘 다 출처 허용 헤더를 생략한다. 와일드카드와 자격 증명 허용 헤더는 사용하지 않는다. 모든 응답에 `nosniff`를 설정하고 사전 요청 성공 외에는 `Vary: Origin, Sec-Fetch-Site`을 적용한다. 영화 정보 성공 응답 외에는 모두 `Cache-Control: no-store`다.
 
 서버는 16초 안에 응답한다. 규칙과 AI가 모두 아동 비동반으로 판단하고 제외·불확실성·교정이 없을 때만 `ai-tmdb`로 추천한다. TMDB 검색 전에 일기 복사·연락처·URL 등 부적절한 후보 제목을 거른다. 정규화 제목과 개봉 연도(±1)를 대조하고 adult 작품과 미확인·제한상영 등급을 제외한다. TMDB 한국 등급과 같은 ID의 KOFIC 검수 등급 중 더 엄격한 값을 적용한다. 이 경로의 ALL은 TMDB 한국 등급을 뜻하며 아동 동반 추천에는 사용하지 않는다. ID는 `tmdb-정수`다.
 

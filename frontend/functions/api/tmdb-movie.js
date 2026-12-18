@@ -10,7 +10,7 @@ export const adultIds = new Set([...catalogRatingByTmdbId].filter(([, rating]) =
 
 export function json(body, status = 200, headers = {}) {
   return Response.json(body, { status, headers: {
-    Vary: 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers,
+    Vary: 'Origin, Sec-Fetch-Site', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers,
   } })
 }
 
@@ -99,7 +99,7 @@ export async function preflight(request, method, header) {
     'Access-Control-Allow-Methods': method + ', OPTIONS',
     'Access-Control-Allow-Headers': header,
     'Access-Control-Max-Age': '7200',
-    Vary: 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers',
+    Vary: 'Origin, Sec-Fetch-Site, Access-Control-Request-Method, Access-Control-Request-Headers',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   } })
