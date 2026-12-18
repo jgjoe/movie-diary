@@ -1859,6 +1859,34 @@ html {
 .info__done {
   margin-top: 20px;
 }
+/* The OFL text in its own sheet: the whole sheet scrolls, the text wraps. */
+.sheet--license {
+  width: min(680px, calc(100% - 32px));
+}
+.license__lede {
+  margin: 6px 0 0;
+  padding-right: 40px;
+  font-size: 0.875rem;
+  color: var(--text-3);
+}
+.license__text {
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family: var(--font);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.license__status {
+  margin: 16px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--text-2);
+}
 .sheet__facts {
   display: grid;
   gap: 12px;

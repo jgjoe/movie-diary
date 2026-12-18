@@ -749,3 +749,51 @@ test('diary page is labelled for screen readers and protects what was being writ
   assert.match(busy, /<button type="submit" class="btn btn--lamp" disabled="">/)
   assert.match(busy, /role="status">일기를 읽고 어울리는 영화를 찾고 있어요…/)
 })
+
+test('Android app screens never mention a browser, a tab, site data or a new window', async () => {
+  const webOnly = /브라우저|이 탭을|사이트 데이터|새 창/
+  const { default: SiteFooter } = await load('SiteFooter')
+  const { default: JournalView } = await load('JournalView')
+  const { default: DiaryComposer } = await load('DiaryComposer')
+  const { default: MovieDialog } = await load('MovieDialog')
+  const film = {
+    ...createBrowseIndex(catalogData, basic).get('movie-001'),
+    ott: { flatrate: ['넷플릭스'], rent: [] },
+    justWatchLink: 'https://www.themoviedb.org/movie/77/watch?locale=KR',
+  }
+  const composer = { value: '', onChange() {}, onSubmit() {}, textareaRef: { current: null } }
+  const journal = { entries: [], storageOk: false, onDelete() {}, onDeleteAll() {}, onWrite() {} }
+  const screens = (app) => [
+    render(SiteFooter, { online: true, adultCount: 25, app }),
+    render(SiteFooter, { online: false, adultCount: 25, app }),
+    render(JournalView, { ...journal, app }),
+    render(DiaryComposer, { ...composer, online: true, app }),
+    render(DiaryComposer, { ...composer, online: false, app }),
+    render(MovieDialog, { movie: film, onClose() {}, app }),
+  ]
+  const app = screens(true)
+  for (const html of app) assert.doesNotMatch(html, webOnly)
+  assert.match(app[0], /앱을 닫을 때까지만/)
+  assert.match(app[0], /Google Drive/)
+  assert.match(app[0], /기기 설정에서 앱 데이터를 지우거나 앱을 삭제하면/)
+  assert.match(app[0], /일기는 이 기기에만 저장돼요/)
+  assert.match(app[2], /일기장은 이 기기의 앱 안에만 저장돼요/)
+  assert.match(app[5], /aria-label="키노라이츠에서 찾기 \(앱 밖에서 열림\)"/)
+  assert.match(app[5], /<span class="sr-only"> \(앱 밖에서 열림\)<\/span>/)
+  // The web build keeps its words, and every screen still says them.
+  const web = screens(false)
+  assert.match(web[0], /이 탭을 닫을 때까지만/)
+  assert.match(web[2], /일기장은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라져요./)
+  assert.match(web[5], /aria-label="키노라이츠에서 찾기 \(새 창\)"/)
+  assert.match(web[5], /새 창에서 열려요. 영화 제목과 개봉 연도만 넘기고 일기는 넘기지 않아요./)
+  assert.match(web[5], /<span class="sr-only"> \(새 창\)<\/span>/)
+})
+
+test('the font licence opens in a labelled sheet, not over the page', async () => {
+  const { default: SiteFooter } = await load('SiteFooter')
+  const html = render(SiteFooter, { online: false, adultCount: 25 })
+  assert.match(html, /<a href="\/FONT-LICENSES\.txt" class="site-footer__link" aria-haspopup="dialog">SIL Open Font License 1\.1<\/a>/)
+  assert.match(html, /<dialog class="sheet sheet--license" aria-labelledby="license-title">/)
+  assert.match(html, /<h2 id="license-title" class="sheet__title">글꼴 라이선스<\/h2>/)
+  assert.match(html, /aria-label="닫기"/)
+})

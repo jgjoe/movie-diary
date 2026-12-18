@@ -1,3 +1,5 @@
+import { adultPrefFailure } from './appCopy.js'
+
 // Korean theatrical ratings as the site shows them, and the one browser-only
 // preference that widens the list to adult-rated (청소년관람불가) films.
 
@@ -26,10 +28,8 @@ export function loadAdultPref(storage) {
   }
 }
 
-export function adultPrefFailureMessage(on) {
-  return on
-    ? '설정을 저장하지 못해 새로고침 전까지만 적용돼요.'
-    : '꺼 둔 설정을 저장하지 못했어요. 새로고침하면 다시 켜질 수 있어요.'
+export function adultPrefFailureMessage(on, app = false) {
+  return adultPrefFailure(on, app)
 }
 
 export function saveAdultPref(storage, on) {

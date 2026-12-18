@@ -1,5 +1,7 @@
 // Plain helpers for the today screen's wording, kept out of JSX so the
 // node:test suite can check them.
+import { IS_ANDROID_APP } from '../lib/features.js'
+import { fallbackNotice, privacyNote } from './appCopy.js'
 
 // The diary on the page differs from the one the shown result was read from.
 export function isDiaryDirty(session, draft) {
@@ -27,7 +29,7 @@ export const LOADING_COPY = {
   rating: '관람등급 설정에 맞춰 다시 고르고 있어요…',
 }
 
-export const FALLBACK_NOTICE = 'AI 연결이 잠시 바빠서 이 브라우저 안 목록으로 골랐어요.'
+export const FALLBACK_NOTICE = fallbackNotice(IS_ANDROID_APP)
 
 const count = ['', '한', '두', '세']
 
@@ -39,8 +41,4 @@ export function onlyThese(n) {
 export const ORDINALS = ['첫 번째', '두 번째', '세 번째']
 
 // One line under the diary page. Only online builds send the diary anywhere.
-export const PRIVACY_NOTE = {
-  online:
-    '일기는 이 브라우저에만 저장돼요. 추천할 때만 AI가 읽고 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.',
-  local: '일기는 이 브라우저에만 저장되고, 추천도 이 브라우저 안에서 골라요.',
-}
+export const PRIVACY_NOTE = privacyNote(IS_ANDROID_APP)

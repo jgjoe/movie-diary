@@ -8,6 +8,7 @@ import BrowseView from './components/BrowseView.jsx'
 import { isDiaryDirty } from './components/screeningCopy.js'
 import RatingSetting from './components/RatingSetting.jsx'
 import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
+import { saveFailedMessage } from './components/appCopy.js'
 import { followUpOptions, nextRerollState, recalcWith, rerollRequest, rerollState, sessionSafety } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
 import { correctionAxes } from './lib/prototypeRecommender.js'
@@ -16,6 +17,8 @@ import { meetsSessionSafety } from './recommendation/ranking/safetyFilter.js'
 import { recommendHybrid } from './lib/hybridRecommender.js'
 import { loadDraft, saveDraft } from './lib/draftStore.js'
 import { tabFromSearch, tabHref } from './lib/tabs.js'
+import { IS_ANDROID_APP } from './lib/features.js'
+import { bindAndroidBack, decideBack, openDialogs, pushTrail } from './lib/androidBack.js'
 import {
   createEntry,
   loadHistory,
@@ -25,8 +28,7 @@ import {
   upsertEntry,
 } from './lib/diaryStore.js'
 
-const SAVE_FAILED =
-  '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 막혀 있어요. 오래된 일기를 지운 뒤 다시 해 주세요.'
+const SAVE_FAILED = saveFailedMessage(IS_ANDROID_APP)
 const UPDATE_FAILED =
   '다시 고른 영화를 일기장에 넣지 못했어요. 일기장에는 전에 담은 영화가 그대로 있어요.'
 const DELETE_FAILED = '저장 공간을 쓸 수 없어 일기를 지우지 못했어요.'
@@ -70,6 +72,12 @@ export default function App() {
   )
   const index = useMemo(() => createBrowseIndex(catalogData, catalogOptions), [catalogOptions])
   const [tab, setTab] = useState(() => tabFromSearch(window.location.search))
+  // Tabs visited before this one, for the Android back button.
+  const trailRef = useRef([])
+  const tabRef = useRef(tab)
+  useEffect(() => {
+    tabRef.current = tab
+  }, [tab])
   const [draft, setDraft] = useState(() => loadDraft())
   const [browseFilters, setBrowseFilters] = useState({ query: '', picked: 'any' })
   // One session = one submitted diary, its result, at most one correction and
@@ -269,7 +277,7 @@ export default function App() {
     includeAdultRef.current = on
     setIncludeAdultRated(on)
     const stored = saveAdultPref(storage, on)
-    setAdultPrefWarning(stored ? null : adultPrefFailureMessage(on))
+    setAdultPrefWarning(stored ? null : adultPrefFailureMessage(on, IS_ANDROID_APP))
     const pending = opRef.current?.kind === 'submit' ? opRef.current.diary : null
     cancel()
     // Drop both visible adult tickets before another submit can interrupt.
@@ -331,10 +339,35 @@ export default function App() {
 
   const changeTab = (next) => {
     if (next !== tab) window.history.pushState(null, '', tabHref(window.location.href, next))
+    trailRef.current = pushTrail(trailRef.current, tab, next)
     setTab(next)
     setJournalError(null)
     window.scrollTo({ top: 0 })
   }
+
+  // Android back: top sheet, then the previous tab, then out of the app.
+  // Going back replaces the URL instead of growing the history.
+  useEffect(() => {
+    if (!IS_ANDROID_APP) return undefined
+    return bindAndroidBack((plugin) => {
+      const action = decideBack({
+        openDialogs: openDialogs(document),
+        trail: trailRef.current,
+        tab: tabRef.current,
+      })
+      if (action.type === 'close-dialog') {
+        action.dialog.close()
+      } else if (action.type === 'tab') {
+        trailRef.current = action.trail
+        window.history.replaceState(null, '', tabHref(window.location.href, action.tab))
+        setTab(action.tab)
+        setJournalError(null)
+        window.scrollTo({ top: 0 })
+      } else {
+        Promise.resolve(plugin.exitApp()).catch(() => {})
+      }
+    })
+  }, [])
 
   return (
     <div className="app">
