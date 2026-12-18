@@ -2,10 +2,7 @@ import { useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { AI_ENABLED, IS_ANDROID_APP } from '../lib/features.js'
 import { footerNotice, privacySections } from './appCopy.js'
-
-// The licence file is read once per page load; a failed read is retried the
-// next time the sheet opens.
-let licenseText = null
+import { createLicenseLoader } from '../lib/fontLicense.js'
 
 const hangul = /[가-힣]/
 
@@ -28,6 +25,19 @@ function reflow(text) {
   }
   return out.join('\n')
 }
+
+const licenseHref = `${import.meta.env.BASE_URL}FONT-LICENSES.txt`
+
+// One shared read per page load; a failed read is retried the next time the
+// sheet opens.
+const licenseLoader = createLicenseLoader(() =>
+  fetch(licenseHref, { credentials: 'omit' })
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status))
+      return r.text()
+    })
+    .then(reflow),
+)
 
 function LicenseSheet({ sheetRef, status, text }) {
   const close = () => sheetRef.current?.close()
@@ -70,12 +80,14 @@ function LicenseSheet({ sheetRef, status, text }) {
 export default function SiteFooter({ online = AI_ENABLED, adultCount = 25, app = IS_ANDROID_APP }) {
   const ref = useRef(null)
   const licenseRef = useRef(null)
-  const [license, setLicense] = useState(() =>
-    licenseText === null ? { status: 'idle', text: '' } : { status: 'ready', text: licenseText },
-  )
+  // Only the latest open may report a failure.
+  const licenseRequest = useRef(0)
+  const [license, setLicense] = useState(() => {
+    const text = licenseLoader.cached()
+    return text === null ? { status: 'idle', text: '' } : { status: 'ready', text }
+  })
   const close = () => ref.current?.close()
   const base = import.meta.env.BASE_URL
-  const licenseHref = `${base}FONT-LICENSES.txt`
 
   // A same-host link would replace the app's WebView, so the text opens in a
   // sheet. Modified clicks on the web still open the plain file.
@@ -83,21 +95,21 @@ export default function SiteFooter({ online = AI_ENABLED, adultCount = 25, app =
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
     e.preventDefault()
     licenseRef.current?.showModal()
-    if (licenseText !== null) {
-      setLicense({ status: 'ready', text: licenseText })
+    const ready = licenseLoader.cached()
+    if (ready !== null) {
+      setLicense({ status: 'ready', text: ready })
       return
     }
+    const request = ++licenseRequest.current
     setLicense({ status: 'loading', text: '' })
-    fetch(licenseHref, { credentials: 'omit' })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status))
-        return r.text()
-      })
-      .then((raw) => {
-        licenseText = reflow(raw)
-        setLicense({ status: 'ready', text: licenseText })
-      })
-      .catch(() => setLicense({ status: 'error', text: '' }))
+    licenseLoader.load().then(
+      (text) => setLicense({ status: 'ready', text }),
+      () => {
+        // A late failure never replaces a text that has since arrived.
+        if (request === licenseRequest.current && licenseLoader.cached() === null)
+          setLicense({ status: 'error', text: '' })
+      },
+    )
   }
 
   return (

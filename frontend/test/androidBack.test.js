@@ -69,13 +69,49 @@ test('the back listener is bound lazily and removed on cleanup', async () => {
   assert.equal(plugin.removed, 1)
 })
 
-test('cleanup before the plugin loads still removes the listener, and a load failure is quiet', async () => {
+test('cleanup before the plugin loads never registers, and a load failure is quiet', async () => {
   const plugin = fakePlugin()
-  const stop = bindAndroidBack(() => {}, async () => plugin)
+  let release
+  const gate = new Promise((r) => { release = r })
+  const seen = []
+  const stop = bindAndroidBack(() => seen.push('back'), () => gate.then(() => plugin))
   stop()
+  release()
   await settle()
-  assert.equal(plugin.removed, 1)
+  assert.equal(plugin.listeners.length, 0)
+  assert.equal(plugin.removed, 0)
   const quiet = bindAndroidBack(() => {}, async () => { throw new Error('not native') })
   await settle()
   quiet()
+})
+
+test('cleanup while the listener registers removes it and runs nothing', async () => {
+  const plugin = fakePlugin()
+  let resolveHandle
+  plugin.App.addListener = (event, fn) => {
+    plugin.listeners.push({ event, fn })
+    return new Promise((r) => { resolveHandle = r })
+  }
+  const seen = []
+  const stop = bindAndroidBack(() => seen.push('back'), async () => plugin)
+  await settle()
+  assert.equal(plugin.listeners.length, 1)
+  stop()
+  plugin.listeners[0].fn()
+  resolveHandle({ remove: () => { plugin.removed += 1 } })
+  await settle()
+  assert.equal(plugin.removed, 1)
+  assert.deepEqual(seen, [])
+})
+
+test('a back press delivered after cleanup is ignored', async () => {
+  const plugin = fakePlugin()
+  const seen = []
+  const stop = bindAndroidBack(() => seen.push('back'), async () => plugin)
+  await settle()
+  stop()
+  // The native side may still hold the callback for a moment.
+  plugin.listeners[0].fn()
+  assert.deepEqual(seen, [])
+  assert.equal(plugin.removed, 1)
 })

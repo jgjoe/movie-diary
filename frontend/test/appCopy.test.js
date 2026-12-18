@@ -105,8 +105,10 @@ test('privacy.html carries the same transfer table and makes no outside request'
     'android:allowBackup="false"', 'dataExtractionRules', 'Google Drive', '기기 간 전송', '제23조', 'image.tmdb.org',
     '청소년관람불가 영화는 포스터를 불러오지 않아요', 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     'JustWatch', 'KOFIC', '만 14세 이상', '영화 제목(네이버는 개봉 연도 포함)만', 'Cloudflare Pages가 접속 기록',
+    '추천 버튼을 누를 때, 그리고 추천을 기다리거나 결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때 아래와 같이 일기를 보내요.',
     '<strong>웹:</strong>', '<strong>Android 앱:</strong>', 'github.com/jgjoe/movie-diary', 'href="./">← 오늘극장으로 돌아가기',
   ]) assert.ok(html.includes(needle), needle)
+  assert.doesNotMatch(html, /누를 때만|추천할 때만/)
   // Only same-site files load; outside addresses appear as links alone.
   assert.doesNotMatch(html, /<script|<iframe|<img|@import|url\(/i)
   assert.doesNotMatch(html, /\bsrc=/i)

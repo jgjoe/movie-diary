@@ -35,20 +35,31 @@ export function openDialogs(doc = globalThis.document) {
 // Registers onBack(plugin) for the hardware back button and returns the
 // cleanup. Only the Android build calls it; the plugin is loaded lazily so
 // the web bundle and node tests never touch Capacitor.
-export function bindAndroidBack(onBack, load = () => import('@capacitor/app')) {
+export function bindAndroidBack(onBack, loadApp = () => import('@capacitor/app')) {
   let handle = null
-  let done = false
+  let disposed = false
   Promise.resolve()
-    .then(load)
-    .then(({ App }) => App.addListener('backButton', () => onBack(App)))
+    .then(loadApp)
+    .then(({ App }) => {
+      // Cleaned up while the plugin loaded: never register at all.
+      if (disposed) return null
+      return App.addListener('backButton', () => {
+        if (disposed) return
+        onBack(App)
+      })
+    })
     .then((h) => {
-      if (done) h.remove()
-      else handle = h
+      if (!h) return
+      if (disposed) {
+        h.remove?.()
+        return
+      }
+      handle = h
     })
     .catch(() => {})
   return () => {
-    done = true
-    handle?.remove()
+    disposed = true
+    handle?.remove?.()
     handle = null
   }
 }

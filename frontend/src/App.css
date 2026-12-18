@@ -2325,6 +2325,14 @@ html {
   .info {
     padding: 20px 18px;
   }
+  /* The licence link opens a sheet: a full 44px target on touch screens. */
+  .site-footer__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+  }
   .sheet__close {
     top: 6px;
     right: 6px;
