@@ -12,7 +12,7 @@ import {
   encodeSafePoolCompact, validateStepBPicks, computeHybridAvoidStatus, sanitizeReason,
   sanitizeExcludeTitles, matchTmdbCandidate, extractKrCert, normalizeTitle, sanitizeTmdbSearchQuery, stricterRating,
 } from '../../src/recommendation/hybrid/hybridProtocol.js'
-import { json, requestGuard, tmdb, movieDetails, assets, catalogRatingByTmdbId } from './tmdb-movie.js'
+import { json, requestGuard, preflight, tmdb, movieDetails, assets, catalogRatingByTmdbId } from './tmdb-movie.js'
 
 const catalog = new FixtureMovieCatalog(data)
 const movies = catalog.discover()
@@ -162,9 +162,11 @@ async function free(env, input, signals, candidates, remaining) {
 
 export async function onRequestPost({ request, env }) {
   const deadline = Date.now() + 16000
+  return guard(request, deadline, () => recommend(request, env, deadline))
+}
+
+async function recommend(request, env, deadline) {
   const remaining = () => deadline - Date.now()
-  const error = await guard(request, deadline)
-  if (error) return error
   if (!env?.AI?.run || !env.TMDB_API_KEY) return json({ error: 'ai_unavailable' }, 503)
   let input
   try {
@@ -199,4 +201,7 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'ai_unavailable' }, 503)
   }
 }
-export const onRequest = onRequestPost
+
+export const onRequestOptions = ({ request }) => preflight(request, 'POST', 'Content-Type')
+export const onRequest = context => context.request.method === 'OPTIONS'
+  ? onRequestOptions(context) : onRequestPost(context)
