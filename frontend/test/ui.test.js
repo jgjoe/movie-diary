@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { act, createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { loadHistory } from '../src/lib/diaryStore.js'
+import { STORAGE_KEY, loadHistory, removeEntry, saveHistory } from '../src/lib/diaryStore.js'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { catalogData, createBrowseIndex } from '../src/lib/catalog.js'
 import { runRecommendation } from '../src/lib/prototypeRecommender.js'
@@ -85,7 +85,11 @@ function mount(t, Component) {
     localStorage: memoryStorage({ [ADULT_PREF_KEY]: '1' }),
     sessionStorage: memoryStorage({ [DRAFT_KEY]: tired }),
     HTMLIFrameElement: class {}, location: { search: '', href: 'https://example.com/' },
-    history: { pushState() {} }, scrollTo() {}, addEventListener() {}, removeEventListener() {},
+    history: { pushState() {} }, scrollTo() {},
+    // Kept so a test can play another tab's storage event.
+    listeners: {},
+    addEventListener(type, fn) { (this.listeners[type] ??= new Set()).add(fn) },
+    removeEventListener(type, fn) { this.listeners[type]?.delete(fn) },
   }
   const doc = { nodeType: 9, addEventListener() {} }
   const root = createRoot({ nodeType: 1, tagName: 'DIV', ownerDocument: doc, addEventListener() {} })
@@ -852,4 +856,50 @@ test('the privacy sheet links the full policy and the contact route in both buil
   assert.match(web, /href="\/privacy\.html" target="_blank" rel="noopener noreferrer">개인정보처리방침 전문/)
   assert.match(web, /<span class="sr-only"> \(새 창\)<\/span>/)
   assert.match(web, /‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요/)
+})
+
+for (const how of ['delete one', 'clear all']) {
+  test(`another tab's ${how} drops the open result and draft here and nothing is resent`, async (t) => {
+    const { get, browser } = await startSession(t)
+    act(() => get('onSave').onSave())
+    assert.equal(loadHistory(browser.localStorage).length, 1)
+    // The other tab writes the shared storage; this tab only hears the event.
+    const area = browser.localStorage
+    let key = STORAGE_KEY
+    if (how === 'delete one') {
+      const [entry] = loadHistory(area)
+      saveHistory(area, removeEntry(loadHistory(area), entry.id))
+    } else {
+      area.map.clear()
+      key = null
+    }
+    act(() => {
+      for (const fn of browser.listeners.storage ?? []) fn({ key, storageArea: area })
+    })
+    assert.equal(get('onSave'), undefined)
+    assert.equal(get('onSubmit').value, '')
+    assert.equal(browser.sessionStorage.getItem(DRAFT_KEY), null)
+    assert.equal(get('journalCount').journalCount, 0)
+    let sent = 0
+    browser.recommend = () => {
+      sent += 1
+      return Promise.reject(new Error('must not be called'))
+    }
+    await act(() => get('adultCount').onChange(false))
+    await act(() => get('adultCount').onChange(true))
+    assert.equal(sent, 0)
+  })
+}
+
+test('a storage event for another key or another storage area changes nothing', async (t) => {
+  const { get, browser } = await startSession(t)
+  act(() => get('onSave').onSave())
+  act(() => {
+    for (const fn of browser.listeners.storage ?? []) {
+      fn({ key: DRAFT_KEY, storageArea: browser.localStorage })
+      fn({ key: null, storageArea: browser.sessionStorage })
+    }
+  })
+  assert.equal(get('onSave').saved, true)
+  assert.notEqual(get('onSubmit').value, '')
 })

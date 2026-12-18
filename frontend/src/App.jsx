@@ -25,6 +25,7 @@ import {
   newEntryId,
   removeEntry,
   saveHistory,
+  STORAGE_KEY,
   upsertEntry,
 } from './lib/diaryStore.js'
 
@@ -96,6 +97,16 @@ export default function App() {
   const headingRef = useRef(null)
   const textareaRef = useRef(null)
   const pendingFocus = useRef(false)
+  // The latest session and draft, for handlers that outlive a render (another
+  // tab's storage event, a delete while a request is out).
+  const sessionRef = useRef(session)
+  const draftRef = useRef(draft)
+  useEffect(() => {
+    sessionRef.current = session
+  }, [session])
+  useEffect(() => {
+    draftRef.current = draft
+  }, [draft])
 
   useEffect(() => saveDraft(draft), [draft])
 
@@ -135,11 +146,11 @@ export default function App() {
 
   // Every new request aborts the one still out: repeated clicks, a new diary,
   // a correction, a reroll or a flipped rating switch.
-  const cancel = () => {
+  const cancel = useCallback(() => {
     opRef.current?.controller.abort()
     opRef.current = null
     setBusy(null)
-  }
+  }, [])
 
   // Resolves to the result, or null when a later action superseded this one.
   const ask = async (kind, diary, request = {}) => {
@@ -331,18 +342,49 @@ export default function App() {
   // Deleting a diary also drops everything that still holds its text, so a
   // later rating switch or request can never send it again: the open result,
   // a request still out for it, and a draft with the same words.
-  const forget = (deleted, dropSession) => {
-    const gone = new Set(deleted.map((entry) => entry.diary))
-    const same = (text) => typeof text === 'string' && gone.has(text.trim())
-    const drop = dropSession || (session !== null && same(session.diary))
-    const op = opRef.current
-    if (op && (same(op.diary) || (drop && op.kind !== 'submit'))) cancel()
-    if (drop) {
-      setSession(null)
-      setSaveError(null)
+  const forget = useCallback(
+    (deleted, dropSession) => {
+      const gone = new Set(deleted.map((entry) => entry.diary))
+      const same = (text) => typeof text === 'string' && gone.has(text.trim())
+      const open = sessionRef.current
+      const drop = dropSession || (open !== null && same(open.diary))
+      const op = opRef.current
+      if (op && (same(op.diary) || (drop && op.kind !== 'submit'))) cancel()
+      if (drop) {
+        setSession(null)
+        setSaveError(null)
+      }
+      if (same(draftRef.current)) setDraft('')
+    },
+    [cancel],
+  )
+
+  // Another tab changed the journal: show its list, and drop whatever here
+  // still holds a diary it deleted. Clearing the whole storage clears all.
+  useEffect(() => {
+    if (!storage) return undefined
+    const onStorage = (e) => {
+      if (e.key !== STORAGE_KEY && e.key !== null) return
+      if (e.storageArea && e.storageArea !== storage) return
+      const prev = entriesRef.current
+      const next = loadHistory(storage)
+      entriesRef.current = next
+      setEntries(next)
+      if (e.key === null) {
+        cancel()
+        setSession(null)
+        setSaveError(null)
+        setDraft('')
+        return
+      }
+      const kept = new Set(next.map((entry) => entry.id))
+      const removed = prev.filter((entry) => !kept.has(entry.id))
+      if (removed.length)
+        forget(removed, removed.some((entry) => entry.id === sessionRef.current?.id))
     }
-    if (same(draft)) setDraft('')
-  }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [storage, cancel, forget])
 
   const startNew = () => {
     cancel()
