@@ -4,6 +4,8 @@ import MovieDialog from './MovieDialog.jsx'
 import { splitReason } from '../lib/prototypeRecommender.js'
 import { axisPhrase } from '../lib/axisLabels.js'
 import { mergeMovie } from '../lib/movieMedia.js'
+import { IS_ANDROID_APP } from '../lib/features.js'
+import { journalNote } from './appCopy.js'
 
 function removedMark(entry) {
   if (entry.status === 'unconfirmed')
@@ -146,8 +148,10 @@ export default function JournalView({
   onDeleteAll,
   onWrite,
   metaFor = () => null,
+  app = IS_ANDROID_APP,
 }) {
   const [confirmAll, setConfirmAll] = useState(false)
+  const note = journalNote(app)
   // A kept film opens with what the journal stored, filled in from today's
   // catalog card when the film is still on the list.
   const [openMovie, setOpenMovie] = useState(null)
@@ -173,11 +177,11 @@ export default function JournalView({
       <div className="device-note">
         <HardDrive size={18} aria-hidden="true" />
         <p>
-          일기장은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라져요.
+          {note.where}
           {!storageOk && (
             <strong className="device-note__warn">
               {' '}
-              지금은 이 브라우저에 저장할 수 없어 일기를 담거나 지울 수 없어요.
+              {note.blocked}
             </strong>
           )}
         </p>

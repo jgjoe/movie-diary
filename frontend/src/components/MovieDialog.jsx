@@ -6,7 +6,8 @@ import { MovieMeta } from './Ticket.jsx'
 import { buildOttSearchLinks } from '../lib/ottSearchLinks.js'
 import { mergeMovie, ottOffer, posterSrc } from '../lib/movieMedia.js'
 import { splitReason } from '../lib/prototypeRecommender.js'
-import { tmdbMovieUrl } from '../lib/features.js'
+import { IS_ANDROID_APP, tmdbMovieUrl } from '../lib/features.js'
+import { externalLinkCopy } from './appCopy.js'
 import tmdbIds from '../data/catalogTmdbIds.json' with { type: 'json' }
 
 const directionLabel = {
@@ -42,7 +43,7 @@ function useTmdbExtra(movie) {
   return url ? (fetched.get(url) ?? null) : null
 }
 
-export default function MovieDialog({ movie: base, onClose }) {
+export default function MovieDialog({ movie: base, onClose, app = IS_ANDROID_APP }) {
   const ref = useRef(null)
   const extra = useTmdbExtra(base)
   const movie = base ? mergeMovie(base, extra) : null
@@ -54,6 +55,7 @@ export default function MovieDialog({ movie: base, onClose }) {
     if (!base && dialog.open) dialog.close()
   }, [base])
 
+  const external = externalLinkCopy(app)
   const links = movie ? buildOttSearchLinks({ title: movie.title, year: movie.year }) : []
   const topics = Array.isArray(movie?.topics) ? movie.topics : []
   const when = (Array.isArray(movie?.directions) ? movie.directions : [])
@@ -126,7 +128,7 @@ export default function MovieDialog({ movie: base, onClose }) {
               <h3 id="watch-title" className="watch__title">
                 볼 수 있는 곳
               </h3>
-              <WatchOffer movie={movie} />
+              <WatchOffer movie={movie} app={app} />
               {links.length > 0 && (
                 <>
                   <div className="watch__links">
@@ -137,14 +139,14 @@ export default function MovieDialog({ movie: base, onClose }) {
                         href={l.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`${l.label}에서 찾기 (새 창)`}
+                        aria-label={`${l.label}에서 찾기 (${external.mark})`}
                       >
                         {l.label}에서 찾기
                         <ExternalLink size={14} aria-hidden="true" />
                       </a>
                     ))}
                   </div>
-                  <p className="watch__hint">새 창에서 열려요. 영화 제목과 개봉 연도만 넘기고 일기는 넘기지 않아요.</p>
+                  <p className="watch__hint">{external.hint}</p>
                 </>
               )}
             </section>

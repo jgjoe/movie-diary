@@ -1,11 +1,13 @@
 import { ExternalLink } from 'lucide-react'
 import { ottOffer, watchLink } from '../lib/movieMedia.js'
+import { IS_ANDROID_APP } from '../lib/features.js'
+import { externalLinkCopy } from './appCopy.js'
 
 const heading = { flatrate: '구독으로 볼 수 있어요', rent: '대여로 볼 수 있어요' }
 
 // Korean streaming services from TMDB's JustWatch data: subscriptions first,
 // rentals only when no subscription has the film.
-export default function WatchOffer({ movie, compact = false }) {
+export default function WatchOffer({ movie, compact = false, app = IS_ANDROID_APP }) {
   const offer = ottOffer(movie?.ott)
   if (!offer) return null
   const link = watchLink(movie)
@@ -30,7 +32,7 @@ export default function WatchOffer({ movie, compact = false }) {
             <a className="ott__link" href={link} target="_blank" rel="noopener noreferrer">
               가격·화질 더 보기
               <ExternalLink size={13} aria-hidden="true" />
-              <span className="sr-only"> (새 창)</span>
+              <span className="sr-only"> ({externalLinkCopy(app).mark})</span>
             </a>
           </>
         )}

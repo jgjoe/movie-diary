@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { act, createElement as h, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { loadHistory } from '../src/lib/diaryStore.js'
+import { STORAGE_KEY, loadHistory, removeEntry, saveHistory } from '../src/lib/diaryStore.js'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { catalogData, createBrowseIndex } from '../src/lib/catalog.js'
 import { runRecommendation } from '../src/lib/prototypeRecommender.js'
@@ -85,7 +85,11 @@ function mount(t, Component) {
     localStorage: memoryStorage({ [ADULT_PREF_KEY]: '1' }),
     sessionStorage: memoryStorage({ [DRAFT_KEY]: tired }),
     HTMLIFrameElement: class {}, location: { search: '', href: 'https://example.com/' },
-    history: { pushState() {} }, scrollTo() {}, addEventListener() {}, removeEventListener() {},
+    history: { pushState() {} }, scrollTo() {},
+    // Kept so a test can play another tab's storage event.
+    listeners: {},
+    addEventListener(type, fn) { (this.listeners[type] ??= new Set()).add(fn) },
+    removeEventListener(type, fn) { this.listeners[type]?.delete(fn) },
   }
   const doc = { nodeType: 9, addEventListener() {} }
   const root = createRoot({ nodeType: 1, tagName: 'DIV', ownerDocument: doc, addEventListener() {} })
@@ -278,12 +282,16 @@ test('a failed rating recalculation still closes the session when off', async (t
 })
 
 for (const action of ['onCorrect', 'onReroll']) {
-  test(`deletion survives a pending ${action}`, async (t) => {
+  test(`deleting the diary cancels a pending ${action} and drops its result and draft`, async (t) => {
     const { get, browser, first } = await startSession(t)
     act(() => get('onSave').onSave())
     assert.equal(get('onSave').saved, true)
     const response = Promise.withResolvers()
-    browser.recommend = () => response.promise
+    let signal
+    browser.recommend = (_, options) => {
+      signal = options.signal
+      return response.promise
+    }
     let pending
     act(() => { pending = get(action)[action](['공포']) })
     act(() => get('onOpenJournal').onOpenJournal())
@@ -292,13 +300,17 @@ for (const action of ['onCorrect', 'onReroll']) {
       if (action === 'onCorrect') journal.onDelete(journal.entries[0].id)
       else journal.onDeleteAll()
     })
+    assert.equal(signal.aborted, true)
     await act(async () => {
       response.resolve(first)
       await pending
     })
     assert.deepEqual(loadHistory(browser.localStorage), [])
+    assert.deepEqual(get('onDelete').entries, [])
     act(() => get('onWrite').onWrite())
-    assert.equal(get('onSave').saved, false)
+    assert.equal(get('onSave'), undefined)
+    assert.equal(get('onSubmit').value, '')
+    assert.equal(browser.sessionStorage.getItem(DRAFT_KEY), null)
   })
 }
 
@@ -521,7 +533,11 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(local, /청소년관람불가 영화 25편/)
   assert.match(local, /아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만/)
   assert.match(local, /만 14세 이상/)
-  assert.doesNotMatch(local, /<img\b|\b(?:src|href)="https?:\/\//)
+  assert.doesNotMatch(local, /<img\b|\bsrc="https?:\/\//)
+  // The only outside address is the contact link; the web policy stays on site.
+  const outside = (html) => [...html.matchAll(/\bhref="(https?:\/\/[^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(outside(local), ['https://github.com/jgjoe/movie-diary/issues'])
+  assert.match(local, /<a class="btn btn--ghost btn--sm" href="\/privacy\.html" target="_blank" rel="noopener noreferrer">/)
 
   const online = render(SiteFooter, { online: true, adultCount: 25 })
   assert.match(online, /<img src="\/tmdb\.svg" alt="TMDB"/)
@@ -530,13 +546,14 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /관람등급 · 영화진흥위원회\(KOFIC\)·TMDB 기준/)
   assert.match(online, /보내는 항목.*입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목\(다시 고르기·다른 영화 보기 시\), 아동 동반 조건 유지 여부/)
   assert.doesNotMatch(local, /보내는 항목|이미 보여 드린 영화 식별자/)
-  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도/)
+  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꾸면\(오늘·둘러보기 화면 모두\) 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
     'privacyquestions@cloudflare.com', '미국', 'HTTPS', '저장하지 않고 AI 학습에도 쓰지 않아요',
     'image.tmdb.org', 'Cloudflare Pages', '만 14세 이상', '광고',
   ]) assert.ok(online.includes(needle), needle)
-  assert.doesNotMatch(online, /\b(?:src|href)="https?:\/\//)
+  assert.doesNotMatch(online, /\bsrc="https?:\/\//)
+  assert.deepEqual(outside(online), ['https://github.com/jgjoe/movie-diary/issues'])
 })
 
 test('browse counts 155 or 180 films and offers the adult filter only when on', async () => {
@@ -748,4 +765,141 @@ test('diary page is labelled for screen readers and protects what was being writ
   const busy = render(DiaryComposer, { ...props, value: '오늘', busy: true })
   assert.match(busy, /<button type="submit" class="btn btn--lamp" disabled="">/)
   assert.match(busy, /role="status">일기를 읽고 어울리는 영화를 찾고 있어요…/)
+})
+
+test('Android app screens never mention a browser, a tab, site data or a new window', async () => {
+  const webOnly = /브라우저|이 탭을|사이트 데이터|새 창/
+  const { default: SiteFooter } = await load('SiteFooter')
+  const { default: JournalView } = await load('JournalView')
+  const { default: DiaryComposer } = await load('DiaryComposer')
+  const { default: MovieDialog } = await load('MovieDialog')
+  const film = {
+    ...createBrowseIndex(catalogData, basic).get('movie-001'),
+    ott: { flatrate: ['넷플릭스'], rent: [] },
+    justWatchLink: 'https://www.themoviedb.org/movie/77/watch?locale=KR',
+  }
+  const composer = { value: '', onChange() {}, onSubmit() {}, textareaRef: { current: null } }
+  const journal = { entries: [], storageOk: false, onDelete() {}, onDeleteAll() {}, onWrite() {} }
+  const screens = (app) => [
+    render(SiteFooter, { online: true, adultCount: 25, app }),
+    render(SiteFooter, { online: false, adultCount: 25, app }),
+    render(JournalView, { ...journal, app }),
+    render(DiaryComposer, { ...composer, online: true, app }),
+    render(DiaryComposer, { ...composer, online: false, app }),
+    render(MovieDialog, { movie: film, onClose() {}, app }),
+  ]
+  const app = screens(true)
+  for (const html of app) assert.doesNotMatch(html, webOnly)
+  assert.match(app[0], /앱을 닫을 때까지만/)
+  assert.match(app[0], /Google Drive/)
+  assert.match(app[0], /기기 설정에서 앱 데이터를 지우거나 앱을 삭제하면/)
+  assert.match(app[0], /일기는 이 기기에만 저장돼요/)
+  assert.match(app[2], /일기장은 이 기기의 앱 안에만 저장돼요/)
+  assert.match(app[5], /aria-label="키노라이츠에서 찾기 \(앱 밖에서 열림\)"/)
+  assert.match(app[5], /<span class="sr-only"> \(앱 밖에서 열림\)<\/span>/)
+  // The web build keeps its words, and every screen still says them.
+  const web = screens(false)
+  assert.match(web[0], /이 탭을 닫을 때까지만/)
+  assert.match(web[2], /일기장은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라져요./)
+  assert.match(web[5], /aria-label="키노라이츠에서 찾기 \(새 창\)"/)
+  assert.match(web[5], /새 창에서 열려요. 영화 제목과 개봉 연도만 넘기고 일기는 넘기지 않아요./)
+  assert.match(web[5], /<span class="sr-only"> \(새 창\)<\/span>/)
+})
+
+test('the font licence opens in a labelled sheet, not over the page', async () => {
+  const { default: SiteFooter } = await load('SiteFooter')
+  const html = render(SiteFooter, { online: false, adultCount: 25 })
+  assert.match(html, /<a href="\/FONT-LICENSES\.txt" class="site-footer__link" aria-haspopup="dialog">SIL Open Font License 1\.1<\/a>/)
+  assert.match(html, /<dialog class="sheet sheet--license" aria-labelledby="license-title">/)
+  assert.match(html, /<h2 id="license-title" class="sheet__title">글꼴 라이선스<\/h2>/)
+  assert.match(html, /aria-label="닫기"/)
+})
+
+for (const how of ['onDelete', 'onDeleteAll']) {
+  test(`a diary removed with ${how} is never sent again by a later rating switch`, async (t) => {
+    const { get, browser } = await startSession(t)
+    act(() => get('onSave').onSave())
+    act(() => get('onOpenJournal').onOpenJournal())
+    const journal = get('onDelete')
+    act(() => {
+      if (how === 'onDelete') journal.onDelete(journal.entries[0].id)
+      else journal.onDeleteAll()
+    })
+    let sent = 0
+    browser.recommend = () => {
+      sent += 1
+      return Promise.reject(new Error('must not be called'))
+    }
+    // Browse, then flip the setting both ways from the shelf and from today.
+    act(() => get('journalCount').onChange('browse'))
+    await act(() => get('setting').setting.props.onChange(false))
+    await act(() => get('setting').setting.props.onChange(true))
+    act(() => get('journalCount').onChange('today'))
+    await act(() => get('adultCount').onChange(false))
+    assert.equal(sent, 0)
+    assert.equal(get('onSave'), undefined)
+    assert.equal(get('onSubmit').value, '')
+  })
+}
+
+test('the privacy sheet links the full policy and the contact route in both builds', async () => {
+  const { default: SiteFooter } = await load('SiteFooter')
+  const webOnly = /브라우저|이 탭을|사이트 데이터|새 창|새로고침/
+  const app = render(SiteFooter, { online: true, adultCount: 25, app: true })
+  assert.doesNotMatch(app, webOnly)
+  assert.match(app, /<a class="btn btn--ghost btn--sm" href="https:\/\/diaryfilm\.pages\.dev\/privacy\.html" target="_blank" rel="noopener noreferrer">개인정보처리방침 전문/)
+  assert.match(app, /href="https:\/\/github\.com\/jgjoe\/movie-diary\/issues" target="_blank" rel="noopener noreferrer">문의하기 \(GitHub Issues\)/)
+  assert.match(app, /<span class="sr-only"> \(앱 밖에서 열림\)<\/span>/)
+  assert.match(app, /오늘극장 GitHub 저장소의 Issues로 남겨 주세요/)
+  assert.match(app, /‘새 일기 쓰기’를 누르거나 앱을 닫으면 지워져요/)
+  const web = render(SiteFooter, { online: true, adultCount: 25, app: false })
+  assert.match(web, /href="\/privacy\.html" target="_blank" rel="noopener noreferrer">개인정보처리방침 전문/)
+  assert.match(web, /<span class="sr-only"> \(새 창\)<\/span>/)
+  assert.match(web, /‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요/)
+})
+
+for (const how of ['delete one', 'clear all']) {
+  test(`another tab's ${how} drops the open result and draft here and nothing is resent`, async (t) => {
+    const { get, browser } = await startSession(t)
+    act(() => get('onSave').onSave())
+    assert.equal(loadHistory(browser.localStorage).length, 1)
+    // The other tab writes the shared storage; this tab only hears the event.
+    const area = browser.localStorage
+    let key = STORAGE_KEY
+    if (how === 'delete one') {
+      const [entry] = loadHistory(area)
+      saveHistory(area, removeEntry(loadHistory(area), entry.id))
+    } else {
+      area.map.clear()
+      key = null
+    }
+    act(() => {
+      for (const fn of browser.listeners.storage ?? []) fn({ key, storageArea: area })
+    })
+    assert.equal(get('onSave'), undefined)
+    assert.equal(get('onSubmit').value, '')
+    assert.equal(browser.sessionStorage.getItem(DRAFT_KEY), null)
+    assert.equal(get('journalCount').journalCount, 0)
+    let sent = 0
+    browser.recommend = () => {
+      sent += 1
+      return Promise.reject(new Error('must not be called'))
+    }
+    await act(() => get('adultCount').onChange(false))
+    await act(() => get('adultCount').onChange(true))
+    assert.equal(sent, 0)
+  })
+}
+
+test('a storage event for another key or another storage area changes nothing', async (t) => {
+  const { get, browser } = await startSession(t)
+  act(() => get('onSave').onSave())
+  act(() => {
+    for (const fn of browser.listeners.storage ?? []) {
+      fn({ key: DRAFT_KEY, storageArea: browser.localStorage })
+      fn({ key: null, storageArea: browser.sessionStorage })
+    }
+  })
+  assert.equal(get('onSave').saved, true)
+  assert.notEqual(get('onSubmit').value, '')
 })
