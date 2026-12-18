@@ -1,5 +1,8 @@
 import { movieUrl, resolveRecommendApi } from './apiUrl.js'
 
+export const APP_TARGET = import.meta.env?.VITE_APP_TARGET || 'web'
+export const IS_ANDROID_APP = APP_TARGET === 'android'
+
 const api = resolveRecommendApi(import.meta.env?.VITE_RECOMMEND_API)
 export const AI_ENABLED = api !== ''
 
