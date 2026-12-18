@@ -244,7 +244,7 @@ components:
 - **입장권:** `.tickets`는 가로 3장(gap 20px, 한 장 `max-width: 340px`, 포스터 `16 / 9`). 860px 이하는 세로로 쌓고 한 장이 가로형(포스터 132px, `2 / 3` + 본문)이 된다. 560px 이하는 다시 세로형이 되고 포스터는 `aspect-ratio: 5 / 2` 가로 띠가 된다.
 - **교정 상자:** 861px 이상에서는 축 칩과 실행 버튼이 한 줄(버튼 오른쪽 끝)에 놓인다.
 - **둘러보기 선반:** `.shelf`는 `repeat(auto-fill, minmax(156px, 1fr))`, gap 24px/16px. 560px 이하는 2열, gap 20px/12px.
-- **상세 시트:** `.sheet`는 `width: min(760px, calc(100% - 32px))`, 본문은 220px 포스터 + 정보 2단(gap 24px). 560px 이하는 1단, 포스터 140px.
+- **상세 시트:** `.sheet`는 목표 폭 `--sheet-w` 760px(`.sheet--info` 600px, `.sheet--license` 680px)를 safe area 안쪽 폭으로 자른다. 본문은 220px 포스터 + 정보 2단(gap 24px). 560px 이하는 1단, 포스터 140px.
 - **헤더:** sticky, 높이 60px(560px 이하 56px), 위쪽 `env(safe-area-inset-top)` 패딩.
 
 ### Breakpoints
@@ -260,6 +260,7 @@ components:
 - `html { scroll-padding-top: calc(61px + env(safe-area-inset-top) + 12px) }`: 헤더(60px + 1px 선) 아래로 포커스와 앵커 스크롤이 멈춘다. `.screening`, `.screening__title`의 `scroll-margin-top: 8px`은 이 값에 더해진다.
 - 640px 이하 `html { scroll-padding-bottom: calc(59px + env(safe-area-inset-bottom) + 12px) }`: Tab 포커스가 하단 탭 바(58px + 1px 선) 위에서 멈춘다.
 - 640px 이하 `.app { padding-bottom: calc(var(--tabbar-h) + 1px + env(safe-area-inset-bottom)) }`: 푸터 안내와 마지막 버튼이 탭 바에 덮이지 않는다.
+- 시트(`<dialog class="sheet">`): 모달은 edge-to-edge 뷰포트 전체에 고정되므로 `inset`을 상·하 `env(safe-area-inset-*) + 24px`, 좌·우 `env(safe-area-inset-*) + 16px`로 좁히고 `margin: auto`로 그 안에서 가운데 정렬한다. `max-height`와 폭 상한도 같은 값으로 빼서, 위아래 inset이 달라도(예: 상태바 32px, 3버튼 내비바 48px) 시트와 스크롤 끝 줄이 시스템 바에 가리지 않는다. UA `max-width`는 `none`으로 끈다. 변형 시트는 `--sheet-w`만 바꾼다(`test/sheetSafeArea.test.js`).
 - `index.html`의 viewport는 `viewport-fit=cover`이고, 헤더·여백·탭 바가 각각 `env(safe-area-inset-*)`을 받는다.
 
 ## Elevation & Depth
