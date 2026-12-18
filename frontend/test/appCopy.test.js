@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
+  CONTACT_NOTE,
   TRANSFER_BASIS,
   TRANSFER_TABLE,
   adultPrefFailure,
@@ -9,6 +10,7 @@ import {
   fallbackNotice,
   footerNotice,
   journalNote,
+  policyLinks,
   privacyNote,
   privacySections,
   saveFailedMessage,
@@ -49,6 +51,16 @@ test('app copy never speaks of a browser, a tab, site data or a new window', () 
   assert.match(text, /접속 IP와 기기·앱 정보가 TMDB에/)
   assert.match(text, /접속 시각, 기기·앱 정보\)/)
   assert.match(text, /앱 밖에서 열어요/)
+  assert.match(text, /쓰던 일기도 함께 지워서 다시 보내지 않아요/)
+  assert.match(text, /‘새 일기 쓰기’를 누르거나 앱을 닫으면 지워져요/)
+  // The full policy opens the published page outside the app; the web keeps it on site.
+  assert.deepEqual(policyLinks({ app: true, base: '/' }), {
+    policy: 'https://diaryfilm.pages.dev/privacy.html', contact: 'https://github.com/jgjoe/movie-diary/issues',
+    mark: '앱 밖에서 열림', note: CONTACT_NOTE,
+  })
+  assert.equal(policyLinks({ base: '/movie-diary/' }).policy, '/movie-diary/privacy.html')
+  assert.equal(policyLinks().mark, '새 창')
+  assert.doesNotMatch(CONTACT_NOTE, WEB_ONLY)
   // The overseas transfer table is the same in both builds.
   const webTable = privacySections({ online: true, adultCount: 25 }).find((s) => s.table)
   assert.deepEqual(sheet.find((s) => s.table), webTable)
@@ -78,7 +90,7 @@ test('web copy is unchanged word for word', () => {
     ['회원가입 없이, 이 브라우저에만 저장해요', '일기, 일기장, 청소년관람불가 설정은 이 브라우저에만 남아요. 쓰던 일기는 이 탭을 닫을 때까지만 임시로 남겨 둬요. 추천도 이 브라우저 안에서 골라서, 일기를 밖으로 보내지 않아요.'],
     ['청소년관람불가 설정', '기본은 꺼져 있어요. 켜면 청소년관람불가 영화 25편도 추천과 둘러보기에 넣어요. 아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만 골라요.'],
     ['이용 나이', '만 14세 이상이 이용하는 서비스예요.'],
-    ['지우는 방법', '일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 브라우저에서 이 사이트 데이터를 지우면 설정까지 모두 사라지고, 되돌릴 수 없어요.'],
+    ['지우는 방법', '일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 이때 그 일기로 열어 둔 추천 결과와 같은 내용의 쓰던 일기도 함께 지워요. 일기장에 담지 않은 추천 결과와 쓰던 일기는 ‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요. 브라우저에서 이 사이트 데이터를 지우면 설정까지 모두 사라지고, 되돌릴 수 없어요.'],
     ['다른 사이트로 가는 링크', '작품 상세의 ‘키노라이츠에서 찾기’, ‘네이버에서 찾기’는 영화 제목(네이버는 개봉 연도 포함)만 담아 새 창으로 열어요. 옮겨 간 뒤에는 그 사이트의 개인정보 처리방침과 이용약관이 적용돼요.'],
     ['접속 기록과 광고', '이 사이트를 올려 둔 호스팅 서비스가 접속 기록(IP 주소, 접속 시각, 브라우저 정보)을 남길 수 있어요. 오늘극장은 분석 도구와 광고를 쓰지 않아요.'],
   ])
@@ -91,11 +103,14 @@ test('web copy is unchanged word for word', () => {
   assert.equal(online[3].body, '영화 포스터는 TMDB(image.tmdb.org)에서 불러와요. 이때 접속 IP와 브라우저 정보가 TMDB에 전달될 수 있어요. 청소년관람불가 영화는 포스터를 불러오지 않아요.')
   assert.equal(online[7].body, '작품 상세의 ‘키노라이츠에서 찾기’, ‘네이버에서 찾기’, ‘가격·화질 더 보기’는 영화 제목(네이버는 개봉 연도 포함)만 담아 새 창으로 열어요. 옮겨 간 뒤에는 그 사이트의 개인정보 처리방침과 이용약관이 적용돼요.')
   assert.equal(online[8].body, 'Cloudflare Pages가 접속 기록(IP 주소, 접속 시각, 브라우저 정보)을 남길 수 있어요. 오늘극장은 분석 도구와 광고를 쓰지 않아요.')
+  assert.equal(online[6].body, '일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 이때 그 일기로 열어 둔 추천 결과와 같은 내용의 쓰던 일기도 함께 지워서 다시 보내지 않아요. 일기장에 담지 않은 추천 결과와 쓰던 일기는 ‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요. 브라우저에서 이 사이트 데이터를 지우면 설정까지 모두 사라지고, 되돌릴 수 없어요.')
+  assert.equal(online[1].table[3][1], '‘오늘의 상영작 고르기’나 ‘고친 일기로 다시 고르기’, ‘빼고 다시 고르기’, ‘다른 영화 보기’, ‘처음 추천으로 돌아가기’를 누를 때마다 일기 원문을 HTTPS로 한 번 보내요. 추천을 기다리거나 결과가 열린 상태에서 청소년관람불가 설정을 바꾸면(오늘·둘러보기 화면 모두) 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더 보내요.')
   assert.equal(online[1].note, '근거: 개인정보 보호법 제15조 제1항 제4호(계약 이행), 제28조의8 제1항 제3호 가목')
 })
 
 test('privacy.html carries the same transfer table and makes no outside request', () => {
   const html = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8')
+  assert.ok(html.includes(CONTACT_NOTE.replace('Issues로', 'Issues(<a href="https://github.com/jgjoe/movie-diary/issues" rel="noopener noreferrer">github.com/jgjoe/movie-diary/issues</a>)로')))
   for (const [k, v] of TRANSFER_TABLE)
     assert.ok(html.includes(`<tr><th scope="row">${k}</th><td>${v}</td></tr>`), k)
   assert.equal(html.match(/<tr>/g).length, TRANSFER_TABLE.length)
@@ -105,7 +120,9 @@ test('privacy.html carries the same transfer table and makes no outside request'
     'android:allowBackup="false"', 'dataExtractionRules', 'Google Drive', '기기 간 전송', '제23조', 'image.tmdb.org',
     '청소년관람불가 영화는 포스터를 불러오지 않아요', 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     'JustWatch', 'KOFIC', '만 14세 이상', '영화 제목(네이버는 개봉 연도 포함)만', 'Cloudflare Pages가 접속 기록',
-    '추천 버튼을 누를 때, 그리고 추천을 기다리거나 결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때 아래와 같이 일기를 보내요.',
+    '추천 버튼을 누를 때, 그리고 추천을 기다리거나 결과가 열린 상태에서(오늘·둘러보기 화면 모두) 청소년관람불가 설정을 바꿀 때 지금 열려 있는 일기 원문을 아래와 같이 보내요.',
+    '그 뒤에 청소년관람불가 설정을 바꿔도 다시 보내지 않아요', '‘새 일기 쓰기’를 누르거나, 웹은 탭을, Android 앱은 앱을 닫으면 지워져요',
+    'href="https://github.com/jgjoe/movie-diary/issues"',
     '<strong>웹:</strong>', '<strong>Android 앱:</strong>', 'github.com/jgjoe/movie-diary', 'href="./">← 오늘극장으로 돌아가기',
   ]) assert.ok(html.includes(needle), needle)
   assert.doesNotMatch(html, /누를 때만|추천할 때만/)

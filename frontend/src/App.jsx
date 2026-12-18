@@ -328,6 +328,22 @@ export default function App() {
     })
   }
 
+  // Deleting a diary also drops everything that still holds its text, so a
+  // later rating switch or request can never send it again: the open result,
+  // a request still out for it, and a draft with the same words.
+  const forget = (deleted, dropSession) => {
+    const gone = new Set(deleted.map((entry) => entry.diary))
+    const same = (text) => typeof text === 'string' && gone.has(text.trim())
+    const drop = dropSession || (session !== null && same(session.diary))
+    const op = opRef.current
+    if (op && (same(op.diary) || (drop && op.kind !== 'submit'))) cancel()
+    if (drop) {
+      setSession(null)
+      setSaveError(null)
+    }
+    if (same(draft)) setDraft('')
+  }
+
   const startNew = () => {
     cancel()
     setSession(null)
@@ -433,14 +449,16 @@ export default function App() {
             storeError={journalError}
             metaFor={index.get}
             onDelete={(id) => {
+              const deleted = entries.filter((entry) => entry.id === id)
               const ok = persist(removeEntry(entries, id))
               setJournalError(ok ? null : DELETE_FAILED)
-              if (ok && session?.id === id) setSession({ ...session, saved: false })
+              if (ok) forget(deleted, session?.id === id)
             }}
             onDeleteAll={() => {
+              const deleted = entries
               const ok = persist([])
               setJournalError(ok ? null : DELETE_FAILED)
-              if (ok && session?.saved) setSession({ ...session, saved: false })
+              if (ok) forget(deleted, Boolean(session?.saved))
             }}
             onWrite={() => changeTab('today')}
           />

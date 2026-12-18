@@ -74,6 +74,23 @@ export function footerNotice({ online, app = false }) {
     : `일기는 ${where}에만 저장되고 밖으로 보내지 않아요. 광고는 없어요.`
 }
 
+// The full policy and the contact route, the same as public/privacy.html. The
+// app opens the published page outside itself; a same-host link would
+// replace the app's WebView.
+export const PUBLIC_POLICY_URL = 'https://diaryfilm.pages.dev/privacy.html'
+export const CONTACT_URL = 'https://github.com/jgjoe/movie-diary/issues'
+export const CONTACT_NOTE =
+  '개인정보 처리에 관한 문의는 오늘극장 GitHub 저장소의 Issues로 남겨 주세요. 이슈는 누구나 볼 수 있으니 일기 내용이나 연락처 같은 개인정보는 적지 말아 주세요.'
+
+export function policyLinks({ app = false, base = '/' } = {}) {
+  return {
+    policy: app ? PUBLIC_POLICY_URL : `${base}privacy.html`,
+    contact: CONTACT_URL,
+    mark: externalLinkCopy(app).mark,
+    note: CONTACT_NOTE,
+  }
+}
+
 // The overseas transfer table, shared word for word with public/privacy.html.
 export const TRANSFER_TABLE = [
   ['보내는 항목', '입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목(다시 고르기·다른 영화 보기 시), 아동 동반 조건 유지 여부'],
@@ -81,7 +98,7 @@ export const TRANSFER_TABLE = [
   ['나라', '미국 등 Cloudflare 글로벌 네트워크'],
   [
     '언제·어떻게',
-    '‘오늘의 상영작 고르기’나 ‘고친 일기로 다시 고르기’, ‘빼고 다시 고르기’, ‘다른 영화 보기’, ‘처음 추천으로 돌아가기’를 누를 때마다 일기 원문을 HTTPS로 한 번 보내요. 추천을 기다리거나 결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도 같은 방식으로 한 번 더 보내요.',
+    '‘오늘의 상영작 고르기’나 ‘고친 일기로 다시 고르기’, ‘빼고 다시 고르기’, ‘다른 영화 보기’, ‘처음 추천으로 돌아가기’를 누를 때마다 일기 원문을 HTTPS로 한 번 보내요. 추천을 기다리거나 결과가 열린 상태에서 청소년관람불가 설정을 바꾸면(오늘·둘러보기 화면 모두) 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더 보내요.',
   ],
   ['목적', '일기에 어울리는 영화를 고르기 위한 분석(Cloudflare Workers AI)'],
   ['보관 기간', '응답을 만든 직후 버려요. 저장하지 않고 AI 학습에도 쓰지 않아요.'],
@@ -132,9 +149,13 @@ export function privacySections({ online, adultCount, app = false }) {
     },
     {
       title: '지우는 방법',
-      body: app
-        ? '일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 기기 설정에서 앱 데이터를 지우거나 앱을 삭제하면 설정까지 모두 사라지고, 되돌릴 수 없어요.'
-        : '일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 브라우저에서 이 사이트 데이터를 지우면 설정까지 모두 사라지고, 되돌릴 수 없어요.',
+      body: `일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 이때 그 일기로 열어 둔 추천 결과와 같은 내용의 쓰던 일기도 함께 지워${
+        online ? '서 다시 보내지 않아' : ''
+      }요. 일기장에 담지 않은 추천 결과와 쓰던 일기는 ‘새 일기 쓰기’를 누르거나 ${app ? '앱을' : '이 탭을'} 닫으면 지워져요. ${
+        app
+          ? '기기 설정에서 앱 데이터를 지우거나 앱을 삭제하면 설정까지 모두 사라지고, 되돌릴 수 없어요.'
+          : '브라우저에서 이 사이트 데이터를 지우면 설정까지 모두 사라지고, 되돌릴 수 없어요.'
+      }`,
     },
     {
       title: '다른 사이트로 가는 링크',

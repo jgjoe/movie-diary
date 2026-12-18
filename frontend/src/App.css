@@ -1859,6 +1859,18 @@ html {
 .info__done {
   margin-top: 20px;
 }
+/* The full policy and the contact route, under the summary. */
+.info__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.info__links .btn {
+  text-decoration: none;
+}
 /* The OFL text in its own sheet: the whole sheet scrolls, the text wraps. */
 .sheet--license {
   width: min(680px, calc(100% - 32px));

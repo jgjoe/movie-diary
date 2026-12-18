@@ -278,12 +278,16 @@ test('a failed rating recalculation still closes the session when off', async (t
 })
 
 for (const action of ['onCorrect', 'onReroll']) {
-  test(`deletion survives a pending ${action}`, async (t) => {
+  test(`deleting the diary cancels a pending ${action} and drops its result and draft`, async (t) => {
     const { get, browser, first } = await startSession(t)
     act(() => get('onSave').onSave())
     assert.equal(get('onSave').saved, true)
     const response = Promise.withResolvers()
-    browser.recommend = () => response.promise
+    let signal
+    browser.recommend = (_, options) => {
+      signal = options.signal
+      return response.promise
+    }
     let pending
     act(() => { pending = get(action)[action](['공포']) })
     act(() => get('onOpenJournal').onOpenJournal())
@@ -292,13 +296,17 @@ for (const action of ['onCorrect', 'onReroll']) {
       if (action === 'onCorrect') journal.onDelete(journal.entries[0].id)
       else journal.onDeleteAll()
     })
+    assert.equal(signal.aborted, true)
     await act(async () => {
       response.resolve(first)
       await pending
     })
     assert.deepEqual(loadHistory(browser.localStorage), [])
+    assert.deepEqual(get('onDelete').entries, [])
     act(() => get('onWrite').onWrite())
-    assert.equal(get('onSave').saved, false)
+    assert.equal(get('onSave'), undefined)
+    assert.equal(get('onSubmit').value, '')
+    assert.equal(browser.sessionStorage.getItem(DRAFT_KEY), null)
   })
 }
 
@@ -521,7 +529,11 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(local, /청소년관람불가 영화 25편/)
   assert.match(local, /아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만/)
   assert.match(local, /만 14세 이상/)
-  assert.doesNotMatch(local, /<img\b|\b(?:src|href)="https?:\/\//)
+  assert.doesNotMatch(local, /<img\b|\bsrc="https?:\/\//)
+  // The only outside address is the contact link; the web policy stays on site.
+  const outside = (html) => [...html.matchAll(/\bhref="(https?:\/\/[^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(outside(local), ['https://github.com/jgjoe/movie-diary/issues'])
+  assert.match(local, /<a class="btn btn--ghost btn--sm" href="\/privacy\.html" target="_blank" rel="noopener noreferrer">/)
 
   const online = render(SiteFooter, { online: true, adultCount: 25 })
   assert.match(online, /<img src="\/tmdb\.svg" alt="TMDB"/)
@@ -530,13 +542,14 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /관람등급 · 영화진흥위원회\(KOFIC\)·TMDB 기준/)
   assert.match(online, /보내는 항목.*입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목\(다시 고르기·다른 영화 보기 시\), 아동 동반 조건 유지 여부/)
   assert.doesNotMatch(local, /보내는 항목|이미 보여 드린 영화 식별자/)
-  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꿀 때도/)
+  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꾸면\(오늘·둘러보기 화면 모두\) 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
     'privacyquestions@cloudflare.com', '미국', 'HTTPS', '저장하지 않고 AI 학습에도 쓰지 않아요',
     'image.tmdb.org', 'Cloudflare Pages', '만 14세 이상', '광고',
   ]) assert.ok(online.includes(needle), needle)
-  assert.doesNotMatch(online, /\b(?:src|href)="https?:\/\//)
+  assert.doesNotMatch(online, /\bsrc="https?:\/\//)
+  assert.deepEqual(outside(online), ['https://github.com/jgjoe/movie-diary/issues'])
 })
 
 test('browse counts 155 or 180 films and offers the adult filter only when on', async () => {
@@ -796,4 +809,47 @@ test('the font licence opens in a labelled sheet, not over the page', async () =
   assert.match(html, /<dialog class="sheet sheet--license" aria-labelledby="license-title">/)
   assert.match(html, /<h2 id="license-title" class="sheet__title">글꼴 라이선스<\/h2>/)
   assert.match(html, /aria-label="닫기"/)
+})
+
+for (const how of ['onDelete', 'onDeleteAll']) {
+  test(`a diary removed with ${how} is never sent again by a later rating switch`, async (t) => {
+    const { get, browser } = await startSession(t)
+    act(() => get('onSave').onSave())
+    act(() => get('onOpenJournal').onOpenJournal())
+    const journal = get('onDelete')
+    act(() => {
+      if (how === 'onDelete') journal.onDelete(journal.entries[0].id)
+      else journal.onDeleteAll()
+    })
+    let sent = 0
+    browser.recommend = () => {
+      sent += 1
+      return Promise.reject(new Error('must not be called'))
+    }
+    // Browse, then flip the setting both ways from the shelf and from today.
+    act(() => get('journalCount').onChange('browse'))
+    await act(() => get('setting').setting.props.onChange(false))
+    await act(() => get('setting').setting.props.onChange(true))
+    act(() => get('journalCount').onChange('today'))
+    await act(() => get('adultCount').onChange(false))
+    assert.equal(sent, 0)
+    assert.equal(get('onSave'), undefined)
+    assert.equal(get('onSubmit').value, '')
+  })
+}
+
+test('the privacy sheet links the full policy and the contact route in both builds', async () => {
+  const { default: SiteFooter } = await load('SiteFooter')
+  const webOnly = /브라우저|이 탭을|사이트 데이터|새 창|새로고침/
+  const app = render(SiteFooter, { online: true, adultCount: 25, app: true })
+  assert.doesNotMatch(app, webOnly)
+  assert.match(app, /<a class="btn btn--ghost btn--sm" href="https:\/\/diaryfilm\.pages\.dev\/privacy\.html" target="_blank" rel="noopener noreferrer">개인정보처리방침 전문/)
+  assert.match(app, /href="https:\/\/github\.com\/jgjoe\/movie-diary\/issues" target="_blank" rel="noopener noreferrer">문의하기 \(GitHub Issues\)/)
+  assert.match(app, /<span class="sr-only"> \(앱 밖에서 열림\)<\/span>/)
+  assert.match(app, /오늘극장 GitHub 저장소의 Issues로 남겨 주세요/)
+  assert.match(app, /‘새 일기 쓰기’를 누르거나 앱을 닫으면 지워져요/)
+  const web = render(SiteFooter, { online: true, adultCount: 25, app: false })
+  assert.match(web, /href="\/privacy\.html" target="_blank" rel="noopener noreferrer">개인정보처리방침 전문/)
+  assert.match(web, /<span class="sr-only"> \(새 창\)<\/span>/)
+  assert.match(web, /‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요/)
 })

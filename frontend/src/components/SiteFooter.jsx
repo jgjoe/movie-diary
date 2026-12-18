@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { ExternalLink, X } from 'lucide-react'
 import { AI_ENABLED, IS_ANDROID_APP } from '../lib/features.js'
-import { footerNotice, privacySections } from './appCopy.js'
+import { footerNotice, policyLinks, privacySections } from './appCopy.js'
 import { createLicenseLoader } from '../lib/fontLicense.js'
 
 const hangul = /[가-힣]/
@@ -88,6 +88,7 @@ export default function SiteFooter({ online = AI_ENABLED, adultCount = 25, app =
   })
   const close = () => ref.current?.close()
   const base = import.meta.env.BASE_URL
+  const links = policyLinks({ app, base })
 
   // A same-host link would replace the app's WebView, so the text opens in a
   // sheet. Modified clicks on the web still open the plain file.
@@ -197,6 +198,19 @@ export default function SiteFooter({ online = AI_ENABLED, adultCount = 25, app =
               </div>
             ))}
           </dl>
+          <div className="info__links">
+            <a className="btn btn--ghost btn--sm" href={links.policy} target="_blank" rel="noopener noreferrer">
+              개인정보처리방침 전문
+              <ExternalLink size={14} aria-hidden="true" />
+              <span className="sr-only"> ({links.mark})</span>
+            </a>
+            <a className="btn btn--ghost btn--sm" href={links.contact} target="_blank" rel="noopener noreferrer">
+              문의하기 (GitHub Issues)
+              <ExternalLink size={14} aria-hidden="true" />
+              <span className="sr-only"> ({links.mark})</span>
+            </a>
+          </div>
+          <p className="info__note">{links.note}</p>
           <button type="button" className="btn btn--ghost info__done" onClick={close}>
             닫기
           </button>
