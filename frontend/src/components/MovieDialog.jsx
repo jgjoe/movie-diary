@@ -19,8 +19,8 @@ const directionLabel = {
 // One lookup per catalog film per page load; failures are simply not kept.
 const fetched = new Map()
 
-// A catalog film opened without a poster or streaming list asks the site's
-// own /api/tmdb-movie (online builds only). Nothing is shown if it fails.
+// A catalog film opened without a poster or streaming list asks the configured
+// /api/tmdb-movie (online builds only). Nothing is shown if it fails.
 function useTmdbExtra(movie) {
   const needed = movie && !posterSrc(movie) && !ottOffer(movie.ott)
   const tmdbId = needed && Object.hasOwn(tmdbIds, movie.id) ? tmdbIds[movie.id] : null
@@ -29,7 +29,7 @@ function useTmdbExtra(movie) {
   useEffect(() => {
     if (!url || fetched.has(url)) return
     const controller = new AbortController()
-    fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
+    fetch(url, { credentials: 'omit', redirect: 'error', signal: controller.signal, headers: { Accept: 'application/json' } })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data || typeof data !== 'object') return

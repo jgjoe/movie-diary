@@ -7,8 +7,9 @@ import {
   normalizeKrProviders, sanitizeExcludeTitles, sanitizeReason, shouldUseVerifiedCatalog,
   computeHybridAvoidStatus, validateStepBPicks, sanitizeTmdbSearchQuery, stricterRating,
 } from '../src/recommendation/hybrid/hybridProtocol.js'
-import { onRequestPost } from '../functions/api/recommend.js'
-import { onRequestGet, requestGuard, catalogRatingByTmdbId, adultIds } from '../functions/api/tmdb-movie.js'
+import { buildBase, movieUrl, resolveRecommendApi } from '../src/lib/apiUrl.js'
+import { onRequest as recommendRoute, onRequestPost } from '../functions/api/recommend.js'
+import { onRequest as movieRoute, onRequestGet, requestGuard, catalogRatingByTmdbId, adultIds } from '../functions/api/tmdb-movie.js'
 import { analyzeDiary } from '../src/recommendation/rules/analyzeDiary.js'
 import { recommendHybrid } from '../src/lib/hybridRecommender.js'
 import { splitReason } from '../src/lib/prototypeRecommender.js'
@@ -292,8 +293,8 @@ test('server Step 1 expiry gives 504 and Step B expiry ranks safe items', async 
   const pending = new Promise(() => {})
   t.mock.method(globalThis, 'fetch', async () => { throw Error('offline') })
   t.mock.method(globalThis, 'setTimeout', (fn, ms) => original(fn, (ms > 9000 && ms <= 12000) || ms === 4500 ? 0 : ms))
-  const timeout = await post({}, { ...env, AI: { run: () => pending } })
-  assert.equal(timeout.status, 504)
+  const timeout = await post({}, { ...env, AI: { run: () => pending } }, appHeaders())
+  checkResponse(timeout, 504, app)
   assert.equal((await timeout.json()).error, 'ai_timeout')
   const result = await (await post({ extraAxes: ['공포'] }, { ...env, AI: {
     run: (_, input) => input.response_format.json_schema.name === 'extract' ? signals : pending,
@@ -515,4 +516,113 @@ test('client timeout falls back after 19 seconds', async t => {
   }))
   const result = await recommendHybrid(diary, { apiUrl: '/api/recommend' })
   assert.equal(result.source, 'local-fallback')
+})
+
+const app = 'https://localhost'
+const appHeaders = () => ({ ...headers(), Origin: app, 'Sec-Fetch-Site': 'cross-site' })
+
+function checkResponse(res, status, allowed = null, cache = 'no-store') {
+  assert.equal(res.status, status)
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), allowed)
+  assert.equal(res.headers.get('Access-Control-Allow-Credentials'), null)
+  assert.equal(res.headers.get('Vary'), status === 204
+    ? 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers' : 'Origin')
+  assert.equal(res.headers.get('Cache-Control'), cache)
+  assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff')
+}
+
+for (const [route, path, method, header] of [
+  [recommendRoute, '/api/recommend', 'POST', 'Content-Type'],
+  [movieRoute, '/api/tmdb-movie', 'GET', 'Accept'],
+]) {
+  const send = (verb, h) => route({ request: new Request(origin + path, { method: verb, headers: h }), env })
+  const options = h => send('OPTIONS', { 'Access-Control-Request-Method': method, ...h })
+
+  test(path + ' checks the same origins on actual requests and preflight', async () => {
+    for (const h of [
+      {}, ...['null', 'http://localhost', app + ':5173', 'capacitor://localhost', 'https://other.example']
+        .map(Origin => ({ Origin })),
+      ...['same-origin', 'same-site', 'none'].map(site => ({ Origin: app, 'Sec-Fetch-Site': site })),
+      { Origin: origin, 'Sec-Fetch-Site': 'cross-site' },
+    ]) {
+      for (const res of [await send(method, h), await options(h)]) {
+        checkResponse(res, 403)
+        assert.deepEqual(await res.json(), { error: 'forbidden' })
+      }
+    }
+    const same = { 'Sec-Fetch-Site': 'same-origin' }
+    checkResponse(await options(same), 403)
+    for (const h of [same, headers(), { ...headers(), ...same }])
+      checkResponse(await send(method, h), 400)
+    for (const h of [appHeaders(), { Origin: app }])
+      checkResponse(await send(method, h), 400, app)
+    const wrong = await send('PUT', appHeaders())
+    checkResponse(wrong, 405)
+    assert.equal(wrong.headers.get('Allow'), method + ', OPTIONS')
+  })
+
+  test(path + ' only permits the declared method and request headers', async () => {
+    for (const h of [headers(), appHeaders(), { Origin: app, 'Access-Control-Request-Headers': ' ' + header.toUpperCase() }]) {
+      const res = await options(h)
+      checkResponse(res, 204, h.Origin)
+      assert.equal(res.body, null)
+      assert.equal(res.headers.get('Access-Control-Allow-Methods'), method + ', OPTIONS')
+      assert.equal(res.headers.get('Access-Control-Allow-Headers'), header)
+      assert.equal(res.headers.get('Access-Control-Max-Age'), '7200')
+    }
+    checkResponse(await send('OPTIONS', appHeaders()), 403)
+    checkResponse(await options({ ...appHeaders(), 'Access-Control-Request-Method': 'DELETE' }), 403)
+    checkResponse(await options({ ...appHeaders(), 'Access-Control-Request-Headers': header + ', X-Other' }), 403)
+  })
+}
+
+test('OPTIONS has a shared budget independent of the 12 recommendation calls', async () => {
+  const h = appHeaders()
+  for (let i = 0; i <= 60; i++) {
+    const request = new Request(origin + '/api/recommend', { method: 'OPTIONS',
+      headers: { ...h, 'Access-Control-Request-Method': 'POST' } })
+    if (i < 60) checkResponse(await recommendRoute({ request }), 204, app)
+    else checkResponse(await movieRoute({ request: new Request(origin + '/api/tmdb-movie', {
+      method: 'OPTIONS', headers: { ...h, 'Access-Control-Request-Method': 'GET' },
+    }) }), 429)
+  }
+  for (let i = 0; i < 12; i++) checkResponse(await post({}, {}, h), 503, app)
+  checkResponse(await post({}, {}, h), 429, app)
+})
+
+test('WebView gets CORS on errors and a private movie cache', async t => {
+  const query = 'id=670'
+  checkResponse(await post({ diary: 'a'.repeat(16384) }, env, appHeaders()), 413, app)
+  checkResponse(await post({ preserveHold: true }, env, appHeaders()), 200, app)
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ...movie, id: 670 }))
+  checkResponse(await get(query), 200, null, 'public, max-age=86400')
+  checkResponse(await get(query, appHeaders()), 200, app, 'private, max-age=86400')
+  checkResponse(await onRequestGet({ request: new Request(origin + '/api/tmdb-movie?' + query,
+    { headers: appHeaders() }) }), 503, app)
+})
+
+test('API addresses fail closed before sending a diary or building Android', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }))
+  for (const apiUrl of [undefined, '', 'http://example.org', '//example.org', '/\\example.org',
+    '/\t/example.org', 'javascript:alert(1)', 'data:text/plain,a', 'api/recommend', 'https://',
+    'https:///path', 'https://user:pass@example.org', 'https://@example.org', 'https://bad:port']) {
+    assert.equal(resolveRecommendApi(apiUrl), '')
+    assert.throws(() => buildBase('android', { VITE_RECOMMEND_API: apiUrl }), /VITE_RECOMMEND_API/)
+    assert.equal((await recommendHybrid(diary, { apiUrl })).source, 'local-only')
+  }
+  assert.equal(fetch.mock.calls.length, 0)
+  const path = '/api/recommend'
+  assert.equal(resolveRecommendApi(path), path)
+  assert.equal(movieUrl(path, 670, origin), origin + '/api/tmdb-movie?id=670')
+  assert.throws(() => buildBase('android', { VITE_RECOMMEND_API: path }), /VITE_RECOMMEND_API/)
+  const apiUrl = origin + path
+  const vars = { VITE_RECOMMEND_API: apiUrl, VITE_BASE_PATH: '/bad/' }
+  assert.equal(buildBase('android', vars), '/')
+  assert.equal(buildBase('production', vars), '/bad/')
+  assert.equal(movieUrl(resolveRecommendApi(apiUrl), 670), origin + '/api/tmdb-movie?id=670')
+  await recommendHybrid(diary, { apiUrl })
+  const [url, init] = fetch.mock.calls[0].arguments
+  assert.equal(url, apiUrl)
+  assert.equal(init.credentials, 'omit')
+  assert.equal(init.redirect, 'error')
 })

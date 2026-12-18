@@ -10,7 +10,7 @@ export const adultIds = new Set([...catalogRatingByTmdbId].filter(([, rating]) =
 
 export function json(body, status = 200, headers = {}) {
   return Response.json(body, { status, headers: {
-    'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers,
+    Vary: 'Origin', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers,
   } })
 }
 
@@ -33,15 +33,21 @@ async function popLimitReached(request, ip, limit, expires) {
   }
 }
 
-export function requestGuard(method, limit) {
+export function resolveOrigin(request) {
+  const origin = request.headers.get('Origin')
+  const site = request.headers.get('Sec-Fetch-Site')
+  if ((origin === null && site === 'same-origin') ||
+      (origin === new URL(request.url).origin && (site === null || site === 'same-origin')))
+    return { ok: true, corsOrigin: null, origin }
+  if (origin === 'https://localhost' && (site === null || site === 'cross-site'))
+    return { ok: true, corsOrigin: origin, origin }
+  return { ok: false, corsOrigin: null, origin: null }
+}
+
+function rateLimiter(limit) {
   const counts = new Map()
   let reset = 0
   return async (request, deadline = Infinity) => {
-    if (request.method !== method) return json({ error: 'method' }, 405, { Allow: method })
-    const origin = request.headers.get('Origin')
-    const site = request.headers.get('Sec-Fetch-Site')
-    if ((origin === null && site === null) || (origin !== null && origin !== new URL(request.url).origin) ||
-        (site !== null && site !== 'same-origin')) return json({ error: 'forbidden' }, 403)
     if (Date.now() >= reset) {
       counts.clear()
       reset = Date.now() + 60000
@@ -62,6 +68,41 @@ export function requestGuard(method, limit) {
       clearTimeout(timer)
     }
   }
+}
+
+const forbidden = () => json({ error: 'forbidden' }, 403)
+
+export function requestGuard(method, limit) {
+  const rateLimit = rateLimiter(limit)
+  return async (request, deadline, handle) => {
+    if (request.method !== method)
+      return json({ error: 'method' }, 405, { Allow: method + ', OPTIONS' })
+    const { ok, corsOrigin } = resolveOrigin(request)
+    if (!ok) return forbidden()
+    const response = await rateLimit(request, deadline) ?? await handle?.(corsOrigin)
+    if (corsOrigin && response) response.headers.set('Access-Control-Allow-Origin', corsOrigin)
+    return response
+  }
+}
+
+const limitOptions = rateLimiter(60)
+export async function preflight(request, method, header) {
+  const error = await limitOptions(request)
+  if (error) return error
+  const { ok, origin } = resolveOrigin(request)
+  const requested = request.headers.get('Access-Control-Request-Headers')
+  if (!ok || origin === null || request.headers.get('Access-Control-Request-Method') !== method ||
+      requested?.split(',').some(name => name.trim().toLowerCase() !== header.toLowerCase()))
+    return forbidden()
+  return new Response(null, { status: 204, headers: {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': method + ', OPTIONS',
+    'Access-Control-Allow-Headers': header,
+    'Access-Control-Max-Age': '7200',
+    Vary: 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  } })
 }
 
 export async function tmdb(env, path, params, signal) {
@@ -88,8 +129,10 @@ export function assets(movie, rating) {
 
 const guard = requestGuard('GET', 60)
 export async function onRequestGet({ request, env }) {
-  const error = await guard(request)
-  if (error) return error
+  return guard(request, Infinity, corsOrigin => getMovie(request, env, corsOrigin))
+}
+
+async function getMovie(request, env, corsOrigin) {
   const params = new URL(request.url).searchParams
   const id = Number(params.get('id'))
   if (params.size !== 1 || String(id) !== params.get('id') || !registered.has(id))
@@ -97,9 +140,12 @@ export async function onRequestGet({ request, env }) {
   if (!env?.TMDB_API_KEY) return json({ error: 'unavailable' }, 503)
   try {
     const movie = await movieDetails(env, id, AbortSignal.timeout(4000))
-    return json(assets(movie), 200, { 'Cache-Control': 'public, max-age=86400' })
+    return json(assets(movie), 200, { 'Cache-Control': corsOrigin ? 'private, max-age=86400' : 'public, max-age=86400' })
   } catch {
     return json({ error: 'unavailable' }, 503)
   }
 }
-export const onRequest = onRequestGet
+
+export const onRequestOptions = ({ request }) => preflight(request, 'GET', 'Accept')
+export const onRequest = context => context.request.method === 'OPTIONS'
+  ? onRequestOptions(context) : onRequestGet(context)

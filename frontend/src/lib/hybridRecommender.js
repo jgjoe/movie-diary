@@ -3,6 +3,7 @@ import ids from '../data/catalogTmdbIds.json' with { type: 'json' }
 import { meetsSessionSafety } from '../recommendation/ranking/safetyFilter.js'
 import { analyzeDiary } from '../recommendation/rules/analyzeDiary.js'
 import { allowedRatingsFor, isUnmappedHold, keepUnmappedHold, normalizeTitle, sanitizeExcludeTitles } from '../recommendation/hybrid/hybridProtocol.js'
+import { resolveRecommendApi } from './apiUrl.js'
 import { AXES, runRecommendation, runCorrection, runReroll } from './prototypeRecommender.js'
 
 export async function recommendHybrid(diary, {
@@ -31,14 +32,15 @@ export async function recommendHybrid(diary, {
       appliedAxes: [...new Set([...result.appliedAxes, ...axes])],
       status: preserveHold || preserveUncertain ? 'unconfirmed' : result.status }
   }
-  if (!apiUrl?.trim()) return local('local-only')
+  const api = resolveRecommendApi(apiUrl)
+  if (!api) return local('local-only')
   const controller = new AbortController()
   const cancel = () => controller.abort()
   signal?.addEventListener('abort', cancel, { once: true })
   const timer = setTimeout(cancel, 19000)
   try {
-    const response = await fetch(apiUrl, {
-      method: 'POST', signal: controller.signal, redirect: 'error',
+    const response = await fetch(api, {
+      method: 'POST', signal: controller.signal, redirect: 'error', credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ diary, includeAdultRated, forceChildSafe, baseAvoidAxes, preserveUncertain,
         preserveHold, extraAxes, excludeIds, excludeTitles: titles }),

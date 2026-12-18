@@ -51,16 +51,25 @@ rank.js는 의도가 미정이고 명시 선호(requested)가 없을 때만 주�
 
 ## 온라인 1C 확장
 
-`recommendHybrid(diary, options)`는 기존 요약 결과에 `source`를 추가한다. API 주소가 비어 있으면 통신 없이 `local-only`를 반환한다. 설정한 빌드는 같은 출처의 `POST /api/recommend`로 일기와 `includeAdultRated`, 아동 동반 유지 여부 `forceChildSafe`, 기존 제외 축과 교정 축을 합친 `extraAxes`, 재추천 제외 목록 `excludeIds`와 `excludeTitles`를 전송한다. Workers AI는 일기와 제외 제목을, TMDB는 후보 제목 또는 영화 ID를 받는다. 서버는 요청을 기록하지 않고 응답에 no-store를 적용한다.
+`recommendHybrid(diary, options)`는 기존 요약 결과에 `source`를 추가한다. `VITE_RECOMMEND_API`가 비었거나 무효이면 통신 없이 `local-only`를 반환한다. 온라인 빌드는 `POST /api/recommend`로 일기와 `includeAdultRated`, 아동 동반 유지 여부 `forceChildSafe`, 기존 제외 축과 교정 축을 합친 `extraAxes`, 재추천 제외 목록 `excludeIds`와 `excludeTitles`를 전송한다. Workers AI는 일기와 제외 제목을, TMDB는 후보 제목 또는 영화 ID를 받는다. 서버는 요청을 기록하지 않고 응답에 no-store를 적용한다.
+
+웹은 단일 `/`로 시작하는 같은 출처 경로 또는 사용자 정보 없는 절대 HTTPS URL을 허용한다. Android 모드는 절대 HTTPS URL(예: `https://diaryfilm.pages.dev/api/recommend`)이 없으면 빌드를 중단하고 `VITE_BASE_PATH`와 관계없이 base를 `/`로 고정한다. 영화 정보 주소는 추천 API와 같은 디렉터리의 `tmdb-movie`다. 두 요청은 `credentials: 'omit'`, `redirect: 'error'`를 사용한다.
+
+두 API는 다음 출처만 허용한다. 이 검사는 브라우저의 교차 출처 접근을 제한하며 앱의 신원을 인증하지 않는다.
+
+- 웹은 `Origin`이 요청 URL의 출처와 같고 `Sec-Fetch-Site`가 없거나 `same-origin`이어야 한다. `Origin`이 없으면 `same-origin`이 필수다.
+- Android는 `Origin: https://localhost`와 `Sec-Fetch-Site` 누락 또는 `cross-site` 조합만 허용한다. 실제 요청에서 허용된 Android 응답에만 오류를 포함해 `Access-Control-Allow-Origin: https://localhost`를 붙인다.
+- `OPTIONS`는 위 판정에 더해 명시적인 `Origin`과 정확한 `Access-Control-Request-Method`가 필요하다. 요청 헤더 목록은 생략하거나 추천 POST는 Content-Type, 영화 GET은 Accept만 지정할 수 있다. 성공하면 204로 허용 출처, 해당 메서드와 OPTIONS, 허용 헤더, `Access-Control-Max-Age: 7200`을 반환한다. `Vary`는 Origin, Access-Control-Request-Method, Access-Control-Request-Headers다.
+- 출처나 사전 요청 검증 실패는 403, 미지원 메서드는 405와 `Allow`로 응답하며 둘 다 출처 허용 헤더를 생략한다. 와일드카드와 자격 증명 허용 헤더는 사용하지 않는다. 모든 응답에 `nosniff`를 설정하고 사전 요청 성공 외에는 `Vary: Origin`을 적용한다. 영화 정보 성공 응답 외에는 모두 `Cache-Control: no-store`다.
 
 서버는 16초 안에 응답한다. 규칙과 AI가 모두 아동 비동반으로 판단하고 제외·불확실성·교정이 없을 때만 `ai-tmdb`로 추천한다. TMDB 검색 전에 일기 복사·연락처·URL 등 부적절한 후보 제목을 거른다. 정규화 제목과 개봉 연도(±1)를 대조하고 adult 작품과 미확인·제한상영 등급을 제외한다. TMDB 한국 등급과 같은 ID의 KOFIC 검수 등급 중 더 엄격한 값을 적용한다. 이 경로의 ALL은 TMDB 한국 등급을 뜻하며 아동 동반 추천에는 사용하지 않는다. ID는 `tmdb-정수`다.
 
 나머지는 `ai-catalog`로 기존 검수 풀에서만 고른다. 상충 축은 불확실 후보로 차단하고 AI가 파악한 미대응 제외는 보류한다. 규칙의 unmapped_target은 관용구임을 확인할 수 없으면 보류한다. 관용구로 판단해 추천해도 이 경로를 유지하고 지켰다고 표시하지 않는다. 규칙이나 교정으로 이 경로가 확정되면 첫 호출은 신호만 추출한다. 일반 일기는 첫 호출에서 후보 네 편도 받는다. 안전 후보가 없으면 빈 목록을 반환한다. AI 선택이 부족하면 rank로 보충한다. 응답의 `status`와 `appliedAxes`는 각각 avoid_claim_status와 applied_axes다.
 
-온라인 응답에는 `companion_child`가 있다. 카드에는 `tmdbId`, `ott`(flatrate와 rent 배열), `justWatchLink`를 추가할 수 있다. 청불 포스터는 placeholder다. `GET /api/tmdb-movie?id=정수`는 등록된 ID만 받고 네 필드(tmdbId, poster, ott, justWatchLink)를 24시간 캐시한다. 청불 포스터는 이 조회에서 null이다.
+온라인 응답에는 `companion_child`가 있다. 카드에는 `tmdbId`, `ott`(flatrate와 rent 배열), `justWatchLink`를 추가할 수 있다. 청불 포스터는 placeholder다. `GET /api/tmdb-movie?id=정수`는 등록된 ID만 받고 네 필드(tmdbId, poster, ott, justWatchLink)를 24시간 캐시한다. 웹은 `public, max-age=86400`, Android는 `private, max-age=86400`을 적용한다. 청불 포스터는 이 조회에서 null이다.
 
 클라이언트는 19초 초과, 요청 실패, `getIncludeAdultRated()`와 요청 시점의 설정 불일치, 허용 등급 위반 시 현재 설정으로 `local-fallback`을 반환한다. 호출자가 `signal`을 취소하면 결과를 폐기하고 AbortError를 전달한다.
 
 같은 일기의 교정·재추천·관람등급 변경 시 아동 동반 판정은 유지한다. 서버와 로컬 모두 검수된 전체관람가 중 아동 적합 작품만 허용한다. 로컬 대체 추천에도 기존 제외 축과 새 교정을 함께 적용하며 미확인 상태를 지켰다고 바꾸지 않는다.
 
-Cloudflare Pages 외부 공개 전 대시보드에서 /api/*에 WAF Rate Limiting Rule을 설정해 모든 isolate에 공통으로 적용한다. 앱은 IP별로 분당 추천 12회, 영화 정보 60회를 isolate 메모리에서 제한한다. 지원 환경에서는 IP의 SHA-256 해시를 키에 써서 PoP 단위로도 분당 횟수를 센다. 캐시 갱신은 원자적이지 않으며 실패하면 메모리 제한만 유지한다.
+Cloudflare Pages 외부 공개 전 대시보드에서 /api/*에 WAF Rate Limiting Rule을 설정해 모든 isolate에 공통으로 적용한다. 앱은 IP별로 분당 추천 12회, 영화 정보 60회, 두 API 합산 OPTIONS 60회를 isolate 메모리에서 제한한다. 지원 환경에서는 IP의 SHA-256 해시를 키에 써서 PoP 단위로도 분당 횟수를 센다. 캐시 갱신은 원자적이지 않으며 실패하면 메모리 제한만 유지한다.
