@@ -1,7 +1,7 @@
-import { BookOpen, Clapperboard, PenLine } from 'lucide-react'
+import { BookOpen, PenLine } from 'lucide-react'
 import { TABS } from '../lib/tabs.js'
 
-const icons = { today: PenLine, journal: BookOpen, browse: Clapperboard }
+const icons = { today: PenLine, journal: BookOpen }
 
 function Count({ n, className }) {
   if (!(n > 0)) return null

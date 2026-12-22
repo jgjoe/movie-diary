@@ -4,7 +4,6 @@ import SiteFooter from './components/SiteFooter.jsx'
 import DiaryComposer from './components/DiaryComposer.jsx'
 import ScreeningResult from './components/ScreeningResult.jsx'
 import JournalView from './components/JournalView.jsx'
-import BrowseView from './components/BrowseView.jsx'
 import { isDiaryDirty } from './components/screeningCopy.js'
 import RatingSetting from './components/RatingSetting.jsx'
 import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
@@ -44,7 +43,7 @@ function browserStorage() {
   }
 }
 
-// Everything adult titles could reach, counted once for the browse lede.
+// Everything adult titles could reach, counted once for the setting and footer.
 const ADULT_COUNT = createBrowseIndex(catalogData, { mode: 'option1', includeAdultRated: true })
   .cards.filter((c) => c.rating === '18').length
 
@@ -65,8 +64,8 @@ export default function App() {
   // switch flipped while a request is out is seen at once.
   const includeAdultRef = useRef(includeAdultRated)
   const [adultPrefWarning, setAdultPrefWarning] = useState(null)
-  // One options object for browse, recommendation, correction and reroll, so
-  // the shelf and the tickets can never disagree about which films exist.
+  // The card index behind tickets and journal details follows the same rating
+  // setting that every request sends.
   const catalogOptions = useMemo(
     () => ({ mode: 'option1', includeAdultRated }),
     [includeAdultRated],
@@ -80,7 +79,9 @@ export default function App() {
     tabRef.current = tab
   }, [tab])
   const [draft, setDraft] = useState(() => loadDraft())
-  const [browseFilters, setBrowseFilters] = useState({ query: '', picked: 'any' })
+  // What was on the page before an example replaced it, until the next edit.
+  // It holds diary text, so whatever clears the draft for good clears it too.
+  const [draftUndo, setDraftUndo] = useState(null)
   // One session = one submitted diary, its result, at most one correction and
   // any number of rerolls over the same exclusions.
   const [session, setSession] = useState(null)
@@ -341,7 +342,7 @@ export default function App() {
 
   // Deleting a diary also drops everything that still holds its text, so a
   // later rating switch or request can never send it again: the open result,
-  // a request still out for it, and a draft with the same words.
+  // a request still out for it, and a draft or a kept undo with the same words.
   const forget = useCallback(
     (deleted, dropSession) => {
       const gone = new Set(deleted.map((entry) => entry.diary))
@@ -355,6 +356,7 @@ export default function App() {
         setSaveError(null)
       }
       if (same(draftRef.current)) setDraft('')
+      setDraftUndo((text) => (same(text) ? null : text))
     },
     [cancel],
   )
@@ -375,6 +377,7 @@ export default function App() {
         setSession(null)
         setSaveError(null)
         setDraft('')
+        setDraftUndo(null)
         return
       }
       const kept = new Set(next.map((entry) => entry.id))
@@ -390,6 +393,7 @@ export default function App() {
     cancel()
     setSession(null)
     setDraft('')
+    setDraftUndo(null)
     setError(null)
     setSaveError(null)
     requestAnimationFrame(focusDiary)
@@ -447,6 +451,8 @@ export default function App() {
               <DiaryComposer
                 value={draft}
                 onChange={setDraft}
+                undo={draftUndo}
+                onUndoChange={setDraftUndo}
                 onSubmit={() => submit()}
                 textareaRef={textareaRef}
                 dirty={isDiaryDirty(session, draft)}
@@ -503,17 +509,6 @@ export default function App() {
               if (ok) forget(deleted, Boolean(session?.saved))
             }}
             onWrite={() => changeTab('today')}
-          />
-        )}
-
-        {tab === 'browse' && (
-          <BrowseView
-            index={index}
-            includeAdultRated={includeAdultRated}
-            adultCount={ADULT_COUNT}
-            setting={ratingSetting}
-            filters={browseFilters}
-            onFilters={setBrowseFilters}
           />
         )}
       </main>

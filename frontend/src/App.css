@@ -1207,9 +1207,6 @@ html {
 .rating-setting {
   margin-top: 20px;
 }
-.view .rating-setting {
-  margin: 0 0 16px;
-}
 .rating-setting__toggle {
   display: inline-flex;
   align-items: center;
@@ -1284,9 +1281,6 @@ html {
 .view {
   max-width: 720px;
   margin: 0 auto;
-}
-.view--wide {
-  max-width: none;
 }
 .view__head {
   margin-bottom: 20px;
@@ -1579,131 +1573,7 @@ html {
   gap: 8px;
 }
 
-/* ---------- browse ---------- */
-
-.search {
-  position: relative;
-  max-width: 560px;
-}
-.search__icon {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-3);
-  pointer-events: none;
-}
-.search__input {
-  width: 100%;
-  height: 50px;
-  padding: 0 46px 0 46px;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--house-raised);
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-  caret-color: var(--lamp);
-}
-.search__input::placeholder {
-  color: var(--text-3);
-}
-.search__input:focus {
-  outline: none;
-  border-color: var(--lamp);
-  box-shadow: 0 0 0 3px rgba(232, 178, 90, 0.2);
-}
-.search__input::-webkit-search-cancel-button {
-  display: none;
-}
-.search__clear {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-3);
-  cursor: pointer;
-}
-.search__clear:hover {
-  color: var(--text);
-  background: var(--house-high);
-}
-.view__count {
-  color: var(--text);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.filters {
-  display: grid;
-  gap: 10px;
-  margin-top: 14px;
-}
-.filters__row {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-.filters__label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--text-3);
-}
-.quick,
-.rating-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.result-count {
-  margin: 22px 0 12px;
-  color: var(--text-3);
-  font-size: 0.9375rem;
-  font-variant-numeric: tabular-nums;
-}
-.shelf {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 24px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.shelf__item {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 10px;
-}
-.shelf__item .poster {
-  transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 200ms ease-out;
-}
-.shelf__item:hover .poster {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.8);
-}
-.shelf__topics {
-  margin-top: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--text-2);
-}
+/* ---------- movie sheet ---------- */
 
 /* A modal <dialog> is fixed to the whole edge-to-edge viewport. Its insets
    are pulled in past the status bar, the navigation bar and any side cutout,
@@ -2149,10 +2019,6 @@ html {
   .correction {
     padding: 16px;
   }
-  .shelf {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 12px;
-  }
   .sheet__body {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -2204,7 +2070,7 @@ html {
   }
   .tab-bar__list {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
@@ -2316,36 +2182,9 @@ html {
     padding: 0 8px;
     font-size: 0.8125rem;
   }
-  .search__clear,
   .sheet__close {
     width: 44px;
     height: 44px;
-  }
-  /* Browse filters: the label sits above its chips, and each chip row
-     scrolls sideways to the screen edge instead of breaking into a second
-     line or pushing the shelf down. */
-  .filters__row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .rating-filter,
-  .quick {
-    flex-wrap: nowrap;
-    gap: 6px;
-    margin: 0 calc(-1 * var(--gutter-r)) 0 calc(-1 * var(--gutter-l));
-    padding: 0 var(--gutter-r) 2px var(--gutter-l);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-  .rating-filter::-webkit-scrollbar,
-  .quick::-webkit-scrollbar {
-    display: none;
-  }
-  .rating-filter .chip,
-  .quick .chip {
-    flex: none;
-    white-space: nowrap;
   }
   .info {
     padding: 20px 18px;

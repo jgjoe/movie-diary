@@ -27,11 +27,11 @@ avoid에는 확정 축만 들어간다. uncertain_avoid 배열의 각 항목은 
 |---|---|
 | `all_safe` 또는 모드 생략 | `ALL` |
 | `option1` 추천에서 `analysis.companion_child !== false` | `ALL` |
-| `option1` 추천에서 `analysis.companion_child === false` 또는 일기 없는 둘러보기 | `ALL`, `12`, `15`. `includeAdultRated === true`일 때만 `18` 추가 |
+| `option1` 추천에서 `analysis.companion_child === false` 또는 일기 분석 없는 카드 색인(`createBrowseIndex()`) | `ALL`, `12`, `15`. `includeAdultRated === true`일 때만 `18` 추가 |
 
 `ALL`은 항상 `child_suitability === 'safe'`여야 한다. `analyzeDiary()`는 아동 동반 단서를 boolean `companion_child`로 반환한다. 구 분석과 호환되도록 선택 필드로 두며, 누락·null·문자열 등 boolean 이외의 값은 동반으로 처리한다(fail-closed).
 
-`display()`와 `toDisplayCard()`는 검증된 등급을 `rating` 문자열로, 미확인 등급을 `null`로 반환한다. 둘러보기 카드에는 원본에 있는 `year`(1888~2100 정수)와 `director`도 포함한다. 일기장은 등급을 보존하고 구 기록의 등급 생략을 허용한다. `runRecommendation`, `runCorrection`, `runReroll`, `hasMoreCandidates`는 기존 인자 뒤에 `options`를 받는다.
+`display()`와 `toDisplayCard()`는 검증된 등급을 `rating` 문자열로, 미확인 등급을 `null`로 반환한다. `toDisplayCard()` 카드에는 원본에 있는 `year`(1888~2100 정수)와 `director`도 포함한다. 일기장은 등급을 보존하고 구 기록의 등급 생략을 허용한다. `runRecommendation`, `runCorrection`, `runReroll`, `hasMoreCandidates`는 기존 인자 뒤에 `options`를 받는다.
 
 `option1` 카탈로그는 최소 150편이며 ID와 제목·연도 쌍은 각각 고유해야 한다. 작품별로 KOFIC 또는 KMRB 등급 근거, 독립 검토자 2인, 표시 가능한 줄거리가 필요하다. OTT 링크는 저장하지 않고 `display_safety.ott`를 safe로 두지 않는다. `buildOttSearchLinks({ title, year })`는 키노라이츠와 네이버 검색 링크를 `{ label, href }` 배열로 반환한다. 제목이 비면 빈 배열이다. 아동 동반, 성인 등급 제외, 성인 등급 포함 후보군마다 아래 경계와 잔여 편수 기준을 적용한다.
 

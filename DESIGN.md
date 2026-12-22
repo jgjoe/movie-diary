@@ -70,7 +70,6 @@ rounded:
   radius: "14px"
   radius-sm: "8px"
   control: "10px"
-  field: "12px"
   sheet: "16px"
   tag: "6px"
   pill: "999px"
@@ -128,12 +127,6 @@ components:
     backgroundColor: "{colors.house-raised}"
     textColor: "{colors.text}"
     rounded: "{rounded.radius}"
-  search-input:
-    backgroundColor: "{colors.house-raised}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.field}"
-    padding: "0 46px"
-    height: "50px"
   sheet:
     backgroundColor: "{colors.house-raised}"
     textColor: "{colors.text}"
@@ -178,7 +171,7 @@ components:
 
 ### Neutral
 - **극장 바닥** (`--house` #16110e): 페이지 배경, `theme-color`, 입장권 펀치 구멍 안쪽.
-- **올린 면** (`--house-raised` #1f1814): 입장권, 펼친 근거 `.reading__detail`, `.entry`, `.device-note`, 검색 입력, 상세 시트. `.reading` 자체는 면 없이 바탕 위에 놓인다.
+- **올린 면** (`--house-raised` #1f1814): 입장권, 펼친 근거 `.reading__detail`, `.entry`, `.device-note`, 상세 시트. `.reading` 자체는 면 없이 바탕 위에 놓인다.
 - **높은 면** (`--house-high` #2a211b): 태그, 개수 배지, ghost 버튼 hover, 비활성 주 버튼.
 - **선** (`--line` #3a2e26) / **진한 선** (`--line-strong` #57473b): 테두리, 구분선, 입장권 절취선(`2px dashed var(--line-strong)`), 스크롤바 thumb.
 - **글자 3단계** (`--text` #f1e8dc, `--text-2` #c9baa7, `--text-3` #a29280): 본문, 보조 문장, 라벨·메타.
@@ -238,12 +231,11 @@ components:
 ## Layout
 
 - **셸:** `.site-header__inner`, `.main`, `.site-footer__inner`가 `max-width: 1040px` 가운데 정렬이다. 좌우 여백은 `.app`의 `--gutter-l`/`--gutter-r` = `max(20px, env(safe-area-inset-left/right))`, 560px 이하에서는 `max(16px, …)`.
-- **읽기 단:** 오늘 화면(`.today`)과 일기장(`.view`)은 `max-width: 720px` 한 단이다. 둘러보기(`.view--wide`)는 셸 너비 전체를 쓴다.
+- **읽기 단:** 오늘 화면(`.today`)과 일기장(`.view`)은 `max-width: 720px` 한 단이다.
 - **결과 열:** `.screening`은 입장권 줄과 같은 폭 한 열(`max-width: 1000px`, 860px 이하 720px)이고, 머리·큐레이터 문장·알림·입장권·교정·행동 줄이 모두 같은 왼쪽·오른쪽 끝에 맞는다. 블록 자체에는 따로 `max-width`를 걸지 않고, 글 폭만 제한한다(큐레이터 문장 `.reading__line` 40em, 펼친 근거 `.reading__detail` 720px).
 - **세로 리듬:** `.main` 패딩 40px/72px(560px 이하 28px/56px). 결과 영역 `.screening`은 위로 56px 띄우고, 머리에 32px 패딩과 `--line` 위 선을 둔다. 묶음 안은 6–16px, 묶음 사이는 20–28px(큐레이터 묶음→입장권 24px, 입장권→교정 28px).
 - **입장권:** `.tickets`는 가로 3장(gap 20px, 한 장 `max-width: 340px`, 포스터 `16 / 9`). 860px 이하는 세로로 쌓고 한 장이 가로형(포스터 132px, `2 / 3` + 본문)이 된다. 560px 이하는 다시 세로형이 되고 포스터는 `aspect-ratio: 5 / 2` 가로 띠가 된다.
 - **교정 상자:** 861px 이상에서는 축 칩과 실행 버튼이 한 줄(버튼 오른쪽 끝)에 놓인다.
-- **둘러보기 선반:** `.shelf`는 `repeat(auto-fill, minmax(156px, 1fr))`, gap 24px/16px. 560px 이하는 2열, gap 20px/12px.
 - **상세 시트:** `.sheet`는 목표 폭 `--sheet-w` 760px(`.sheet--info` 600px, `.sheet--license` 680px)를 safe area 안쪽 폭으로 자른다. 본문은 220px 포스터 + 정보 2단(gap 24px). 560px 이하는 1단, 포스터 140px.
 - **헤더:** sticky, 높이 60px(560px 이하 56px), 위쪽 `env(safe-area-inset-top)` 패딩.
 
@@ -253,7 +245,7 @@ components:
 | `min-width: 861px` | 교정 상자의 칩과 실행 버튼 한 줄 |
 | `max-width: 860px` | 결과 열 720px, 입장권 세로 쌓기, 가로형 입장권 |
 | `max-width: 640px` | 상단 `.top-nav` 숨김 → 하단 `.tab-bar`(58px), 44px 터치 영역(근거 펼치기 포함), `.btn` 줄바꿈, 예시 칩 한 줄 grid, `scroll-padding-bottom` |
-| `max-width: 560px` | 좁은 여백, 헤더 56px, 세로형 입장권과 5:2 포스터, 일기장 스텁이 위 띠로, 선반 2열, 시트 1단, `.sheet__facts` 1열 |
+| `max-width: 560px` | 좁은 여백, 헤더 56px, 세로형 입장권과 5:2 포스터, 일기장 스텁이 위 띠로, 시트 1단, `.sheet__facts` 1열 |
 | `prefers-reduced-motion: reduce` | 아래 Motion 참고 |
 
 ### 가림 방지
@@ -265,22 +257,20 @@ components:
 
 ## Elevation & Depth
 
-깊이는 대부분 면의 밝기 단계(`--house` → `--house-raised` → `--house-high`)와 1px 선으로 만든다. 드리우는 그림자는 실제로 떠 있는 것(종이, 시트, hover한 포스터, 탭 바)에만 쓰고, 모두 offset과 부드러운 blur를 가진 검은 그림자다. 탭 바만 위쪽으로 드리운다. offset 없는 링은 포커스 표시(종이, 검색 입력)와 포스터 안쪽 테두리에만 쓴다.
+깊이는 대부분 면의 밝기 단계(`--house` → `--house-raised` → `--house-high`)와 1px 선으로 만든다. 드리우는 그림자는 실제로 떠 있는 것(종이, 시트, 탭 바)에만 쓰고, 모두 offset과 부드러운 blur를 가진 검은 그림자다. 탭 바만 위쪽으로 드리운다. offset 없는 링은 포커스 표시(종이)와 포스터 안쪽 테두리에만 쓴다.
 
 ### Shadow Vocabulary
 - **일기 종이** (`.page`): `0 1px 0 rgba(255,255,255,0.5) inset, 0 -24px 48px -36px rgba(120,85,40,0.25) inset, 0 18px 40px -18px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.35)`. 왼쪽 위 등불 하이라이트와 오른쪽 아래 접힘은 배경 `radial-gradient` 두 겹으로 만든다.
 - **일기 종이 포커스** (`.page:focus-within`): `0 0 0 2px var(--lamp), 0 18px 40px -18px rgba(0,0,0,0.7)`.
-- **선반 포스터 hover** (`.shelf__item:hover .poster`): `0 12px 24px -12px rgba(0,0,0,0.8)` + `translateY(-3px)`.
 - **상세 시트** (`.sheet`): `0 30px 60px -20px rgba(0,0,0,0.8)`, backdrop `rgba(10,7,5,0.74)`.
 - **하단 탭 바** (`.tab-bar`): `0 -12px 24px -16px rgba(0,0,0,0.8)`.
-- **검색 포커스** (`.search__input:focus`): 테두리 `--lamp` + `0 0 0 3px rgba(232,178,90,0.2)`.
 - **포스터 안쪽 테두리** (`.poster`): `0 1px 0 rgba(255,255,255,0.1) inset, 0 0 0 1px rgba(0,0,0,0.25) inset`.
 
 **The Lit From Above Rule.** 빛은 위에서 온다. `.app` 배경 위쪽 호박빛, 포스터 `::before`의 위쪽 spotlight, 종이의 왼쪽 위 하이라이트가 모두 같은 방향이다. 아래쪽에서 비추는 빛이나 색 있는 glow 그림자를 만들지 않는다.
 
 ## Shapes
 
-- **모서리:** 큰 면은 `--radius`(14px: 종이, 입장권, `.correction`, `.entry`, `.empty`, `.device-note`), 작은 요소는 `--radius-sm`(8px: 브랜드 버튼, `.icon-btn`, `.skip-link`). 토큰 없이 쓰는 값은 버튼·`.notice`·`.confirm`·`.store-error`·`.shelf__item`·`.reading__detail` 10px, 검색 입력 12px, 시트 16px, `.tag`·`.stamp`·`.mark` 6px, 칩·개수 배지 999px, 포스터 8px(안쪽 틀 4px).
+- **모서리:** 큰 면은 `--radius`(14px: 종이, 입장권, `.correction`, `.entry`, `.empty`, `.device-note`), 작은 요소는 `--radius-sm`(8px: 브랜드 버튼, `.icon-btn`, `.skip-link`). 토큰 없이 쓰는 값은 버튼·`.notice`·`.confirm`·`.store-error`·`.reading__detail` 10px, 시트 16px, `.tag`·`.stamp`·`.mark` 6px, 칩·개수 배지 999px, 포스터 8px(안쪽 틀 4px).
 - **입장권:** 포스터와 본문 사이에 `2px dashed var(--line-strong)` 절취선, 그 양 끝에 `--house`색 20px 원(`::before`/`::after`)을 반쯤 걸쳐 펀치 구멍을 낸다. 레이아웃이 바뀌면 절취선과 구멍이 위(세로형)↔왼쪽(가로형)으로 옮겨 간다. 일기장 `.entry`도 같은 절취선으로 날짜 스텁과 본문을 나눈다.
 - **포스터:** 기본 `aspect-ratio: 2 / 3`(데스크톱 입장권 16 / 9, 860px 이하 가로형 입장권 2 / 3, 560px 이하 입장권 5 / 2). `overflow: clip`과 흐름 안의 `.poster__frame`(margin 7px, 1px 테두리 + 안쪽 outline)을 쓰므로 비율은 최소값이다. 긴 제목은 잘리지 않고 포스터가 길어진다. 모티프 SVG는 `mask-image`로 제목 블록 전에 사라진다.
 - **점선 = 아직 아님:** 비활성 ghost 버튼과 이미 적용된 축 칩(`.chip.is-applied`)은 테두리를 dashed로 바꾼다. 빈 상태(`.empty`)도 1px dashed 테두리다. 2px dashed `--line-strong`은 절취선 전용이다.
@@ -302,14 +292,14 @@ components:
 - hover: `--text-3` 테두리, `--text` 글자. 누를 때 `scale(0.96)`.
 - **`.is-on`** (`aria-pressed="true"`): `--lamp` 면, `--lamp-ink` 글자, 체크 아이콘.
 - **`.is-applied`** (이미 걸러진 축, `disabled`): dashed 테두리, `--text-3` 글자, `.chip__note` "이미 뺐어요".
-- 쓰임: 예시 채우기(`.chip--quiet`), 둘러보기 빠른 주제, 교정 축(`.chip--axis`). `--quiet`·`--axis`는 선택자용 표식이고 따로 스타일이 없다.
+- 쓰임: 예시 채우기(`.chip--quiet`), 교정 축(`.chip--axis`). `--quiet`·`--axis`는 선택자용 표식이고 따로 스타일이 없다.
 - 640px 이하 예시 채우기(`.examples`)는 라벨 한 줄 + 칩 3개 한 줄 grid(`repeat(3, auto)`, 칩 13px·좌우 8px)다. 320px에서도 2+1로 꺾이지 않는다.
 
 ### Diary page (Signature)
-`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 잠금 아이콘 옆에 기본 빌드는 브라우저 안에서 추천한다는 안내를, 온라인은 추천 시 AI가 읽는다는 안내를 둔다. 예시로 쓰던 글을 바꾸면 다음 편집 전까지 “쓰던 일기 되돌리기”를 제공한다. 결과를 받은 뒤 글을 수정하면 버튼은 “고친 일기로 다시 고르기”로 바뀐다.
+`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 잠금 아이콘 옆에 기본 빌드는 브라우저 안에서 추천한다는 안내를, 온라인은 추천 시 AI가 읽는다는 안내를 둔다. 예시로 쓰던 글을 바꾸면 다음 편집 전까지 “쓰던 일기 되돌리기”를 제공한다. 보관한 원문은 `App`이 들고 있다가 ‘새 일기 쓰기’나 그 일기 삭제(다른 탭 포함) 때 함께 지운다. 결과를 받은 뒤 글을 수정하면 버튼은 “고친 일기로 다시 고르기”로 바뀐다.
 
 ### RatingSetting
-일기 입력란 아래와 둘러보기 선반 위에 등급 배지, “청소년관람불가 영화도 보기”, 스위치를 한 줄에 둔다. 버튼은 `role="switch"`와 `aria-checked`로 상태를 알리고 자세한 설명은 `aria-describedby`와 개인정보 시트에 둔다. 기본은 꺼짐(155편)이며 켜면 청불 25편을 더한다. 설정은 이 브라우저에만 저장하고 아이 동반 추천은 항상 전체관람가로 제한한다.
+일기 입력란 아래에 등급 배지, “청소년관람불가 영화도 보기”, 스위치를 한 줄에 둔다. 버튼은 `role="switch"`와 `aria-checked`로 상태를 알리고 자세한 설명은 `aria-describedby`와 개인정보 시트에 둔다. 기본은 꺼짐(155편)이며 켜면 청불 25편을 더한다. 설정은 이 브라우저에만 저장하고 아이 동반 추천은 항상 전체관람가로 제한한다.
 
 ### Ticket (Signature)
 `Ticket.jsx`의 `.ticket`. `--house-raised` 위에 아주 옅은 위쪽 그라디언트, 1px `--line`, 14px 모서리. 위에서부터 포스터, 절취선과 펀치 구멍, 본문(`n번째 상영작` 호박색 라벨 → serif 제목 → 관람등급 배지와 명칭·연도·감독 → "고른 이유" 태그와 문장 → 제공되는 경우 소개와 한국 OTT 배지). `onOpen`이 있으면 "자세히 보기" 버튼(`.ticket__open`)으로 작품 상세를 연다.
@@ -320,7 +310,7 @@ components:
 `MoviePoster`는 온라인에서 허용된 TMDB 포스터를 보여 준다. 이미지가 없거나 로드에 실패하면 기본 포스터를 쓴다. 등급이 `18`이거나 없으면 URL이 있어도 요청하지 않고 항상 `PosterPlaceholder`로 그린다.
 
 `WatchOffer`는 한국 OTT 구독 서비스를 먼저 보여 주고 구독처가 없을 때만 대여처를 표시한다. 입장권은 배지 세 개까지와 나머지 개수를, 상세는 전체를 보여 준다. 시청처 아래에 JustWatch 출처를 밝힌다.
-- **겹침 끄기:** `showTitle`·`showRating`·`showTopics`로 옆 텍스트가 이미 말하는 것을 뺀다. 입장권은 제목·등급을 빼고(본문에 있음) 주제만, 둘러보기 선반은 주제를 빼고(캡션 `.shelf__topics`에 있음) 제목·등급만, 상세 시트는 셋 다 뺀다. 제목이 없으면 `.poster--untitled`가 하단 줄을 바닥에 붙이고 모티프를 더 아래까지 보인다.
+- **겹침 끄기:** `showTitle`·`showRating`·`showTopics`로 옆 텍스트가 이미 말하는 것을 뺀다. 입장권은 제목·등급을 빼고(본문에 있음) 주제만, 상세 시트는 셋 다 뺀다. 제목이 없으면 `.poster--untitled`가 하단 줄을 바닥에 붙이고 모티프를 더 아래까지 보인다.
 - **색 분산:** `fieldFor()`는 FNV-1a + 마지막 avalanche 해시다. 40편 기준 velvet 4 · teal 6 · ochre 9 · moss 7 · dusk 6 · plum 8편이고, 같은 시리즈(지브리 등)는 같은 색면을 공유한다.
 
 ### Reading, notices, correction
@@ -332,13 +322,10 @@ components:
 `.entry`는 상영 기록 한 장이다. 왼쪽 7rem 날짜 스텁(`.entry__stub`, 종이색 2.5% 틴트, serif `12.13` + `2026 · 일요일`; 형식이 다르면 원문 그대로), 입장권과 같은 2px 절취선과 펀치 구멍, 오른쪽 본문(`.entry__main`). 본문은 표식(`.mark`: `.mark--honored` 뺀 장면, `.mark--unconfirmed` 넉넉히 뺀 장면), serif로 3줄 접힌 일기(`.is-clamped`), 호박색 순번이 붙은 그날의 상영작 `ol` 순서다. 560px 이하는 스텁이 위 띠가 되고 절취선·구멍이 위로 옮겨 간다. 종이색 면(`--paper`)은 쓰지 않는다. 삭제는 모달 없이 그 자리의 `.confirm` 줄(`role="alertdialog"`, `--hold` 45% 테두리, 확인 버튼에 `autoFocus`)로 묻는다. 위에 `.device-note`로 저장 위치를 알린다.
 
 ### Navigation
-탭과 URL의 `?tab=today|browse|journal`을 동기화한다. 값이 없거나 잘못되면 오늘을 열고 다른 쿼리와 해시는 보존한다.
+탭은 `오늘`(`today`)과 `내 일기장`(`journal`) 두 개이고 URL의 `?tab=today|journal`과 동기화한다. 값이 없거나 잘못되면(없앤 `?tab=browse` 포함) 오늘을 열고 다른 쿼리와 해시는 보존한다.
 
 - **`.top-nav` / `.tabs`** (641px 이상): 헤더 오른쪽 텍스트 탭, 높이 60px, `--text-3` → 현재 탭 `--text` + 아래 2px `--lamp` 밑줄. 일기장 개수 `.tabs__count`.
-- **`.tab-bar`** (640px 이하): 화면 아래 고정, 3칸 grid, 칸마다 `min-height: var(--tabbar-h)`(58px), lucide 아이콘 22px(stroke 1.8) + 12px 라벨. 배경 #120e0b, 위 1px `--line`. 현재 칸은 위쪽 가운데 2px 호박색 막대 + 호박색 아이콘. 누를 때 아이콘 `scale(0.9)`. 개수 배지 `.tab-bar__count`는 호박색 면. 두 nav 중 하나만 표시되므로 보조기기가 둘을 함께 만나지 않는다.
-
-### Inputs
-`.search__input`: 50px, 12px 모서리, `--house-raised` 면, `--line-strong` 테두리, 좌우 46px 패딩(왼쪽 돋보기, 오른쪽 지우기 버튼 34px, 640px 이하 44px). 포커스는 브라우저 outline 대신 `--lamp` 테두리와 20% 링. 브라우저 기본 지우기 버튼은 숨긴다.
+- **`.tab-bar`** (640px 이하): 화면 아래 고정, 2칸 grid, 칸마다 `min-height: var(--tabbar-h)`(58px), lucide 아이콘 22px(stroke 1.8) + 12px 라벨. 배경 #120e0b, 위 1px `--line`. 현재 칸은 위쪽 가운데 2px 호박색 막대 + 호박색 아이콘. 누를 때 아이콘 `scale(0.9)`. 개수 배지 `.tab-bar__count`는 호박색 면. 두 nav 중 하나만 표시되므로 보조기기가 둘을 함께 만나지 않는다.
 
 ### Sheet
 `MovieDialog.jsx`의 네이티브 `<dialog class="sheet">`. `showModal()`로 열고 Escape·backdrop 클릭·닫기 버튼(40px, 640px 이하 44px)으로 닫는다. 제목과 등급, 연도·감독, 소개, 오늘극장 한마디, 주제, 어울리는 때를 값이 있는 만큼 보여 준다. "볼 수 있는 곳 찾기"에서 키노라이츠는 제목으로, 네이버는 제목과 개봉 연도로 검색한다. 시청처와 가격은 이동한 사이트에서 확인하도록 안내한다.
@@ -351,14 +338,13 @@ components:
 - 누름: 버튼 `translateY(1px)` 120ms, 칩 `scale(0.96)` 100ms, 탭 바 아이콘 `scale(0.9)` 100ms.
 - **입장권 발권** (단 하나의 주연 모션): `@keyframes issue`, 240ms `cubic-bezier(0.16, 1, 0.3, 1)`, `clip-path: inset(0 0 100% 0)` → `inset(0)`과 `translateY(-8px)` → 0. 둘째·셋째 장은 60ms·120ms 늦게 나온다.
 - 시트 등장: `@keyframes sheet-in` 220ms 같은 곡선, opacity 0 + `translateY(10px) scale(0.98)`에서.
-- 선반 포스터 hover: `transform` 200ms 같은 곡선 + 그림자.
 - 결과·일기로 이동하는 `scrollIntoView`는 `behavior: 'smooth'`, reduced-motion이면 `'auto'`(`App.jsx` `reducedMotion()`).
 - **reduced-motion:** `index.css`가 모든 animation·transition을 0.01ms로, `scroll-behavior`를 auto로 줄인다. `App.css`가 `.ticket` 애니메이션을 끄고, 칩·버튼 누름 transform과 탭 바 아이콘 scale을 없앤다.
 
 ### Accessibility
 - 포커스: 전역 `:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px }`. 헤더 탭은 offset -6px, 탭 바는 -4px로 안쪽에 그린다.
 - `.skip-link` "본문으로 건너뛰기": 평소 화면 밖(top -48px), 포커스하면 top 12px에 호박색으로 헤더 위(z-index 60)에 나타난다.
-- 터치 영역: 640px 이하에서 `.chip`, `.link-btn`, `.icon-btn`, `.btn--sm`, `.reading__more > summary` 최소 44px, `.search__clear`·`.sheet__close` 44×44. `.btn`은 원래 46px, 탭 바 칸은 58px.
+- 터치 영역: 640px 이하에서 `.chip`, `.link-btn`, `.icon-btn`, `.btn--sm`, `.reading__more > summary` 최소 44px, `.sheet__close` 44×44. `.btn`은 원래 46px, 탭 바 칸은 58px.
 - 결과가 나오면 `.screening__title`(`tabIndex={-1}`)에 포커스를 옮기고 헤더 아래로 스크롤한다. 오류·저장 실패는 `role="alert"`.
 - 브라우저 표면: `::selection` 호박색, 스크롤바 `--line-strong`/`--house`, `-webkit-text-size-adjust: 100%`.
 

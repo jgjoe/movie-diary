@@ -30,6 +30,8 @@ function today() {
 export default function DiaryComposer({
   value,
   onChange,
+  undo: keptUndo,
+  onUndoChange,
   onSubmit,
   textareaRef,
   dirty = false,
@@ -41,7 +43,10 @@ export default function DiaryComposer({
   const dateId = useId()
   const noteId = useId()
   // What was on the page before an example replaced it, until the next edit.
-  const [undo, setUndo] = useState(null)
+  // App owns it so deleting a diary clears it too; alone, the composer keeps it.
+  const [ownUndo, setOwnUndo] = useState(null)
+  const undo = onUndoChange ? keptUndo : ownUndo
+  const setUndo = onUndoChange ?? setOwnUndo
   useAutoHeight(textareaRef, value)
   const submit = (e) => {
     e.preventDefault()

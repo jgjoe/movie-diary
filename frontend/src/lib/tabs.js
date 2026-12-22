@@ -1,12 +1,12 @@
 export const TABS = [
   { id: 'today', label: '오늘' },
   { id: 'journal', label: '내 일기장' },
-  { id: 'browse', label: '둘러보기' },
 ]
 
 const ids = TABS.map((t) => t.id)
 
-// ?tab=today|journal|browse. Anything else opens the today screen.
+// ?tab=today|journal. Anything else, including the retired ?tab=browse, opens
+// the today screen.
 export function tabFromSearch(search) {
   const tab = new URLSearchParams(search ?? '').get('tab')
   return ids.includes(tab) ? tab : 'today'
