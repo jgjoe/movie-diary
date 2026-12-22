@@ -22,8 +22,8 @@
       <strong>일기 입력</strong> · 예시 일기, 청불 스위치, 푸터의 AI 처리 안내와 TMDB·JustWatch 출처
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/recommendation.png" alt="AI 연결이 안 돼 이 기기에서 골랐다는 안내와 무서운 장면을 뺀 노팅 힐, 스파이더맨: 홈 커밍, 공조 입장권"><br>
-      <strong>추천 결과</strong> · AI 연결 실패로 기기 내 추천으로 전환했다는 안내, 제외 조건 충족 배너, 절취선 입장권 3장
+      <img src="docs/images/recommendation.png" alt="AI 추천 대신 이 기기 안 목록을 살펴봤다는 안내와 무서운 장면을 뺀 노팅 힐, 스파이더맨: 홈 커밍, 공조 입장권"><br>
+      <strong>추천 결과</strong> · AI 추천 대신 기기 안 목록을 썼다는 안내, 제외 조건 충족 배너, 절취선 입장권 3장
     </td>
   </tr>
   <tr>

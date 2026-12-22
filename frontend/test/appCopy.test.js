@@ -10,6 +10,7 @@ import {
   footerNotice,
   journalNote,
   policyLinks,
+  privacyNote,
   privacySections,
   saveFailedMessage,
 } from '../src/components/appCopy.js'
@@ -31,7 +32,7 @@ function allCopy(app) {
     ...Object.values(externalLinkCopy(app)),
   ]
   for (const online of [true, false]) {
-    out.push(footerNotice({ online }))
+    out.push(footerNotice({ online }), privacyNote({ online, app }))
     for (const s of privacySections({ online, adultCount: 25, app })) {
       out.push(s.title, s.body ?? '', s.note ?? '')
       for (const row of s.table ?? []) out.push(...row)
@@ -67,8 +68,11 @@ test('app copy never speaks of a browser, a tab, site data or a new window', () 
 
 test('web copy is pinned word for word', () => {
   assert.equal(saveFailedMessage(), '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 막혀 있어요. 오래된 일기를 지운 뒤 다시 해 주세요.')
-  assert.equal(FALLBACK_NOTICE, 'AI 연결이 안 돼 이 기기에서 골랐어요.')
-  assert.equal(RATING_RECALC_NOTICE, '등급 설정에 맞춰 다시 골랐어요. 일기장은 그대로예요.')
+  assert.equal(FALLBACK_NOTICE, 'AI 추천 대신 이 기기 안 목록을 살펴봤어요.')
+  assert.equal(RATING_RECALC_NOTICE, '등급 설정에 맞춰 다시 확인했어요. 일기장은 그대로예요.')
+  assert.equal(privacyNote({ online: true }), '일기는 추천할 때 AI가 읽고 따로 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.')
+  assert.equal(privacyNote({ online: false }), '일기를 밖으로 보내지 않아요. 추천도 이 브라우저 안에서 골라요.')
+  assert.equal(privacyNote({ online: false, app: true }), '일기를 밖으로 보내지 않아요. 추천도 이 기기 안에서 골라요.')
   assert.deepEqual(journalNote(), {
     where: '이 브라우저에만 저장돼요.',
     blocked: '지금은 이 브라우저에 저장할 수 없어 일기를 담거나 지울 수 없어요.',

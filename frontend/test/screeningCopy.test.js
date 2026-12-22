@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { curatorLine, isDiaryDirty } from '../src/components/screeningCopy.js'
+import { FALLBACK_NOTICE, curatorLine, isDiaryDirty } from '../src/components/screeningCopy.js'
+import { RATING_RECALC_NOTICE } from '../src/components/session.js'
 import { runRecommendation } from '../src/lib/prototypeRecommender.js'
 import { catalogData } from '../src/lib/catalog.js'
 
@@ -21,4 +22,6 @@ test('curator line never claims films were picked when none are shown', () => {
   const real = runRecommendation('다큐만 아니면 돼', catalogData)
   assert.equal(real.items.length, 0)
   assert.equal(curatorLine(real), null)
+  // Both notices also sit above an empty result or a refused reply.
+  for (const line of [FALLBACK_NOTICE, RATING_RECALC_NOTICE]) assert.doesNotMatch(line, /골랐|찾았|연결/)
 })

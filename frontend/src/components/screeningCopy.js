@@ -27,7 +27,9 @@ export const LOADING_COPY = {
   rating: '관람등급 설정에 맞춰 다시 고르고 있어요…',
 }
 
-export const FALLBACK_NOTICE = 'AI 연결이 안 돼 이 기기에서 골랐어요.'
+// Also shown when a reply was refused by the safety check, and when no film was
+// left: it claims neither a failed connection nor a pick.
+export const FALLBACK_NOTICE = 'AI 추천 대신 이 기기 안 목록을 살펴봤어요.'
 
 const count = ['', '한', '두', '세']
 

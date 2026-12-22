@@ -697,6 +697,13 @@ test('a held result keeps the six scene chips open and offers no journal button'
   assert.match(html, /못 알아들었어요/)
   assert.doesNotMatch(html, /일기장에 담기|다른 영화 보기|reading__line/)
   assert.doesNotMatch(html, /1회 교정|반영|요소|적격|보류|기기 규칙|오늘극장 목록/)
+  // No notice over an empty result may claim a pick or a failed connection.
+  const noticed = render(ScreeningResult, {
+    runId: 1, result: { ...held, source: 'local-fallback' }, corrected: false, ratingChanged: true, metaFor: () => null,
+  })
+  assert.match(noticed, /AI 추천 대신 이 기기 안 목록을 살펴봤어요\./)
+  assert.match(noticed, /등급 설정에 맞춰 다시 확인했어요\. 일기장은 그대로예요\./)
+  assert.doesNotMatch(noticed, /골랐어요|연결이/)
 })
 
 test('only local results show the rule engine’s sentence fragments', async () => {
@@ -722,11 +729,11 @@ test('a picked result names the films, hides the dot orphans and flags a local f
     onCorrect() {}, onReroll() {}, onSave() {}, onOpenJournal() {}, onEdit() {}, onNew() {},
   }
   const html = render(ScreeningResult, props)
-  assert.match(html, /AI 연결이 안 돼 이 기기에서 골랐어요\./)
+  assert.match(html, /AI 추천 대신 이 기기 안 목록을 살펴봤어요\./)
   assert.match(html, /일기장에 담기/)
   assert.match(html, /class="reading__line">마음을 다독여 줄 영화를 골랐어요\./)
   assert.doesNotMatch(html, /stamp|1회 교정|걸러 낸|적격/)
-  assert.doesNotMatch(render(ScreeningResult, { ...props, result: { ...result, source: 'ai-catalog' } }), /AI 연결이 안 돼/)
+  assert.doesNotMatch(render(ScreeningResult, { ...props, result: { ...result, source: 'ai-catalog' } }), /AI 추천 대신/)
   // While the rating is re-applied the old films are hidden.
   const busy = render(ScreeningResult, { ...props, busy: 'rating' })
   assert.doesNotMatch(busy, /class="ticket"/)
@@ -745,10 +752,20 @@ test('diary page is labelled for screen readers and protects what was being writ
   const { default: DiaryComposer } = await load('DiaryComposer')
   const props = { value: '', onChange() {}, onSubmit() {}, textareaRef: { current: null } }
   const html = render(DiaryComposer, props)
-  assert.match(html, /<textarea[^>]*aria-label="오늘 일기"[^>]*aria-describedby="[^" ]+"/)
+  // The date and a hidden privacy note describe the field, in every build.
+  const described = (extra) => {
+    const out = render(DiaryComposer, { ...props, ...extra })
+    const ids = out.match(/<textarea[^>]*aria-label="오늘 일기"[^>]*aria-describedby="([^"]+)"/)[1].split(' ')
+    assert.equal(ids.length, 2)
+    assert.ok(out.includes(`<p id="${ids[0]}" class="page__date">`))
+    return out.split(`<p id="${ids[1]}" class="sr-only">`)[1].split('</p>')[0]
+  }
+  assert.equal(described({ online: true }), '일기는 추천할 때 AI가 읽고 따로 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.')
+  assert.equal(described({ online: false }), '일기를 밖으로 보내지 않아요. 추천도 이 브라우저 안에서 골라요.')
+  assert.equal(described({ online: false, app: true }), '일기를 밖으로 보내지 않아요. 추천도 이 기기 안에서 골라요.')
   assert.doesNotMatch(html, /<label/)
-  // The paper holds the diary alone; the privacy line is in the footer.
-  assert.doesNotMatch(html, /저장|개인정보/)
+  // On screen the paper holds the diary alone.
+  assert.doesNotMatch(html.replace(/<p id="[^"]+" class="sr-only">[^<]*<\/p>/, ''), /저장|개인정보|밖으로/)
   assert.match(html, /예시 일기/)
   const busy = render(DiaryComposer, { ...props, value: '오늘', busy: true })
   assert.match(busy, /<button type="submit" class="btn btn--lamp" disabled="">/)
@@ -773,7 +790,7 @@ test('Android app screens never mention a browser, a tab, site data or a new win
     render(SiteFooter, { online: false, adultCount: 25, app }),
     render(JournalView, { ...journal, app }),
     render(JournalView, { ...journal, storageOk: true, app }),
-    render(DiaryComposer, composer),
+    render(DiaryComposer, { ...composer, online: false, app }),
     render(MovieDialog, { movie: film, onClose() {}, app }),
   ]
   const app = screens(true)

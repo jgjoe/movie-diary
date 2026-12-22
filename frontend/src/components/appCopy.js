@@ -52,6 +52,13 @@ export function footerNotice({ online }) {
     : '일기를 밖으로 보내지 않아요.'
 }
 
+// Read out with the diary field (sr-only), before anything is written or sent.
+export function privacyNote({ online, app = false }) {
+  return online
+    ? `${footerNotice({ online })} 이름·연락처 같은 개인정보는 적지 말아 주세요.`
+    : `${footerNotice({ online })} 추천도 ${app ? '이 기기' : '이 브라우저'} 안에서 골라요.`
+}
+
 // The full policy and the contact routes, the same as public/privacy.html. The
 // app opens the published page outside itself; a same-host link would
 // replace the app's WebView.

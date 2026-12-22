@@ -1,5 +1,7 @@
 import { useId, useLayoutEffect, useState } from 'react'
 import { EXAMPLES } from '../lib/examples.js'
+import { AI_ENABLED, IS_ANDROID_APP } from '../lib/features.js'
+import { privacyNote } from './appCopy.js'
 import { LOADING_COPY } from './screeningCopy.js'
 
 const MAX = 2000
@@ -33,9 +35,12 @@ export default function DiaryComposer({
   textareaRef,
   dirty = false,
   busy = false,
+  online = AI_ENABLED,
+  app = IS_ANDROID_APP,
 }) {
   const empty = !value.trim()
   const dateId = useId()
+  const noteId = useId()
   // What was on the page before an example replaced it, until the next edit.
   // App owns it so deleting a diary clears it too; alone, the composer keeps it.
   const [ownUndo, setOwnUndo] = useState(null)
@@ -67,7 +72,7 @@ export default function DiaryComposer({
           ref={textareaRef}
           className="page__text"
           aria-label="오늘 일기"
-          aria-describedby={dateId}
+          aria-describedby={`${dateId} ${noteId}`}
           value={value}
           maxLength={MAX}
           rows={7}
@@ -80,6 +85,9 @@ export default function DiaryComposer({
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e)
           }}
         />
+        <p id={noteId} className="sr-only">
+          {privacyNote({ online, app })}
+        </p>
       </div>
 
       <div className="composer__row">
