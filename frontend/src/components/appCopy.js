@@ -74,17 +74,18 @@ export function footerNotice({ online, app = false }) {
     : `일기는 ${where}에만 저장되고 밖으로 보내지 않아요. 광고는 없어요.`
 }
 
-// The full policy and the contact route, the same as public/privacy.html. The
+// The full policy and the contact routes, the same as public/privacy.html. The
 // app opens the published page outside itself; a same-host link would
 // replace the app's WebView.
 export const PUBLIC_POLICY_URL = 'https://diaryfilm.pages.dev/privacy.html'
 export const CONTACT_URL = 'https://github.com/jgjoe/movie-diary/issues'
 export const CONTACT_NOTE =
-  '개인정보 처리에 관한 문의는 오늘극장 GitHub 저장소의 Issues로 남겨 주세요. 이슈는 누구나 볼 수 있으니 일기 내용이나 연락처 같은 개인정보는 적지 말아 주세요.'
+  '오늘극장 GitHub 저장소의 Issues에도 문의할 수 있어요. 이슈는 누구나 볼 수 있으니 일기 내용이나 연락처 같은 개인정보는 적지 말아 주세요.'
 
 export function policyLinks({ app = false, base = '/' } = {}) {
   return {
     policy: app ? PUBLIC_POLICY_URL : `${base}privacy.html`,
+    email: 'jigwan.joe@gmail.com',
     contact: CONTACT_URL,
     mark: externalLinkCopy(app).mark,
     note: CONTACT_NOTE,

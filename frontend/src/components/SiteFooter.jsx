@@ -198,6 +198,9 @@ export default function SiteFooter({ online = AI_ENABLED, adultCount = 25, app =
               </div>
             ))}
           </dl>
+          <p className="info__note">
+            개인정보 처리에 관한 문의는 이메일(<a className="site-footer__link" href={`mailto:${links.email}`}>{links.email}</a>)로 보내 주세요.
+          </p>
           <div className="info__links">
             <a className="btn btn--ghost btn--sm" href={links.policy} target="_blank" rel="noopener noreferrer">
               개인정보처리방침 전문

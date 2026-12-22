@@ -56,7 +56,7 @@ test('app copy never speaks of a browser, a tab, site data or a new window', () 
   // The full policy opens the published page outside the app; the web keeps it on site.
   assert.deepEqual(policyLinks({ app: true, base: '/' }), {
     policy: 'https://diaryfilm.pages.dev/privacy.html', contact: 'https://github.com/jgjoe/movie-diary/issues',
-    mark: '앱 밖에서 열림', note: CONTACT_NOTE,
+    email: 'jigwan.joe@gmail.com', mark: '앱 밖에서 열림', note: CONTACT_NOTE,
   })
   assert.equal(policyLinks({ base: '/movie-diary/' }).policy, '/movie-diary/privacy.html')
   assert.equal(policyLinks().mark, '새 창')
@@ -110,13 +110,16 @@ test('web copy is unchanged word for word', () => {
 
 test('privacy.html carries the same transfer table and makes no outside request', () => {
   const html = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8')
-  assert.ok(html.includes(CONTACT_NOTE.replace('Issues로', 'Issues(<a href="https://github.com/jgjoe/movie-diary/issues" rel="noopener noreferrer">github.com/jgjoe/movie-diary/issues</a>)로')))
+  const contact = html.match(/<section aria-labelledby="s-contact">([\s\S]*?)<\/section>/)[1]
+  assert.ok(contact.includes('<a href="mailto:jigwan.joe@gmail.com">jigwan.joe@gmail.com</a>'))
+  assert.ok(contact.includes(`href="${policyLinks().contact}"`))
+  assert.ok(contact.replace(/\(<a .*?<\/a>\)/g, '').includes(CONTACT_NOTE))
   for (const [k, v] of TRANSFER_TABLE)
     assert.ok(html.includes(`<tr><th scope="row">${k}</th><td>${v}</td></tr>`), k)
   assert.equal(html.match(/<tr>/g).length, TRANSFER_TABLE.length)
   assert.ok(html.includes(TRANSFER_BASIS))
   for (const needle of [
-    '2026-12-22', 'https://diaryfilm.pages.dev', 'com.jgjoe.diaryfilm', '회원가입이 없어요', '광고와 분석 도구를 쓰지 않아요',
+    '<time datetime="2026-12-23">2026-12-23</time>', 'https://diaryfilm.pages.dev', 'com.jgjoe.diaryfilm', '회원가입이 없어요', '광고와 분석 도구를 쓰지 않아요',
     'android:allowBackup="false"', 'dataExtractionRules', 'Google Drive', '기기 간 전송', '제23조', 'image.tmdb.org',
     '청소년관람불가 영화는 포스터를 불러오지 않아요', 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     'JustWatch', 'KOFIC', '만 14세 이상', '‘키노라이츠에서 찾기’는 영화 제목을, ‘네이버에서 찾기’는 영화 제목과 개봉 연도를 담아 열어요. 추천 결과와 작품 상세의 ‘가격·화질 더 보기’는 TMDB 작품 번호와 지역 정보를 담아 TMDB의 시청처 페이지를 열어요. 일기는 넘기지 않아요.', 'Cloudflare Pages가 접속 기록',
@@ -130,7 +133,7 @@ test('privacy.html carries the same transfer table and makes no outside request'
   assert.doesNotMatch(html, /<script|<iframe|<img|@import|url\(/i)
   assert.doesNotMatch(html, /\bsrc=/i)
   for (const [tag] of html.matchAll(/<link\b[^>]*>/g)) assert.doesNotMatch(tag, /href="(?:https?:)?\/\//, tag)
-  // No personal address: the only e-mail is Cloudflare's privacy contact.
+  // Only the processor and the published support address may appear.
   const emails = [...html.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map((m) => m[0])
-  assert.deepEqual([...new Set(emails)], ['privacyquestions@cloudflare.com'])
+  assert.deepEqual([...new Set(emails)], ['privacyquestions@cloudflare.com', 'jigwan.joe@gmail.com'])
 })
