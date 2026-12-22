@@ -14,10 +14,10 @@ test('back closes the top open sheet before anything else', () => {
 })
 
 test('back walks the tab trail, then falls back to today, then exits', () => {
-  assert.deepEqual(decideBack({ trail: ['today', 'browse'], tab: 'journal' }), {
-    type: 'tab', tab: 'browse', trail: ['today'],
+  assert.deepEqual(decideBack({ trail: ['today', 'journal'], tab: 'today' }), {
+    type: 'tab', tab: 'journal', trail: ['today'],
   })
-  assert.deepEqual(decideBack({ trail: [], tab: 'browse' }), { type: 'tab', tab: 'today', trail: [] })
+  assert.deepEqual(decideBack({ trail: [], tab: 'journal' }), { type: 'tab', tab: 'today', trail: [] })
   assert.deepEqual(decideBack({ trail: [], tab: 'today' }), { type: 'exit' })
   assert.deepEqual(decideBack(), { type: 'exit' })
   // A trail that ends on today still goes there before leaving.
@@ -26,7 +26,7 @@ test('back walks the tab trail, then falls back to today, then exits', () => {
 
 test('the trail records real moves only and keeps the latest steps', () => {
   assert.deepEqual(pushTrail([], 'today', 'today'), [])
-  assert.deepEqual(pushTrail(['today'], 'journal', 'browse'), ['today', 'journal'])
+  assert.deepEqual(pushTrail(['today'], 'journal', 'today'), ['today', 'journal'])
   let trail = []
   for (let i = 0; i < TRAIL_LIMIT + 5; i += 1) trail = pushTrail(trail, i % 2 ? 'journal' : 'today', 'x')
   assert.equal(trail.length, TRAIL_LIMIT)

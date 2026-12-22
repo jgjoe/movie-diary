@@ -546,7 +546,7 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /관람등급 · 영화진흥위원회\(KOFIC\)·TMDB 기준/)
   assert.match(online, /보내는 항목.*입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목\(다시 고르기·다른 영화 보기 시\), 아동 동반 조건 유지 여부/)
   assert.doesNotMatch(local, /보내는 항목|이미 보여 드린 영화 식별자/)
-  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 청소년관람불가 설정을 바꾸면\(오늘·둘러보기 화면 모두\) 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더/)
+  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 오늘 화면의 청소년관람불가 설정을 바꾸면 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
     'privacyquestions@cloudflare.com', '미국', 'HTTPS', '저장하지 않고 AI 학습에도 쓰지 않아요',
@@ -556,28 +556,15 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.deepEqual(outside(online), ['https://github.com/jgjoe/movie-diary/issues'])
 })
 
-test('browse counts 155 or 180 films and offers the adult filter only when on', async () => {
-  const { default: BrowseView } = await load('BrowseView')
-  const off = render(BrowseView, {
-    index: createBrowseIndex(catalogData, basic), includeAdultRated: false, adultCount: 25, setting: null,
-  })
-  assert.match(off, /155편<\/strong>/)
-  assert.match(off, /aria-live="polite">155편</)
-  assert.match(off, /aria-pressed="true" aria-label="모든 등급">모든 등급</)
-  assert.match(off, /aria-label="전체관람가">전체관람가</)
-  assert.doesNotMatch(off, /오늘극장 목록|aria-label="청소년관람불가"/)
-  const kept = render(BrowseView, {
-    index: createBrowseIndex(catalogData, basic), includeAdultRated: false, adultCount: 25, setting: null,
-    filters: { query: '가족', picked: 'ALL' }, onFilters() {},
-  })
-  assert.match(kept, /value="가족"/)
-  assert.match(kept, /aria-live="polite">‘가족’ · 전체관람가 \d+편</)
-  const on = render(BrowseView, {
-    index: createBrowseIndex(catalogData, adult), includeAdultRated: true, adultCount: 25, setting: null,
-  })
-  assert.match(on, /180편<\/strong>/)
-  assert.match(on, /aria-label="청소년관람불가"[^>]*>청불</)
-  assert.doesNotMatch(on, /시험 카탈로그/)
+test('header and tab bar offer exactly today and journal', async () => {
+  const { default: SiteHeader, TabBar } = await load('SiteHeader')
+  for (const Nav of [SiteHeader, TabBar]) {
+    const html = render(Nav, { active: 'journal', onChange() {}, journalCount: 2 })
+    assert.equal(html.match(/<li>/g).length, 2)
+    assert.match(html, /오늘.*내 일기장/)
+    assert.equal(html.match(/aria-current="page"/g).length, 1)
+    assert.match(html, /aria-label="2개"/)
+  }
 })
 
 test('journal keeps an adult-rated title and marks it quietly', async () => {
@@ -613,9 +600,10 @@ test('journal keeps an adult-rated title and marks it quietly', async () => {
 test('tab lives in ?tab= and keeps the rest of the address', () => {
   assert.equal(tabFromSearch(''), 'today')
   assert.equal(tabFromSearch('?tab=journal'), 'journal')
-  assert.equal(tabFromSearch('?tab=browse&x=1'), 'browse')
+  // Old links to the retired browse tab open today.
+  assert.equal(tabFromSearch('?tab=browse&x=1'), 'today')
   assert.equal(tabFromSearch('?tab=admin'), 'today')
-  assert.equal(tabHref('https://a.example/movie-diary/?x=1#top', 'browse'), '/movie-diary/?x=1&tab=browse#top')
+  assert.equal(tabHref('https://a.example/movie-diary/?x=1#top', 'journal'), '/movie-diary/?x=1&tab=journal#top')
   assert.equal(tabHref('https://a.example/?tab=browse', 'today'), '/?tab=today')
 })
 
@@ -830,12 +818,10 @@ for (const how of ['onDelete', 'onDeleteAll']) {
       sent += 1
       return Promise.reject(new Error('must not be called'))
     }
-    // Browse, then flip the setting both ways from the shelf and from today.
-    act(() => get('journalCount').onChange('browse'))
-    await act(() => get('setting').setting.props.onChange(false))
-    await act(() => get('setting').setting.props.onChange(true))
+    // Back on today, flip the setting both ways.
     act(() => get('journalCount').onChange('today'))
     await act(() => get('adultCount').onChange(false))
+    await act(() => get('adultCount').onChange(true))
     assert.equal(sent, 0)
     assert.equal(get('onSave'), undefined)
     assert.equal(get('onSubmit').value, '')

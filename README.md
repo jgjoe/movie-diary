@@ -28,8 +28,8 @@
   </tr>
   <tr>
     <td colspan="2">
-      <img src="docs/images/movie-detail.png" alt="둘러보기에서 연 이웃집 토토로 상세 시트와 넷플릭스 구독 배지"><br>
-      <strong>둘러보기 · 작품 상세</strong> · TMDB 포스터, 한국 OTT 구독 배지, JustWatch(링크 제공 시)·키노라이츠·네이버 링크
+      <img src="docs/images/movie-detail.png" alt="이웃집 토토로 상세 시트와 넷플릭스 구독 배지"><br>
+      <strong>작품 상세</strong> · TMDB 포스터, 한국 OTT 구독 배지, JustWatch(링크 제공 시)·키노라이츠·네이버 링크
     </td>
   </tr>
 </table>
@@ -66,7 +66,6 @@ flowchart TD
 | 장면 교정 | 일기당 한 번, 폭력·공포·상실·비극·로맨스·갈등 중 피하고 싶은 내용을 추가합니다. |
 | 다른 영화 보기 | 이미 추천한 작품을 빼고 다시 고릅니다. |
 | 내 일기장 | 가입 없이 일기와 추천 기록을 현재 브라우저나 앱에 저장합니다. 삭제하면 다른 탭에서도 해당 일기의 진행 중인 요청을 취소하고 입력·추천 상태를 지워 재전송을 막습니다. |
-| 둘러보기 | 제목·등급·주제로 찾고, 온라인에서 정보가 있는 작품의 한국 OTT 구독·대여처를 확인합니다. |
 
 | 관람 조건 | [KOFIC 등급 검수 카탈로그](frontend/src/data/catalog.v2.json)의 추천 범위 |
 | --- | --- |

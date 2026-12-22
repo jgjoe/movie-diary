@@ -88,7 +88,7 @@ test('web copy is unchanged word for word', () => {
   const local = privacySections({ online: false, adultCount: 25 })
   assert.deepEqual(local.map((s) => [s.title, s.body]), [
     ['회원가입 없이, 이 브라우저에만 저장해요', '일기, 일기장, 청소년관람불가 설정은 이 브라우저에만 남아요. 쓰던 일기는 이 탭을 닫을 때까지만 임시로 남겨 둬요. 추천도 이 브라우저 안에서 골라서, 일기를 밖으로 보내지 않아요.'],
-    ['청소년관람불가 설정', '기본은 꺼져 있어요. 켜면 청소년관람불가 영화 25편도 추천과 둘러보기에 넣어요. 아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만 골라요.'],
+    ['청소년관람불가 설정', '기본은 꺼져 있어요. 켜면 청소년관람불가 영화 25편도 추천에 넣어요. 아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만 골라요.'],
     ['이용 나이', '만 14세 이상이 이용하는 서비스예요.'],
     ['지우는 방법', '일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 이때 그 일기로 열어 둔 추천 결과와 같은 내용의 쓰던 일기도 함께 지워요. 일기장에 담지 않은 추천 결과와 쓰던 일기는 ‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요. 브라우저에서 이 사이트 데이터를 지우면 설정까지 모두 사라지고, 되돌릴 수 없어요.'],
     ['다른 사이트로 가는 링크', '작품 상세의 ‘키노라이츠에서 찾기’, ‘네이버에서 찾기’는 영화 제목(네이버는 개봉 연도 포함)만 담아 새 창으로 열어요. 옮겨 간 뒤에는 그 사이트의 개인정보 처리방침과 이용약관이 적용돼요.'],
@@ -104,7 +104,7 @@ test('web copy is unchanged word for word', () => {
   assert.equal(online[7].body, '작품 상세의 ‘키노라이츠에서 찾기’, ‘네이버에서 찾기’, ‘가격·화질 더 보기’는 영화 제목(네이버는 개봉 연도 포함)만 담아 새 창으로 열어요. 옮겨 간 뒤에는 그 사이트의 개인정보 처리방침과 이용약관이 적용돼요.')
   assert.equal(online[8].body, 'Cloudflare Pages가 접속 기록(IP 주소, 접속 시각, 브라우저 정보)을 남길 수 있어요. 오늘극장은 분석 도구와 광고를 쓰지 않아요.')
   assert.equal(online[6].body, '일기장의 ‘지우기’와 ‘전체 지우기’로 일기를 지울 수 있어요. 이때 그 일기로 열어 둔 추천 결과와 같은 내용의 쓰던 일기도 함께 지워서 다시 보내지 않아요. 일기장에 담지 않은 추천 결과와 쓰던 일기는 ‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요. 브라우저에서 이 사이트 데이터를 지우면 설정까지 모두 사라지고, 되돌릴 수 없어요.')
-  assert.equal(online[1].table[3][1], '‘오늘의 상영작 고르기’나 ‘고친 일기로 다시 고르기’, ‘빼고 다시 고르기’, ‘다른 영화 보기’, ‘처음 추천으로 돌아가기’를 누를 때마다 일기 원문을 HTTPS로 한 번 보내요. 추천을 기다리거나 결과가 열린 상태에서 청소년관람불가 설정을 바꾸면(오늘·둘러보기 화면 모두) 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더 보내요.')
+  assert.equal(online[1].table[3][1], '‘오늘의 상영작 고르기’나 ‘고친 일기로 다시 고르기’, ‘빼고 다시 고르기’, ‘다른 영화 보기’, ‘처음 추천으로 돌아가기’를 누를 때마다 일기 원문을 HTTPS로 한 번 보내요. 추천을 기다리거나 결과가 열린 상태에서 오늘 화면의 청소년관람불가 설정을 바꾸면 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더 보내요.')
   assert.equal(online[1].note, '근거: 개인정보 보호법 제15조 제1항 제4호(계약 이행), 제28조의8 제1항 제3호 가목')
 })
 
@@ -116,11 +116,11 @@ test('privacy.html carries the same transfer table and makes no outside request'
   assert.equal(html.match(/<tr>/g).length, TRANSFER_TABLE.length)
   assert.ok(html.includes(TRANSFER_BASIS))
   for (const needle of [
-    '2026-12-18', 'https://diaryfilm.pages.dev', 'com.jgjoe.diaryfilm', '회원가입이 없어요', '광고와 분석 도구를 쓰지 않아요',
+    '2026-12-22', 'https://diaryfilm.pages.dev', 'com.jgjoe.diaryfilm', '회원가입이 없어요', '광고와 분석 도구를 쓰지 않아요',
     'android:allowBackup="false"', 'dataExtractionRules', 'Google Drive', '기기 간 전송', '제23조', 'image.tmdb.org',
     '청소년관람불가 영화는 포스터를 불러오지 않아요', 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     'JustWatch', 'KOFIC', '만 14세 이상', '영화 제목(네이버는 개봉 연도 포함)만', 'Cloudflare Pages가 접속 기록',
-    '추천 버튼을 누를 때, 그리고 추천을 기다리거나 결과가 열린 상태에서(오늘·둘러보기 화면 모두) 청소년관람불가 설정을 바꿀 때 지금 열려 있는 일기 원문을 아래와 같이 보내요.',
+    '추천 버튼을 누를 때, 그리고 추천을 기다리거나 결과가 열린 상태에서 오늘 화면의 청소년관람불가 설정을 바꿀 때 지금 열려 있는 일기 원문을 아래와 같이 보내요.',
     '그 뒤에 청소년관람불가 설정을 바꿔도 다시 보내지 않아요', '‘새 일기 쓰기’를 누르거나, 웹은 탭을, Android 앱은 앱을 닫으면 지워져요',
     'href="https://github.com/jgjoe/movie-diary/issues"',
     '<strong>웹:</strong>', '<strong>Android 앱:</strong>', 'github.com/jgjoe/movie-diary', 'href="./">← 오늘극장으로 돌아가기',

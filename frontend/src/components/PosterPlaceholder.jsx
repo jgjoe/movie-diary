@@ -7,7 +7,7 @@ import { ratingInfo } from './ratingCopy.js'
 const fields = ['velvet', 'teal', 'ochre', 'moss', 'dusk', 'plum']
 
 // FNV-1a with a final avalanche: Hangul code points share their high bits, so
-// a plain multiply-and-add hash piled most of the shelf onto two fields.
+// a plain multiply-and-add hash piled most of the films onto two fields.
 function fieldFor(key) {
   let h = 0x811c9dc5
   for (const ch of String(key)) {
@@ -97,7 +97,7 @@ export function RatingMark({ rating = 'ALL', size = 'md', decorative = false }) 
 
 // The poster sits next to real text that already names the film, so callers
 // switch off whatever that text repeats: a ticket keeps only mood and topics
-// (title and rating are in its body), a shelf drops the topics its caption lists.
+// (title and rating are in its body), the movie sheet keeps none of the three.
 export default function PosterPlaceholder({
   movie,
   size = 'md',

@@ -4,13 +4,11 @@ import { adultPrefFailure } from './appCopy.js'
 // preference that widens the list to adult-rated (청소년관람불가) films.
 
 export const RATINGS = {
-  ALL: { mark: '전체', label: '전체관람가', filter: '전체관람가' },
-  12: { mark: '12', label: '12세이상관람가', filter: '12세' },
-  15: { mark: '15', label: '15세이상관람가', filter: '15세' },
-  18: { mark: '청불', label: '청소년관람불가', filter: '청불' },
+  ALL: { mark: '전체', label: '전체관람가' },
+  12: { mark: '12', label: '12세이상관람가' },
+  15: { mark: '15', label: '15세이상관람가' },
+  18: { mark: '청불', label: '청소년관람불가' },
 }
-
-export const RATING_ORDER = ['ALL', '12', '15', '18']
 
 export function ratingInfo(rating) {
   return Object.hasOwn(RATINGS, rating) ? RATINGS[rating] : null
