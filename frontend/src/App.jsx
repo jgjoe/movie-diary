@@ -442,12 +442,9 @@ export default function App() {
         {tab === 'today' && (
           <>
             <section className="today" aria-labelledby="today-title">
-              <div className="today__intro">
-                <h1 id="today-title" className="today__title">
-                  오늘 있었던 일을 적어 주세요
-                </h1>
-                <p className="today__lede">쓴 만큼 읽고, 오늘 볼 영화를 골라 드려요.</p>
-              </div>
+              <h1 id="today-title" className="today__title">
+                오늘 있었던 일을 적어 주세요
+              </h1>
               <DiaryComposer
                 value={draft}
                 onChange={setDraft}

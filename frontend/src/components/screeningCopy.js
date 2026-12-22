@@ -1,7 +1,5 @@
 // Plain helpers for the today screen's wording, kept out of JSX so the
 // node:test suite can check them.
-import { IS_ANDROID_APP } from '../lib/features.js'
-import { fallbackNotice, privacyNote } from './appCopy.js'
 
 // The diary on the page differs from the one the shown result was read from.
 export function isDiaryDirty(session, draft) {
@@ -9,17 +7,17 @@ export function isDiaryDirty(session, draft) {
 }
 
 const curator = {
-  위로: '일기를 읽고, 마음을 다독여 줄 영화를 골랐어요.',
-  이어가기: '일기를 읽고, 지금 기분을 이어 갈 영화를 골랐어요.',
-  해소: '일기를 읽고, 속이 시원해질 영화를 골랐어요.',
-  기분전환: '일기를 읽고, 기분을 바꿔 줄 영화를 골랐어요.',
+  위로: '마음을 다독여 줄 영화를 골랐어요.',
+  이어가기: '지금 기분을 이어 갈 영화를 골랐어요.',
+  해소: '속이 시원해질 영화를 골랐어요.',
+  기분전환: '기분을 바꿔 줄 영화를 골랐어요.',
 }
 
 // One curator line above the tickets. With no films there is no line at all:
 // the notice below says why, once.
 export function curatorLine(result) {
   if (!result?.items?.length) return null
-  return curator[result.intent] ?? '일기를 읽고, 여러 분위기의 영화를 골고루 골랐어요.'
+  return curator[result.intent] ?? '여러 분위기의 영화를 골고루 골랐어요.'
 }
 
 export const LOADING_COPY = {
@@ -29,7 +27,7 @@ export const LOADING_COPY = {
   rating: '관람등급 설정에 맞춰 다시 고르고 있어요…',
 }
 
-export const FALLBACK_NOTICE = fallbackNotice(IS_ANDROID_APP)
+export const FALLBACK_NOTICE = 'AI 연결이 안 돼 이 기기에서 골랐어요.'
 
 const count = ['', '한', '두', '세']
 
@@ -39,6 +37,3 @@ export function onlyThese(n) {
 }
 
 export const ORDINALS = ['첫 번째', '두 번째', '세 번째']
-
-// One line under the diary page. Only online builds send the diary anywhere.
-export const PRIVACY_NOTE = privacyNote(IS_ANDROID_APP)

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, ChevronDown, HardDrive, Trash2 } from 'lucide-react'
+import { BookOpen, ChevronDown, Trash2 } from 'lucide-react'
 import MovieDialog from './MovieDialog.jsx'
 import { splitReason } from '../lib/prototypeRecommender.js'
 import { axisPhrase } from '../lib/axisLabels.js'
@@ -171,21 +171,14 @@ export default function JournalView({
         <h1 id="journal-title" className="view__title">
           내 일기장
         </h1>
-        <p className="view__lede">추천받은 날의 일기와 상영작을 모아 둬요.</p>
+        {storageOk && <p className="view__note">{note.where}</p>}
       </div>
 
-      <div className="device-note">
-        <HardDrive size={18} aria-hidden="true" />
-        <p>
-          {note.where}
-          {!storageOk && (
-            <strong className="device-note__warn">
-              {' '}
-              {note.blocked}
-            </strong>
-          )}
+      {!storageOk && (
+        <p className="store-error" role="alert">
+          {note.blocked}
         </p>
-      </div>
+      )}
 
       {storeError && (
         <p className="store-error" role="alert">
@@ -197,9 +190,7 @@ export default function JournalView({
         <div className="empty">
           <BookOpen size={28} aria-hidden="true" />
           <p className="empty__title">아직 담긴 일기가 없어요</p>
-          <p className="empty__text">
-            오늘 탭에서 일기를 쓰고 상영작을 받은 뒤 ‘일기장에 담기’를 누르면 여기에 모여요.
-          </p>
+          <p className="empty__text">‘일기장에 담기’를 누르면 여기에 모여요.</p>
           <button type="button" className="btn btn--lamp" onClick={onWrite}>
             일기 쓰러 가기
           </button>

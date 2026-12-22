@@ -162,9 +162,6 @@ html {
   max-width: 720px;
   margin: 0 auto;
 }
-.today__intro {
-  margin-bottom: 20px;
-}
 .today__title,
 .view__title {
   margin: 0;
@@ -175,12 +172,13 @@ html {
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.today__lede,
-.view__lede {
-  margin: 8px 0 0;
-  max-width: 34em;
-  color: var(--text-2);
-  text-wrap: pretty;
+.today__title {
+  margin-bottom: 20px;
+}
+.view__note {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-3);
 }
 
 /* ---------- the diary page ---------- */
@@ -270,21 +268,6 @@ html {
     0 0 0 2px var(--lamp),
     0 18px 40px -18px rgba(0, 0, 0, 0.7);
 }
-.page__privacy {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 10px 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.55;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-.page__privacy svg {
-  flex: none;
-  margin-top: 0.2em;
-}
-
 .composer__row {
   display: flex;
   align-items: center;
@@ -927,11 +910,6 @@ html {
   font-size: 1.0625rem;
   font-weight: 800;
 }
-.correction__text {
-  margin: 4px 0 0;
-  font-size: 0.9375rem;
-  color: var(--text-2);
-}
 .correction .axis-chips {
   display: flex;
   flex-wrap: wrap;
@@ -949,8 +927,7 @@ html {
     align-items: center;
     column-gap: 16px;
   }
-  .correction__title,
-  .correction__text {
+  .correction__title {
     flex: 0 0 100%;
   }
   .correction .axis-chips {
@@ -1284,29 +1261,6 @@ html {
 }
 .view__head {
   margin-bottom: 20px;
-}
-
-.device-note {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--house-raised);
-  color: var(--text-2);
-  font-size: 0.9375rem;
-}
-.device-note svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--lamp);
-}
-.device-note p {
-  margin: 0;
-}
-.device-note__warn {
-  color: var(--hold);
 }
 
 .empty {
@@ -1676,12 +1630,6 @@ html {
 }
 .watch__links .btn {
   text-decoration: none;
-}
-.watch__hint {
-  margin: 10px 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: var(--text-3);
 }
 .sheet--info {
   --sheet-w: 600px;
