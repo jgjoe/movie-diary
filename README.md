@@ -18,18 +18,18 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/home.png" alt="무서운 장면을 빼고 웃을 수 있는 영화를 요청한 일기"><br>
+      <img src="docs/images/home.png" alt="오늘 탭에 무서운 장면은 빼고 웃으면서 기분 풀 수 있는 영화를 보고 싶다고 적은 일기"><br>
       <strong>일기 입력</strong> · 한 줄 개인정보 안내, 청불 스위치, TMDB·JustWatch 출처
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/recommendation.png" alt="무서운 장면을 제외한 노팅 힐, 스파이더맨 홈커밍, 공조 추천 결과"><br>
-      <strong>추천 결과</strong> · 한도 초과 등으로 기기 내 추천 전환 시 안내, 제외 조건 충족 배너, 절취선 입장권 3장
+      <img src="docs/images/recommendation.png" alt="AI 연결 대신 브라우저 안 목록으로 골랐다는 안내와 무서운 장면을 뺀 노팅 힐, 스파이더맨: 홈 커밍, 공조 입장권"><br>
+      <strong>추천 결과</strong> · AI 연결 실패로 기기 내 추천으로 전환했다는 안내, 제외 조건 충족 배너, 절취선 입장권 3장
     </td>
   </tr>
   <tr>
     <td colspan="2">
-      <img src="docs/images/movie-detail.png" alt="이웃집 토토로 상세 시트와 넷플릭스 구독 배지"><br>
-      <strong>작품 상세</strong> · TMDB 포스터, 한국 OTT 구독 배지, JustWatch(링크 제공 시)·키노라이츠·네이버 링크
+      <img src="docs/images/movie-detail.png" alt="추천 결과에서 연 노팅 힐 상세 시트. 기본 포스터, 소개, 고른 이유, 주제, 어울리는 때, 키노라이츠와 네이버 찾기 버튼"><br>
+      <strong>작품 상세</strong> · 소개, 고른 이유, 주제, 어울리는 때, 키노라이츠·네이버 링크. 화면은 TMDB에 연결되지 않아 기본 포스터를 쓴 상태입니다. 온라인에서 TMDB 정보를 받으면 포스터(청불 제외)와 한국 OTT 구독 배지(구독처가 없으면 대여처), JustWatch 출처·링크(제공 시)도 함께 표시합니다.
     </td>
   </tr>
 </table>
