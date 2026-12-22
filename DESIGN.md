@@ -296,7 +296,7 @@ components:
 - 640px 이하 예시 채우기(`.examples`)는 라벨 한 줄 + 칩 3개 한 줄 grid(`repeat(3, auto)`, 칩 13px·좌우 8px)다. 320px에서도 2+1로 꺾이지 않는다.
 
 ### Diary page (Signature)
-`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 잠금 아이콘 옆에 기본 빌드는 브라우저 안에서 추천한다는 안내를, 온라인은 추천 시 AI가 읽는다는 안내를 둔다. 예시로 쓰던 글을 바꾸면 다음 편집 전까지 “쓰던 일기 되돌리기”를 제공한다. 결과를 받은 뒤 글을 수정하면 버튼은 “고친 일기로 다시 고르기”로 바뀐다.
+`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 잠금 아이콘 옆에 기본 빌드는 브라우저 안에서 추천한다는 안내를, 온라인은 추천 시 AI가 읽는다는 안내를 둔다. 예시로 쓰던 글을 바꾸면 다음 편집 전까지 “쓰던 일기 되돌리기”를 제공한다. 보관한 원문은 `App`이 들고 있다가 ‘새 일기 쓰기’나 그 일기 삭제(다른 탭 포함) 때 함께 지운다. 결과를 받은 뒤 글을 수정하면 버튼은 “고친 일기로 다시 고르기”로 바뀐다.
 
 ### RatingSetting
 일기 입력란 아래에 등급 배지, “청소년관람불가 영화도 보기”, 스위치를 한 줄에 둔다. 버튼은 `role="switch"`와 `aria-checked`로 상태를 알리고 자세한 설명은 `aria-describedby`와 개인정보 시트에 둔다. 기본은 꺼짐(155편)이며 켜면 청불 25편을 더한다. 설정은 이 브라우저에만 저장하고 아이 동반 추천은 항상 전체관람가로 제한한다.

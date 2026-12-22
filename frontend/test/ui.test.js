@@ -546,7 +546,7 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /관람등급 · 영화진흥위원회\(KOFIC\)·TMDB 기준/)
   assert.match(online, /보내는 항목.*입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목\(다시 고르기·다른 영화 보기 시\), 아동 동반 조건 유지 여부/)
   assert.doesNotMatch(local, /보내는 항목|이미 보여 드린 영화 식별자/)
-  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 오늘 화면의 청소년관람불가 설정을 바꾸면 지금 열려 있는 일기 원문을 같은 방식으로 한 번 더/)
+  assert.match(online, /오늘의 상영작 고르기.*빼고 다시 고르기.*다른 영화 보기.*‘처음 추천으로 돌아가기’.*일기 원문을 HTTPS로 한 번.*결과가 열린 상태에서 오늘 화면의 청소년관람불가 설정을 바꾸면 그 추천에 썼던 일기 원문을 같은 방식으로 한 번 더 보내요\. 입력란을 고치거나 비웠더라도/)
   for (const needle of [
     '제15조 제1항 제4호', '제28조의8 제1항 제3호 가목', '제23조', 'Cloudflare, Inc.',
     'privacyquestions@cloudflare.com', '미국', 'HTTPS', '저장하지 않고 AI 학습에도 쓰지 않아요',
@@ -888,4 +888,97 @@ test('a storage event for another key or another storage area changes nothing', 
   })
   assert.equal(get('onSave').saved, true)
   assert.notEqual(get('onSubmit').value, '')
+})
+
+// Runs the composer on App's live props, so its buttons drive App's state.
+async function openComposer(get) {
+  const { default: DiaryComposer } = await load('DiaryComposer')
+  const buttons = () => {
+    const found = []
+    const walk = (node) => {
+      if (Array.isArray(node)) return node.forEach(walk)
+      if (!node?.props) return
+      if (node.type === 'button') found.push(node.props)
+      walk(node.props.children)
+    }
+    render(() => {
+      walk(DiaryComposer(get('onSubmit')))
+      return null
+    })
+    return found
+  }
+  const byLabel = (label) => buttons().find((b) => b.children === label)
+  return {
+    example: () => act(() => byLabel(EXAMPLES[1].label).onClick()),
+    undo: () => byLabel('쓰던 일기 되돌리기'),
+  }
+}
+
+const mine = '오늘 회사에서 있었던 일을 나만 보려고 적었다. 편안한 영화가 보고 싶다.'
+
+// A saved diary of my own words, then an example over it: undo holds the words.
+async function replaceWithExample(t) {
+  const { get, browser } = await startSession(t)
+  act(() => get('onSubmit').onChange(mine))
+  await act(() => get('onSubmit').onSubmit())
+  act(() => get('onSave').onSave())
+  const composer = await openComposer(get)
+  composer.example()
+  assert.equal(get('onSubmit').value, EXAMPLES[1].text)
+  assert.ok(composer.undo())
+  return { get, browser, composer }
+}
+
+function assertGone(get, browser, composer) {
+  assert.equal(composer.undo(), undefined)
+  assert.equal(get('onSubmit').undo, null)
+  assert.notEqual(get('onSubmit').value, mine)
+  assert.notEqual(browser.sessionStorage.getItem(DRAFT_KEY), mine)
+}
+
+test('undo after an example restores the diary, and a new diary drops it for good', async (t) => {
+  const { get, browser, composer } = await replaceWithExample(t)
+  act(() => composer.undo().onClick())
+  assert.equal(get('onSubmit').value, mine)
+  assert.equal(composer.undo(), undefined)
+  composer.example()
+  assert.ok(composer.undo())
+  globalThis.requestAnimationFrame = () => {}
+  t.after(() => delete globalThis.requestAnimationFrame)
+  act(() => get('onNew').onNew())
+  assertGone(get, browser, composer)
+  assert.equal(get('onSubmit').value, '')
+})
+
+for (const how of ['delete here', 'delete in another tab', 'clear all in another tab']) {
+  test(`${how} drops the diary kept for undo`, async (t) => {
+    const { get, browser, composer } = await replaceWithExample(t)
+    const area = browser.localStorage
+    const [entry] = loadHistory(area)
+    if (how === 'delete here') {
+      act(() => get('onOpenJournal').onOpenJournal())
+      act(() => get('onDelete').onDelete(entry.id))
+      act(() => get('journalCount').onChange('today'))
+    } else {
+      const all = how.startsWith('clear')
+      if (all) area.map.clear()
+      else saveHistory(area, removeEntry(loadHistory(area), entry.id))
+      act(() => {
+        for (const fn of browser.listeners.storage ?? [])
+          fn({ key: all ? null : STORAGE_KEY, storageArea: area })
+      })
+    }
+    assertGone(get, browser, composer)
+  })
+}
+
+test('deleting another diary keeps the undo of what was being written', async (t) => {
+  const { get, composer } = await replaceWithExample(t)
+  act(() => get('onSubmit').onChange('아직 담지 않은 다른 글'))
+  act(() => get('onSubmit').onUndoChange(null))
+  composer.example()
+  act(() => get('onOpenJournal').onOpenJournal())
+  act(() => get('onDelete').onDeleteAll())
+  act(() => get('journalCount').onChange('today'))
+  assert.equal(get('onSubmit').undo, '아직 담지 않은 다른 글')
 })

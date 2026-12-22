@@ -79,6 +79,9 @@ export default function App() {
     tabRef.current = tab
   }, [tab])
   const [draft, setDraft] = useState(() => loadDraft())
+  // What was on the page before an example replaced it, until the next edit.
+  // It holds diary text, so whatever clears the draft for good clears it too.
+  const [draftUndo, setDraftUndo] = useState(null)
   // One session = one submitted diary, its result, at most one correction and
   // any number of rerolls over the same exclusions.
   const [session, setSession] = useState(null)
@@ -339,7 +342,7 @@ export default function App() {
 
   // Deleting a diary also drops everything that still holds its text, so a
   // later rating switch or request can never send it again: the open result,
-  // a request still out for it, and a draft with the same words.
+  // a request still out for it, and a draft or a kept undo with the same words.
   const forget = useCallback(
     (deleted, dropSession) => {
       const gone = new Set(deleted.map((entry) => entry.diary))
@@ -353,6 +356,7 @@ export default function App() {
         setSaveError(null)
       }
       if (same(draftRef.current)) setDraft('')
+      setDraftUndo((text) => (same(text) ? null : text))
     },
     [cancel],
   )
@@ -373,6 +377,7 @@ export default function App() {
         setSession(null)
         setSaveError(null)
         setDraft('')
+        setDraftUndo(null)
         return
       }
       const kept = new Set(next.map((entry) => entry.id))
@@ -388,6 +393,7 @@ export default function App() {
     cancel()
     setSession(null)
     setDraft('')
+    setDraftUndo(null)
     setError(null)
     setSaveError(null)
     requestAnimationFrame(focusDiary)
@@ -445,6 +451,8 @@ export default function App() {
               <DiaryComposer
                 value={draft}
                 onChange={setDraft}
+                undo={draftUndo}
+                onUndoChange={setDraftUndo}
                 onSubmit={() => submit()}
                 textareaRef={textareaRef}
                 dirty={isDiaryDirty(session, draft)}
