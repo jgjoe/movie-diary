@@ -7,6 +7,42 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+def signingFile = rootProject.file(System.getenv('DIARYFILM_KEYSTORE_PROPERTIES') ?: 'keystore.properties')
+def signingProps = new Properties()
+def releaseStore
+def signingError
+if (!signingFile.isFile()) {
+    signingError = 'Set DIARYFILM_KEYSTORE_PROPERTIES or provide frontend/android/keystore.properties.'
+} else {
+    try {
+        signingFile.withInputStream { signingProps.load(it) }
+    } catch (IOException | IllegalArgumentException ignored) {
+        signingError = 'Cannot read the release signing properties.'
+    }
+    if (!signingError) {
+        def missing = ['storeFile', 'keyAlias', 'storePassword', 'keyPassword'].findAll {
+            !signingProps.getProperty(it)?.trim()
+        }
+        if (missing) {
+            signingError = "Missing required properties: ${missing.join(', ')}."
+        } else {
+            releaseStore = signingFile.parentFile.toPath().resolve(signingProps.storeFile).toFile()
+            if (!releaseStore.isFile()) {
+                signingError = 'The release keystore specified by storeFile does not exist.'
+            }
+        }
+    }
+}
+
+// Check the resolved graph so qualified, abbreviated and aggregate tasks are covered.
+if (signingError) {
+    gradle.taskGraph.whenReady { graph ->
+        if (['bundleRelease', 'assembleRelease', 'validateSigningRelease'].any { graph.hasTask(":app:$it") }) {
+            throw new GradleException("Release signing required. $signingError")
+        }
+    }
+}
+
 android {
     namespace = "com.jgjoe.diaryfilm"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -23,8 +59,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (!signingError) {
+                // Keep JAR verification available alongside Android APK signing.
+                enableV1Signing = true
+                enableV2Signing = true
+                storeFile = releaseStore
+                keyAlias = signingProps.keyAlias
+                storePassword = signingProps.storePassword
+                keyPassword = signingProps.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

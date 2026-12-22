@@ -828,7 +828,7 @@ for (const how of ['onDelete', 'onDeleteAll']) {
   })
 }
 
-test('the privacy sheet links the full policy and the contact route in both builds', async () => {
+test('the privacy sheet links the full policy and both contact routes in both builds', async () => {
   const { default: SiteFooter } = await load('SiteFooter')
   const webOnly = /브라우저|이 탭을|사이트 데이터|새 창|새로고침/
   const app = render(SiteFooter, { online: true, adultCount: 25, app: true })
@@ -836,9 +836,13 @@ test('the privacy sheet links the full policy and the contact route in both buil
   assert.match(app, /<a class="btn btn--ghost btn--sm" href="https:\/\/diaryfilm\.pages\.dev\/privacy\.html" target="_blank" rel="noopener noreferrer">개인정보처리방침 전문/)
   assert.match(app, /href="https:\/\/github\.com\/jgjoe\/movie-diary\/issues" target="_blank" rel="noopener noreferrer">문의하기 \(GitHub Issues\)/)
   assert.match(app, /<span class="sr-only"> \(앱 밖에서 열림\)<\/span>/)
-  assert.match(app, /오늘극장 GitHub 저장소의 Issues로 남겨 주세요/)
   assert.match(app, /‘새 일기 쓰기’를 누르거나 앱을 닫으면 지워져요/)
   const web = render(SiteFooter, { online: true, adultCount: 25, app: false })
+  for (const html of [app, web]) {
+    assert.match(html, /href="mailto:jigwan\.joe@gmail\.com">jigwan\.joe@gmail\.com<\/a>/)
+    assert.match(html, /이슈는 누구나 볼 수 있으니 일기 내용이나 연락처 같은 개인정보는 적지 말아 주세요/)
+  }
+  assert.doesNotMatch(app, /탭/)
   assert.match(web, /href="\/privacy\.html" target="_blank" rel="noopener noreferrer">개인정보처리방침 전문/)
   assert.match(web, /<span class="sr-only"> \(새 창\)<\/span>/)
   assert.match(web, /‘새 일기 쓰기’를 누르거나 이 탭을 닫으면 지워져요/)
