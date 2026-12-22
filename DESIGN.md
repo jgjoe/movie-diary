@@ -171,7 +171,7 @@ components:
 
 ### Neutral
 - **극장 바닥** (`--house` #16110e): 페이지 배경, `theme-color`, 입장권 펀치 구멍 안쪽.
-- **올린 면** (`--house-raised` #1f1814): 입장권, 펼친 근거 `.reading__detail`, `.entry`, `.device-note`, 상세 시트. `.reading` 자체는 면 없이 바탕 위에 놓인다.
+- **올린 면** (`--house-raised` #1f1814): 입장권, 펼친 근거 `.reading__detail`, `.entry`, 상세 시트. `.reading` 자체는 면 없이 바탕 위에 놓인다.
 - **높은 면** (`--house-high` #2a211b): 태그, 개수 배지, ghost 버튼 hover, 비활성 주 버튼.
 - **선** (`--line` #3a2e26) / **진한 선** (`--line-strong` #57473b): 테두리, 구분선, 입장권 절취선(`2px dashed var(--line-strong)`), 스크롤바 thumb.
 - **글자 3단계** (`--text` #f1e8dc, `--text-2` #c9baa7, `--text-3` #a29280): 본문, 보조 문장, 라벨·메타.
@@ -181,7 +181,7 @@ components:
 ### 상태색
 - **지킴** (`--kept` #9ccf9f): `.notice--kept`, `.mark--honored`, 저장 완료(`.saved`).
 - **주의** (`--caution` #e8b25a, 등불과 같은 값): `.notice--caution`, `.mark--unconfirmed`.
-- **보류·오류** (`--hold` #eb9a85): `.notice--hold`, `.form-error`, `.store-error`, `.device-note__warn`, `.btn--danger` 배경, `.icon-btn` hover, 제외 축 태그(`.tag--axis`, 글자 #f1b8a8).
+- **보류·오류** (`--hold` #eb9a85): `.notice--hold`, `.form-error`, `.store-error`, `.btn--danger` 배경, `.icon-btn` hover, 제외 축 태그(`.tag--axis`, 글자 #f1b8a8).
 - **관람등급** 원형 배지 `.rating-mark`에 전체(`--rating-all` #2f9a52), 12(`--rating-12` #7a6f1e), 15(`--rating-15` #a4561f), 청불(`--rating-18` #a8403b)을 글자와 함께 표시한다.
 - 알림 상태 면은 같은 색의 45% 테두리와 7~8% 배경으로 만든다(예: `rgba(156, 207, 159, 0.45)` / `0.08`).
 
@@ -270,7 +270,7 @@ components:
 
 ## Shapes
 
-- **모서리:** 큰 면은 `--radius`(14px: 종이, 입장권, `.correction`, `.entry`, `.empty`, `.device-note`), 작은 요소는 `--radius-sm`(8px: 브랜드 버튼, `.icon-btn`, `.skip-link`). 토큰 없이 쓰는 값은 버튼·`.notice`·`.confirm`·`.store-error`·`.reading__detail` 10px, 시트 16px, `.tag`·`.stamp`·`.mark` 6px, 칩·개수 배지 999px, 포스터 8px(안쪽 틀 4px).
+- **모서리:** 큰 면은 `--radius`(14px: 종이, 입장권, `.correction`, `.entry`, `.empty`), 작은 요소는 `--radius-sm`(8px: 브랜드 버튼, `.icon-btn`, `.skip-link`). 토큰 없이 쓰는 값은 버튼·`.notice`·`.confirm`·`.store-error`·`.reading__detail` 10px, 시트 16px, `.tag`·`.stamp`·`.mark` 6px, 칩·개수 배지 999px, 포스터 8px(안쪽 틀 4px).
 - **입장권:** 포스터와 본문 사이에 `2px dashed var(--line-strong)` 절취선, 그 양 끝에 `--house`색 20px 원(`::before`/`::after`)을 반쯤 걸쳐 펀치 구멍을 낸다. 레이아웃이 바뀌면 절취선과 구멍이 위(세로형)↔왼쪽(가로형)으로 옮겨 간다. 일기장 `.entry`도 같은 절취선으로 날짜 스텁과 본문을 나눈다.
 - **포스터:** 기본 `aspect-ratio: 2 / 3`(데스크톱 입장권 16 / 9, 860px 이하 가로형 입장권 2 / 3, 560px 이하 입장권 5 / 2). `overflow: clip`과 흐름 안의 `.poster__frame`(margin 7px, 1px 테두리 + 안쪽 outline)을 쓰므로 비율은 최소값이다. 긴 제목은 잘리지 않고 포스터가 길어진다. 모티프 SVG는 `mask-image`로 제목 블록 전에 사라진다.
 - **점선 = 아직 아님:** 비활성 ghost 버튼과 이미 적용된 축 칩(`.chip.is-applied`)은 테두리를 dashed로 바꾼다. 빈 상태(`.empty`)도 1px dashed 테두리다. 2px dashed `--line-strong`은 절취선 전용이다.
@@ -296,7 +296,7 @@ components:
 - 640px 이하 예시 채우기(`.examples`)는 라벨 한 줄 + 칩 3개 한 줄 grid(`repeat(3, auto)`, 칩 13px·좌우 8px)다. 320px에서도 2+1로 꺾이지 않는다.
 
 ### Diary page (Signature)
-`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 잠금 아이콘 옆에 기본 빌드는 브라우저 안에서 추천한다는 안내를, 온라인은 추천 시 AI가 읽는다는 안내를 둔다. 예시로 쓰던 글을 바꾸면 다음 편집 전까지 “쓰던 일기 되돌리기”를 제공한다. 보관한 원문은 `App`이 들고 있다가 ‘새 일기 쓰기’나 그 일기 삭제(다른 탭 포함) 때 함께 지운다. 결과를 받은 뒤 글을 수정하면 버튼은 “고친 일기로 다시 고르기”로 바뀐다.
+`DiaryComposer`의 `.page`. 종이색 면, 14px 모서리, 위의 종이 그림자. 머리줄(`.page__head`)에 날짜 라벨과 `0 / 2,000` 글자 수, 아래 `#d9c9b2` 선. textarea `.page__text`는 테두리 없는 투명 면에 2rem 간격 종이 줄(`--paper-rule`)이 `background-attachment: local`로 글과 함께 스크롤된다. 우하단 리사이즈 손잡이는 없고(`resize: none`), `DiaryComposer`가 글에 맞춰 높이를 늘리며(최소 7줄), `min(60vh, 16줄)`을 넘으면 종이 안에서 얇은 `#cdbca5` 스크롤바로 스크롤된다. caret `--velvet`, 선택 영역 #e8c98f. 포커스는 textarea outline 대신 종이 전체에 호박색 2px 링을 두른다. 종이 안에는 날짜, 글자 수, 일기만 둔다. 보이는 개인정보 안내는 푸터가 맡고, 입력란의 `aria-describedby`는 날짜와 `.sr-only` 안내(AI 처리·비저장·개인정보 입력 주의, 기본 빌드는 기기 안 처리)를 가리킨다. 예시로 쓰던 글을 바꾸면 다음 편집 전까지 “쓰던 일기 되돌리기”를 제공한다. 보관한 원문은 `App`이 들고 있다가 ‘새 일기 쓰기’나 그 일기 삭제(다른 탭 포함) 때 함께 지운다. 결과를 받은 뒤 글을 수정하면 버튼은 “고친 일기로 다시 고르기”로 바뀐다.
 
 ### RatingSetting
 일기 입력란 아래에 등급 배지, “청소년관람불가 영화도 보기”, 스위치를 한 줄에 둔다. 버튼은 `role="switch"`와 `aria-checked`로 상태를 알리고 자세한 설명은 `aria-describedby`와 개인정보 시트에 둔다. 기본은 꺼짐(155편)이며 켜면 청불 25편을 더한다. 설정은 이 브라우저에만 저장하고 아이 동반 추천은 항상 전체관람가로 제한한다.
@@ -314,12 +314,12 @@ components:
 - **색 분산:** `fieldFor()`는 FNV-1a + 마지막 avalanche 해시다. 40편 기준 velvet 4 · teal 6 · ochre 9 · moss 7 · dusk 6 · plum 8편이고, 같은 시리즈(지브리 등)는 같은 색면을 공유한다.
 
 ### Reading, notices, correction
-- **`.reading`** 추천이 있을 때만 큐레이터 문장을 한 줄 보여 준다. AI 연결 실패로 브라우저에서 골랐을 때는 그 사실을 알린다. “어떤 문장을 보고 골랐는지 보기”에서 근거를 펼친다. 상태 알림은 접지 않는다.
+- **`.reading`** 추천이 있을 때만 큐레이터 문장을 한 줄 보여 준다. 문장은 고른 영화만 말하고 “일기를 읽고” 같은 과정 설명을 붙이지 않는다. AI 추천 대신 기기 안 목록을 썼을 때와 등급 설정 변경으로 다시 확인했을 때는 그 사실을 짧게 한 줄로 알린다. 두 알림은 0편일 때와 AI 응답을 안전 검증에서 거부했을 때도 나오므로 “골랐어요”나 연결 실패라고 쓰지 않는다. “어떤 문장을 보고 골랐는지 보기”에서 근거를 펼친다. 상태 알림은 접지 않는다.
 - **`.notice`**: 아이콘 + 굵은 문장 + 힌트. `--kept`/`--caution`/`--hold` 세 톤, `role="status"`.
-- **`.correction`** 장면 칩과 “빼고 다시 고르기” 버튼을 둔다. 한 번 교정하면 뺀 장면을 알려 주고 추가 교정은 새 일기에서 시작하도록 안내한다.
+- **`.correction`** 장면 칩과 “빼고 다시 고르기” 버튼을 둔다. 제목 아래에 설명 줄을 두지 않는다. 일기당 한 번 교정할 수 있고, 교정하면 칩 대신 뺀 장면(확인하지 못했으면 그 사실)을 제목 한 줄로 알린다.
 
 ### Journal
-`.entry`는 상영 기록 한 장이다. 왼쪽 7rem 날짜 스텁(`.entry__stub`, 종이색 2.5% 틴트, serif `12.13` + `2026 · 일요일`; 형식이 다르면 원문 그대로), 입장권과 같은 2px 절취선과 펀치 구멍, 오른쪽 본문(`.entry__main`). 본문은 표식(`.mark`: `.mark--honored` 뺀 장면, `.mark--unconfirmed` 넉넉히 뺀 장면), serif로 3줄 접힌 일기(`.is-clamped`), 호박색 순번이 붙은 그날의 상영작 `ol` 순서다. 560px 이하는 스텁이 위 띠가 되고 절취선·구멍이 위로 옮겨 간다. 종이색 면(`--paper`)은 쓰지 않는다. 삭제는 모달 없이 그 자리의 `.confirm` 줄(`role="alertdialog"`, `--hold` 45% 테두리, 확인 버튼에 `autoFocus`)로 묻는다. 위에 `.device-note`로 저장 위치를 알린다.
+`.entry`는 상영 기록 한 장이다. 왼쪽 7rem 날짜 스텁(`.entry__stub`, 종이색 2.5% 틴트, serif `12.13` + `2026 · 일요일`; 형식이 다르면 원문 그대로), 입장권과 같은 2px 절취선과 펀치 구멍, 오른쪽 본문(`.entry__main`). 본문은 표식(`.mark`: `.mark--honored` 뺀 장면, `.mark--unconfirmed` 넉넉히 뺀 장면), serif로 3줄 접힌 일기(`.is-clamped`), 호박색 순번이 붙은 그날의 상영작 `ol` 순서다. 560px 이하는 스텁이 위 띠가 되고 절취선·구멍이 위로 옮겨 간다. 종이색 면(`--paper`)은 쓰지 않는다. 삭제는 모달 없이 그 자리의 `.confirm` 줄(`role="alertdialog"`, `--hold` 45% 테두리, 확인 버튼에 `autoFocus`)로 묻는다. 저장 위치는 제목 아래 `.view__note`(0.875rem, `--text-3`) 한 줄로만 알리고, 저장할 수 없을 때만 그 줄 대신 `.store-error`(`role="alert"`)로 경고한다.
 
 ### Navigation
 탭은 `오늘`(`today`)과 `내 일기장`(`journal`) 두 개이고 URL의 `?tab=today|journal`과 동기화한다. 값이 없거나 잘못되면(없앤 `?tab=browse` 포함) 오늘을 열고 다른 쿼리와 해시는 보존한다.
@@ -328,10 +328,10 @@ components:
 - **`.tab-bar`** (640px 이하): 화면 아래 고정, 2칸 grid, 칸마다 `min-height: var(--tabbar-h)`(58px), lucide 아이콘 22px(stroke 1.8) + 12px 라벨. 배경 #120e0b, 위 1px `--line`. 현재 칸은 위쪽 가운데 2px 호박색 막대 + 호박색 아이콘. 누를 때 아이콘 `scale(0.9)`. 개수 배지 `.tab-bar__count`는 호박색 면. 두 nav 중 하나만 표시되므로 보조기기가 둘을 함께 만나지 않는다.
 
 ### Sheet
-`MovieDialog.jsx`의 네이티브 `<dialog class="sheet">`. `showModal()`로 열고 Escape·backdrop 클릭·닫기 버튼(40px, 640px 이하 44px)으로 닫는다. 제목과 등급, 연도·감독, 소개, 오늘극장 한마디, 주제, 어울리는 때를 값이 있는 만큼 보여 준다. "볼 수 있는 곳 찾기"에서 키노라이츠는 제목으로, 네이버는 제목과 개봉 연도로 검색한다. 시청처와 가격은 이동한 사이트에서 확인하도록 안내한다.
+`MovieDialog.jsx`의 네이티브 `<dialog class="sheet">`. `showModal()`로 열고 Escape·backdrop 클릭·닫기 버튼(40px, 640px 이하 44px)으로 닫는다. 제목과 등급, 연도·감독, 소개, 오늘극장 한마디, 주제, 어울리는 때를 값이 있는 만큼 보여 준다. "볼 수 있는 곳"에서 키노라이츠는 제목으로, 네이버는 제목과 개봉 연도로 검색한다. 버튼은 `ExternalLink` 아이콘과 `aria-label`로 밖에서 열림을 알리고, 아래에 설명 줄을 두지 않는다. 넘기는 정보는 개인정보 시트에 적는다.
 
 ### Footer
-`SiteFooter`는 등급 기준과 글꼴 라이선스를 안내한다. 온라인 빌드에는 TMDB 로고와 비보증 고지, 시청처 정보 출처인 JustWatch를 함께 표시한다. “개인정보 · 이용 안내” 시트는 브라우저 저장과 삭제, 외부 검색, 청불 설정을 설명한다. 온라인에서는 추천 시 일기 전송과 AI 처리, TMDB 포스터 요청에 대해서도 알린다.
+`SiteFooter`는 등급 기준과 글꼴 라이선스를 안내한다. 온라인 빌드에는 TMDB 로고와 비보증 고지, 시청처 정보 출처인 JustWatch를 함께 표시한다. 개인정보 문장은 한 줄만 둔다(온라인은 추천할 때 AI가 읽고 저장하지 않는다는 것, 기본 빌드는 밖으로 보내지 않는다는 것). “개인정보 · 이용 안내” 시트는 브라우저 저장과 삭제, 외부 검색, 청불 설정을 설명한다. 온라인에서는 추천 시 일기 전송과 AI 처리, TMDB 포스터 요청에 대해서도 알린다.
 
 ### Motion
 - 색 변화: `160ms ease-out`(버튼, 칩, 상단 탭, 근거 펼치기 글자와 화살표 회전), 탭 바 150ms.
@@ -363,6 +363,7 @@ components:
 - **Do** 외부 검색 링크는 `target="_blank" rel="noopener noreferrer"`로 열고 새 창임을 알린다. 일기 내용은 검색어에 넣지 않는다.
 
 ### Don't:
+- **Don't** 개인정보 시트나 버튼·제목이 이미 말하는 내용을 화면에 부제, 힌트, 안내 상자로 되풀이하지 않는다. 법정 고지는 시트와 `privacy.html`에, 출처 표기는 푸터에 둔다.
 - **Don't** 감정·기분을 고르는 UI(감정 버튼, 이모지 척도, 기분 선택 칩)를 만들지 않는다. 오늘 화면은 "기분을 고를 필요 없이" 쓰는 곳이다.
 - **Don't** `avoid_claim_status`가 `'honored'`가 아닌데 "지켰어요" 같은 확정 문구나 `.notice--kept`·`.mark--honored` 스타일을 쓰지 않는다.
 - **Don't** 로컬 카탈로그에서 `display_safety`를 통과하지 않은 소개·시청처·포스터를 노출하지 않는다. 온라인에서도 `18` 포스터는 항상 placeholder로 고정한다.

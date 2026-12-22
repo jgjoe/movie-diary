@@ -8,35 +8,14 @@ export function saveFailedMessage(app = false) {
     : '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 막혀 있어요. 오래된 일기를 지운 뒤 다시 해 주세요.'
 }
 
-export function fallbackNotice(app = false) {
-  return app
-    ? 'AI 연결이 잠시 바빠서 이 기기 안 목록으로 골랐어요.'
-    : 'AI 연결이 잠시 바빠서 이 브라우저 안 목록으로 골랐어요.'
-}
-
-// One line under the diary page. Only online builds send the diary anywhere.
-export function privacyNote(app = false) {
-  return app
-    ? {
-        online:
-          '일기는 이 기기에만 저장돼요. 추천할 때만 AI가 읽고 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.',
-        local: '일기는 이 기기에만 저장되고, 추천도 이 기기 안에서 골라요.',
-      }
-    : {
-        online:
-          '일기는 이 브라우저에만 저장돼요. 추천할 때만 AI가 읽고 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.',
-        local: '일기는 이 브라우저에만 저장되고, 추천도 이 브라우저 안에서 골라요.',
-      }
-}
-
 export function journalNote(app = false) {
   return app
     ? {
-        where: '일기장은 이 기기의 앱 안에만 저장돼요. 앱 데이터를 지우거나 앱을 삭제하면 함께 사라져요.',
+        where: '이 기기에만 저장돼요.',
         blocked: '지금은 이 기기에 저장할 수 없어 일기를 담거나 지울 수 없어요.',
       }
     : {
-        where: '일기장은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라져요.',
+        where: '이 브라우저에만 저장돼요.',
         blocked: '지금은 이 브라우저에 저장할 수 없어 일기를 담거나 지울 수 없어요.',
       }
 }
@@ -57,21 +36,27 @@ export function externalLinkCopy(app = false) {
   return app
     ? {
         mark: '앱 밖에서 열림',
-        hint: '앱 밖에서 열려요. 영화 제목과 개봉 연도만 넘기고 일기는 넘기지 않아요.',
         verb: '앱 밖에서 열어요',
       }
     : {
         mark: '새 창',
-        hint: '새 창에서 열려요. 영화 제목과 개봉 연도만 넘기고 일기는 넘기지 않아요.',
         verb: '새 창으로 열어요',
       }
 }
 
-export function footerNotice({ online, app = false }) {
-  const where = app ? '이 기기' : '이 브라우저'
+// The one visible line on what happens to the diary; the info sheet below it
+// has the rest.
+export function footerNotice({ online }) {
   return online
-    ? `일기는 ${where}에만 저장돼요. 광고는 없어요.`
-    : `일기는 ${where}에만 저장되고 밖으로 보내지 않아요. 광고는 없어요.`
+    ? '일기는 추천할 때 AI가 읽고 따로 저장하지 않아요.'
+    : '일기를 밖으로 보내지 않아요.'
+}
+
+// Read out with the diary field (sr-only), before anything is written or sent.
+export function privacyNote({ online, app = false }) {
+  return online
+    ? `${footerNotice({ online })} 이름·연락처 같은 개인정보는 적지 말아 주세요.`
+    : `${footerNotice({ online })} 추천도 ${app ? '이 기기' : '이 브라우저'} 안에서 골라요.`
 }
 
 // The full policy and the contact routes, the same as public/privacy.html. The

@@ -130,24 +130,21 @@ export default function MovieDialog({ movie: base, onClose, app = IS_ANDROID_APP
               </h3>
               <WatchOffer movie={movie} app={app} />
               {links.length > 0 && (
-                <>
-                  <div className="watch__links">
-                    {links.map((l) => (
-                      <a
-                        key={l.label}
-                        className="btn btn--ghost btn--sm"
-                        href={l.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${l.label}에서 찾기 (${external.mark})`}
-                      >
-                        {l.label}에서 찾기
-                        <ExternalLink size={14} aria-hidden="true" />
-                      </a>
-                    ))}
-                  </div>
-                  <p className="watch__hint">{external.hint}</p>
-                </>
+                <div className="watch__links">
+                  {links.map((l) => (
+                    <a
+                      key={l.label}
+                      className="btn btn--ghost btn--sm"
+                      href={l.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${l.label}에서 찾기 (${external.mark})`}
+                    >
+                      {l.label}에서 찾기
+                      <ExternalLink size={14} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               )}
             </section>
           </div>

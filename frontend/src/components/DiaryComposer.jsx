@@ -1,9 +1,8 @@
 import { useId, useLayoutEffect, useState } from 'react'
-import { Lock } from 'lucide-react'
 import { EXAMPLES } from '../lib/examples.js'
 import { AI_ENABLED, IS_ANDROID_APP } from '../lib/features.js'
-import { LOADING_COPY } from './screeningCopy.js'
 import { privacyNote } from './appCopy.js'
+import { LOADING_COPY } from './screeningCopy.js'
 
 const MAX = 2000
 
@@ -86,9 +85,8 @@ export default function DiaryComposer({
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) submit(e)
           }}
         />
-        <p id={noteId} className="page__privacy">
-          <Lock size={14} aria-hidden="true" />
-          <span>{privacyNote(app)[online ? 'online' : 'local']}</span>
+        <p id={noteId} className="sr-only">
+          {privacyNote({ online, app })}
         </p>
       </div>
 

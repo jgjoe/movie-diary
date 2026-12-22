@@ -5,7 +5,7 @@ import {
   ChevronDown,
   CircleAlert,
   CircleCheck,
-  CloudOff,
+  HardDrive,
   PauseCircle,
   PenLine,
   RefreshCw,
@@ -96,7 +96,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
         {line && !recalculating && <p className="reading__line">{line}</p>}
         {result.source === 'local-fallback' && !recalculating && (
           <div className="notice notice--caution">
-            <CloudOff size={18} aria-hidden="true" />
+            <HardDrive size={18} aria-hidden="true" />
             <p className="notice__text">{FALLBACK_NOTICE}</p>
           </div>
         )}

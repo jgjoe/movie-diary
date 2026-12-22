@@ -528,7 +528,7 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.doesNotMatch(local, /TMDB|tmdb|JustWatch|Cloudflare, Inc|제28조의8/)
   assert.match(local, /관람등급 · 영화진흥위원회\(KOFIC\) 기준으로 확인/)
   assert.match(local, /FONT-LICENSES\.txt/)
-  assert.match(local, /이 브라우저에만 저장되고 밖으로 보내지 않아요/)
+  assert.match(local, /<p>일기를 밖으로 보내지 않아요\.<\/p>/)
   assert.match(local, /<dialog[^>]*aria-labelledby="info-title"/)
   assert.match(local, /청소년관람불가 영화 25편/)
   assert.match(local, /아이와 함께 볼 영화라고 적으면 켜 두어도 전체관람가만/)
@@ -543,6 +543,7 @@ test('footer credits TMDB and JustWatch and lists the overseas transfer only in 
   assert.match(online, /<img src="\/tmdb\.svg" alt="TMDB"/)
   assert.match(online, /This product uses the TMDB API but is not endorsed or certified by TMDB\./)
   assert.match(online, /JustWatch/)
+  assert.match(online, /<p>일기는 추천할 때 AI가 읽고 따로 저장하지 않아요\.<\/p>/)
   assert.match(online, /관람등급 · 영화진흥위원회\(KOFIC\)·TMDB 기준/)
   assert.match(online, /보내는 항목.*입력한 일기 원문, 청불 영화 포함 여부, 빼고 싶은 장면 선택, 이미 보여 드린 영화 식별자·제목\(다시 고르기·다른 영화 보기 시\), 아동 동반 조건 유지 여부/)
   assert.doesNotMatch(local, /보내는 항목|이미 보여 드린 영화 식별자/)
@@ -696,6 +697,13 @@ test('a held result keeps the six scene chips open and offers no journal button'
   assert.match(html, /못 알아들었어요/)
   assert.doesNotMatch(html, /일기장에 담기|다른 영화 보기|reading__line/)
   assert.doesNotMatch(html, /1회 교정|반영|요소|적격|보류|기기 규칙|오늘극장 목록/)
+  // No notice over an empty result may claim a pick or a failed connection.
+  const noticed = render(ScreeningResult, {
+    runId: 1, result: { ...held, source: 'local-fallback' }, corrected: false, ratingChanged: true, metaFor: () => null,
+  })
+  assert.match(noticed, /AI 추천 대신 이 기기 안 목록을 살펴봤어요\./)
+  assert.match(noticed, /등급 설정에 맞춰 다시 확인했어요\. 일기장은 그대로예요\./)
+  assert.doesNotMatch(noticed, /골랐어요|연결이/)
 })
 
 test('only local results show the rule engine’s sentence fragments', async () => {
@@ -721,11 +729,11 @@ test('a picked result names the films, hides the dot orphans and flags a local f
     onCorrect() {}, onReroll() {}, onSave() {}, onOpenJournal() {}, onEdit() {}, onNew() {},
   }
   const html = render(ScreeningResult, props)
-  assert.match(html, /AI 연결이 잠시 바빠서 이 브라우저 안 목록으로 골랐어요\./)
+  assert.match(html, /AI 추천 대신 이 기기 안 목록을 살펴봤어요\./)
   assert.match(html, /일기장에 담기/)
-  assert.match(html, /일기를 읽고, 마음을 다독여 줄 영화를 골랐어요\./)
+  assert.match(html, /class="reading__line">마음을 다독여 줄 영화를 골랐어요\./)
   assert.doesNotMatch(html, /stamp|1회 교정|걸러 낸|적격/)
-  assert.doesNotMatch(render(ScreeningResult, { ...props, result: { ...result, source: 'ai-catalog' } }), /AI 연결이 잠시 바빠서/)
+  assert.doesNotMatch(render(ScreeningResult, { ...props, result: { ...result, source: 'ai-catalog' } }), /AI 추천 대신/)
   // While the rating is re-applied the old films are hidden.
   const busy = render(ScreeningResult, { ...props, busy: 'rating' })
   assert.doesNotMatch(busy, /class="ticket"/)
@@ -738,17 +746,26 @@ test('a picked result names the films, hides the dot orphans and flags a local f
     assert.doesNotMatch(output, /뺐어요|빼고 다시 골랐어요|notice--kept/)
   }
   assert.match(corrected, /무서운 장면을 빼고 다시 골랐어요/)
-  assert.match(corrected, /더 빼고 싶으면 새 일기로 시작해 주세요/)
 })
 
 test('diary page is labelled for screen readers and protects what was being written', async () => {
   const { default: DiaryComposer } = await load('DiaryComposer')
   const props = { value: '', onChange() {}, onSubmit() {}, textareaRef: { current: null } }
   const html = render(DiaryComposer, props)
-  assert.match(html, /<textarea[^>]*aria-label="오늘 일기"[^>]*aria-describedby="[^"]+ [^"]+"/)
+  // The date and a hidden privacy note describe the field, in every build.
+  const described = (extra) => {
+    const out = render(DiaryComposer, { ...props, ...extra })
+    const ids = out.match(/<textarea[^>]*aria-label="오늘 일기"[^>]*aria-describedby="([^"]+)"/)[1].split(' ')
+    assert.equal(ids.length, 2)
+    assert.ok(out.includes(`<p id="${ids[0]}" class="page__date">`))
+    return out.split(`<p id="${ids[1]}" class="sr-only">`)[1].split('</p>')[0]
+  }
+  assert.equal(described({ online: true }), '일기는 추천할 때 AI가 읽고 따로 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.')
+  assert.equal(described({ online: false }), '일기를 밖으로 보내지 않아요. 추천도 이 브라우저 안에서 골라요.')
+  assert.equal(described({ online: false, app: true }), '일기를 밖으로 보내지 않아요. 추천도 이 기기 안에서 골라요.')
   assert.doesNotMatch(html, /<label/)
-  assert.match(html, /일기는 이 브라우저에만 저장되고, 추천도 이 브라우저 안에서 골라요/)
-  assert.match(render(DiaryComposer, { ...props, online: true }), /추천할 때만 AI가 읽고 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요/)
+  // On screen the paper holds the diary alone.
+  assert.doesNotMatch(html.replace(/<p id="[^"]+" class="sr-only">[^<]*<\/p>/, ''), /저장|개인정보|밖으로/)
   assert.match(html, /예시 일기/)
   const busy = render(DiaryComposer, { ...props, value: '오늘', busy: true })
   assert.match(busy, /<button type="submit" class="btn btn--lamp" disabled="">/)
@@ -772,7 +789,7 @@ test('Android app screens never mention a browser, a tab, site data or a new win
     render(SiteFooter, { online: true, adultCount: 25, app }),
     render(SiteFooter, { online: false, adultCount: 25, app }),
     render(JournalView, { ...journal, app }),
-    render(DiaryComposer, { ...composer, online: true, app }),
+    render(JournalView, { ...journal, storageOk: true, app }),
     render(DiaryComposer, { ...composer, online: false, app }),
     render(MovieDialog, { movie: film, onClose() {}, app }),
   ]
@@ -781,16 +798,19 @@ test('Android app screens never mention a browser, a tab, site data or a new win
   assert.match(app[0], /앱을 닫을 때까지만/)
   assert.match(app[0], /Google Drive/)
   assert.match(app[0], /기기 설정에서 앱 데이터를 지우거나 앱을 삭제하면/)
-  assert.match(app[0], /일기는 이 기기에만 저장돼요/)
-  assert.match(app[2], /일기장은 이 기기의 앱 안에만 저장돼요/)
+  // Where the journal lives is one quiet line; only a blocked storage warns.
+  assert.match(app[2], /role="alert">지금은 이 기기에 저장할 수 없어/)
+  assert.doesNotMatch(app[2], /이 기기에만 저장돼요/)
+  assert.match(app[3], /class="view__note">이 기기에만 저장돼요\.<\/p>/)
+  assert.doesNotMatch(app[3], /role="alert"/)
   assert.match(app[5], /aria-label="키노라이츠에서 찾기 \(앱 밖에서 열림\)"/)
   assert.match(app[5], /<span class="sr-only"> \(앱 밖에서 열림\)<\/span>/)
   // The web build keeps its words, and every screen still says them.
   const web = screens(false)
   assert.match(web[0], /이 탭을 닫을 때까지만/)
-  assert.match(web[2], /일기장은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라져요./)
+  assert.match(web[2], /지금은 이 브라우저에 저장할 수 없어/)
+  assert.match(web[3], /class="view__note">이 브라우저에만 저장돼요\.<\/p>/)
   assert.match(web[5], /aria-label="키노라이츠에서 찾기 \(새 창\)"/)
-  assert.match(web[5], /새 창에서 열려요. 영화 제목과 개봉 연도만 넘기고 일기는 넘기지 않아요./)
   assert.match(web[5], /<span class="sr-only"> \(새 창\)<\/span>/)
 })
 

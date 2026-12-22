@@ -21,7 +21,6 @@ export default function CorrectionPanel({ status, appliedAxes, corrected, extraA
             ? `${josa(removed || '고른 장면', '을/를')} 빼고 다시 골랐어요`
             : '고른 장면이 모두 빠졌는지는 확인하지 못했어요'}
         </h3>
-        <p className="correction__text">더 빼고 싶으면 새 일기로 시작해 주세요.</p>
       </section>
     )
   }
@@ -31,7 +30,6 @@ export default function CorrectionPanel({ status, appliedAxes, corrected, extraA
       <h3 id="correction-title" className="correction__title">
         빼고 싶은 장면이 있나요?
       </h3>
-      <p className="correction__text">고르면 그 장면이 없는 영화로 한 번 더 골라 드려요.</p>
       <div className="axis-chips" role="group" aria-label="뺄 장면">
         {AXES.map((k) => {
           const applied = appliedAxes.includes(k)

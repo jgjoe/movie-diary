@@ -7,7 +7,6 @@ import {
   TRANSFER_TABLE,
   adultPrefFailure,
   externalLinkCopy,
-  fallbackNotice,
   footerNotice,
   journalNote,
   policyLinks,
@@ -15,8 +14,9 @@ import {
   privacySections,
   saveFailedMessage,
 } from '../src/components/appCopy.js'
-import { FALLBACK_NOTICE, PRIVACY_NOTE } from '../src/components/screeningCopy.js'
+import { FALLBACK_NOTICE } from '../src/components/screeningCopy.js'
 import { adultPrefFailureMessage } from '../src/components/ratingCopy.js'
+import { RATING_RECALC_NOTICE } from '../src/components/session.js'
 
 // Words that belong to a browser tab, never to the Android app.
 const WEB_ONLY = /브라우저|이 탭을|사이트 데이터|새 창|새로고침/
@@ -24,15 +24,15 @@ const WEB_ONLY = /브라우저|이 탭을|사이트 데이터|새 창|새로고�
 function allCopy(app) {
   const out = [
     saveFailedMessage(app),
-    fallbackNotice(app),
-    ...Object.values(privacyNote(app)),
+    FALLBACK_NOTICE,
+    RATING_RECALC_NOTICE,
     ...Object.values(journalNote(app)),
     adultPrefFailure(true, app),
     adultPrefFailure(false, app),
     ...Object.values(externalLinkCopy(app)),
   ]
   for (const online of [true, false]) {
-    out.push(footerNotice({ online, app }))
+    out.push(footerNotice({ online }), privacyNote({ online, app }))
     for (const s of privacySections({ online, adultCount: 25, app })) {
       out.push(s.title, s.body ?? '', s.note ?? '')
       for (const row of s.table ?? []) out.push(...row)
@@ -66,24 +66,22 @@ test('app copy never speaks of a browser, a tab, site data or a new window', () 
   assert.deepEqual(sheet.find((s) => s.table), webTable)
 })
 
-test('web copy is unchanged word for word', () => {
+test('web copy is pinned word for word', () => {
   assert.equal(saveFailedMessage(), '일기장에 담지 못했어요. 브라우저 저장 공간이 가득 찼거나 막혀 있어요. 오래된 일기를 지운 뒤 다시 해 주세요.')
-  assert.equal(fallbackNotice(), 'AI 연결이 잠시 바빠서 이 브라우저 안 목록으로 골랐어요.')
-  assert.equal(FALLBACK_NOTICE, fallbackNotice(false))
-  assert.deepEqual(PRIVACY_NOTE, {
-    online: '일기는 이 브라우저에만 저장돼요. 추천할 때만 AI가 읽고 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.',
-    local: '일기는 이 브라우저에만 저장되고, 추천도 이 브라우저 안에서 골라요.',
-  })
+  assert.equal(FALLBACK_NOTICE, 'AI 추천 대신 이 기기 안 목록을 살펴봤어요.')
+  assert.equal(RATING_RECALC_NOTICE, '등급 설정에 맞춰 다시 확인했어요. 일기장은 그대로예요.')
+  assert.equal(privacyNote({ online: true }), '일기는 추천할 때 AI가 읽고 따로 저장하지 않아요. 이름·연락처 같은 개인정보는 적지 말아 주세요.')
+  assert.equal(privacyNote({ online: false }), '일기를 밖으로 보내지 않아요. 추천도 이 브라우저 안에서 골라요.')
+  assert.equal(privacyNote({ online: false, app: true }), '일기를 밖으로 보내지 않아요. 추천도 이 기기 안에서 골라요.')
   assert.deepEqual(journalNote(), {
-    where: '일기장은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라져요.',
+    where: '이 브라우저에만 저장돼요.',
     blocked: '지금은 이 브라우저에 저장할 수 없어 일기를 담거나 지울 수 없어요.',
   })
   assert.equal(adultPrefFailureMessage(true), '설정을 저장하지 못해 새로고침 전까지만 적용돼요.')
   assert.equal(adultPrefFailureMessage(false), '꺼 둔 설정을 저장하지 못했어요. 새로고침하면 다시 켜질 수 있어요.')
   assert.equal(externalLinkCopy().mark, '새 창')
-  assert.equal(externalLinkCopy().hint, '새 창에서 열려요. 영화 제목과 개봉 연도만 넘기고 일기는 넘기지 않아요.')
-  assert.equal(footerNotice({ online: true }), '일기는 이 브라우저에만 저장돼요. 광고는 없어요.')
-  assert.equal(footerNotice({ online: false }), '일기는 이 브라우저에만 저장되고 밖으로 보내지 않아요. 광고는 없어요.')
+  assert.equal(footerNotice({ online: true }), '일기는 추천할 때 AI가 읽고 따로 저장하지 않아요.')
+  assert.equal(footerNotice({ online: false }), '일기를 밖으로 보내지 않아요.')
 
   const local = privacySections({ online: false, adultCount: 25 })
   assert.deepEqual(local.map((s) => [s.title, s.body]), [

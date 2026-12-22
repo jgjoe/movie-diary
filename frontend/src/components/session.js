@@ -8,8 +8,9 @@ import {
   runRecommendation,
 } from '../lib/prototypeRecommender.js'
 
+// Shown over an empty result too, so it never says films were picked.
 export const RATING_RECALC_NOTICE =
-  '관람등급 설정에 맞춰 상영작을 다시 골랐어요. 일기장에는 전에 담은 영화가 남아 있으니, 새로 남기려면 다시 담아 주세요.'
+  '등급 설정에 맞춰 다시 확인했어요. 일기장은 그대로예요.'
 
 // Free TMDB picks have no local list to count, so "other films" stops after
 // this many; the server also reads at most this many titles to skip.

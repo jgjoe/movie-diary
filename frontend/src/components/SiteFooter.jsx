@@ -150,7 +150,7 @@ export default function SiteFooter({ online = AI_ENABLED, adultCount = 25, app =
           )}
         </div>
         <div className="site-footer__notice">
-          <p>{footerNotice({ online, app })}</p>
+          <p>{footerNotice({ online })}</p>
           <button
             type="button"
             className="link-btn site-footer__info"
