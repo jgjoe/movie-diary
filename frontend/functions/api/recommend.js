@@ -17,7 +17,7 @@ import { json, requestGuard, preflight, tmdb, movieDetails, assets, catalogRatin
 const catalog = new FixtureMovieCatalog(data)
 const movies = catalog.discover()
 const cachedCatalog = { discover: () => movies }
-const guard = requestGuard('POST', 12)
+const guard = requestGuard('POST', 12, 'recommend')
 const timeout = new Error('timeout')
 const tooLarge = new Error('size')
 

@@ -20,6 +20,17 @@ export function buildBase(mode, env) {
   return '/'
 }
 
+export function reportUrl(api, base) {
+  const endpoint = resolveRecommendApi(api)
+  if (!endpoint || (endpoint.startsWith('/') && !base)) return null
+  try {
+    const url = endpoint.startsWith('/') ? new URL(endpoint, base) : new URL(endpoint)
+    return ['http:', 'https:'].includes(url.protocol) ? new URL('report', url).href : null
+  } catch {
+    return null
+  }
+}
+
 export function movieUrl(api, tmdbId, base) {
   if (!api || !Number.isSafeInteger(tmdbId) || (api.startsWith('/') && !base)) return null
   const url = new URL('tmdb-movie', api.startsWith('/') ? new URL(api, base) : api)

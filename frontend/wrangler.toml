@@ -7,5 +7,6 @@ compatibility_flags = ["fetch_redirect_error"]
 VITE_RECOMMEND_API = "/api/recommend"
 
 # Cloudflare Pages 외부 공개 전 대시보드에서 /api/*에 전 isolate 공통 WAF Rate Limiting Rule을 설정한다.
+# 신고 기능 배포 전 [[kv_namespaces]]에 binding = "REPORTS"와 실제 KV 네임스페이스 id를 추가한다.
 [ai]
 binding = "AI"

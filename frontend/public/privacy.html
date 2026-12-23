@@ -106,7 +106,7 @@
   <p class="brand">오늘극장</p>
   <h1>개인정보처리방침</h1>
   <ul class="meta">
-    <li>시행일: <time datetime="2026-12-23">2026-12-23</time></li>
+    <li>시행일: <time datetime="2026-12-24">2026-12-24</time></li>
     <li>적용 대상: 웹 <code>https://diaryfilm.pages.dev</code>, Android 앱 오늘극장(<code>com.jgjoe.diaryfilm</code>)</li>
   </ul>
 
@@ -122,7 +122,7 @@
   <section aria-labelledby="s-store">
     <h2 id="s-store">기기 안에 저장하는 정보</h2>
     <ul>
-      <li>일기장(담아 둔 일기와 그날의 상영작)과 청소년관람불가 설정은 웹은 브라우저의 로컬 저장소에, Android 앱은 앱의 로컬 저장소에 저장해요. 오늘극장 운영자는 이 내용을 받거나 볼 수 없어요.</li>
+      <li>일기장(담아 둔 일기와 그날의 상영작)과 청소년관람불가 설정은 웹은 브라우저의 로컬 저장소에, Android 앱은 앱의 로컬 저장소에 저장해요. 오늘극장 운영자는 기기에 저장한 일기장을 볼 수 없어요. 다만 직접 추천 신고를 보내면 해당 영화 정보와 선택한 사유가 운영자에게 전달돼요. 부적절한 표현을 신고하면 AI 추천 문구도 전달될 수 있어요.</li>
       <li>쓰던 일기는 웹은 그 탭을 닫을 때까지, Android 앱은 앱을 닫을 때까지만 임시로 남겨 둬요.</li>
       <li>Android 앱은 <code>android:allowBackup="false"</code>와 데이터 추출 규칙(<code>dataExtractionRules</code>)으로 앱 데이터를 Google Drive 자동 백업과 기기 간 전송(새 기기로 옮기기)에서 빼 두었어요. 그래서 일기장은 백업으로 기기 밖에 나가지 않고, 새 기기로도 옮겨지지 않아요.</li>
     </ul>
@@ -143,6 +143,19 @@
       </tbody>
     </table>
     <p class="note">근거: 개인정보 보호법 제15조 제1항 제4호(계약 이행), 제28조의8 제1항 제3호 가목</p>
+  </section>
+
+  <section aria-labelledby="s-report">
+    <h2 id="s-report">추천 신고</h2>
+    <p>직접 신고를 보내면 운영자가 AI 추천 품질과 필터를 개선하는 데 사용해요. 일기 원문은 보내지 않아요. 부적절한 표현 신고에 담기는 AI 추천 문구에는 일기와 관련된 표현이 있을 수 있어요.</p>
+    <table>
+      <tbody>
+        <tr><th scope="row">보내는 항목</th><td>선택한 신고 사유, 영화 제목·식별자·관람등급, 추천 출처, 앱 환경(웹 또는 Android)을 HTTPS로 보내요. ‘불쾌하거나 부적절한 표현’을 선택한 경우에만 AI 추천 문구를 함께 보낼 수 있어요.</td></tr>
+        <tr><th scope="row">국외 처리위탁</th><td>추천과 같은 수탁자인 Cloudflare, Inc.가 미국 등 Cloudflare 글로벌 네트워크에서 처리해요.</td></tr>
+        <tr><th scope="row">보관 기간</th><td>신고 내용은 Cloudflare KV에 최대 90일 보관한 뒤 자동으로 삭제해요. IP 주소는 분당 요청 횟수를 제한하는 데 사용하며 신고 내용에 저장하지 않아요.</td></tr>
+        <tr><th scope="row">거부하려면</th><td>신고를 보내지 않으면 신고 내용은 전송되지 않아요. 신고하지 않아도 추천을 이용할 수 있어요.</td></tr>
+      </tbody>
+    </table>
   </section>
 
   <section aria-labelledby="s-sensitive">
@@ -166,7 +179,7 @@
 
   <section aria-labelledby="s-logs">
     <h2 id="s-logs">서버 접속 기록</h2>
-    <p>웹 화면과 추천·영화 정보 요청은 Cloudflare Pages를 거쳐요. Cloudflare Pages가 접속 기록(IP 주소, 접속 시각, 브라우저 또는 기기·앱 정보)을 남길 수 있어요. 요청이 한꺼번에 몰리지 않도록 서버가 IP 주소(지원 환경에서는 그 SHA-256 해시)로 1분 동안의 요청 횟수를 세요. 오늘극장은 분석 도구와 광고를 쓰지 않아요.</p>
+    <p>웹 화면과 추천·영화 정보·신고 요청은 Cloudflare Pages를 거쳐요. Cloudflare Pages가 접속 기록(IP 주소, 접속 시각, 브라우저 또는 기기·앱 정보)을 남길 수 있어요. 요청이 한꺼번에 몰리지 않도록 서버가 IP 주소(지원 환경에서는 그 SHA-256 해시)로 1분 동안의 요청 횟수를 세요. 오늘극장은 분석 도구와 광고를 쓰지 않아요.</p>
   </section>
 
   <section aria-labelledby="s-age">
