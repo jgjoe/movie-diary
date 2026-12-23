@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ExternalLink, X } from 'lucide-react'
 import MoviePoster from './MoviePoster.jsx'
 import WatchOffer from './WatchOffer.jsx'
-import { MovieMeta } from './Ticket.jsx'
+import { MovieMeta, ReportControl } from './Ticket.jsx'
 import { buildOttSearchLinks } from '../lib/ottSearchLinks.js'
 import { mergeMovie, ottOffer, posterSrc } from '../lib/movieMedia.js'
 import { splitReason } from '../lib/prototypeRecommender.js'
 import { IS_ANDROID_APP, tmdbMovieUrl } from '../lib/features.js'
 import { externalLinkCopy } from './appCopy.js'
+import { HIDDEN_REASON } from './reportCopy.js'
 import tmdbIds from '../data/catalogTmdbIds.json' with { type: 'json' }
 
 const directionLabel = {
@@ -43,7 +44,13 @@ function useTmdbExtra(movie) {
   return url ? (fetched.get(url) ?? null) : null
 }
 
-export default function MovieDialog({ movie: base, onClose, app = IS_ANDROID_APP }) {
+export default function MovieDialog({
+  movie: base,
+  onClose,
+  onReport,
+  reportedCategory = null,
+  app = IS_ANDROID_APP,
+}) {
   const ref = useRef(null)
   const extra = useTmdbExtra(base)
   const movie = base ? mergeMovie(base, extra) : null
@@ -62,7 +69,12 @@ export default function MovieDialog({ movie: base, onClose, app = IS_ANDROID_APP
     .map((d) => directionLabel[d])
     .filter(Boolean)
     .join(', ')
-  const reason = movie?.reason ? splitReason(movie.reason).sentence : ''
+  const reason =
+    reportedCategory === 'inappropriate'
+      ? HIDDEN_REASON
+      : movie?.reason
+        ? splitReason(movie.reason).sentence
+        : ''
 
   return (
     <dialog
@@ -147,6 +159,16 @@ export default function MovieDialog({ movie: base, onClose, app = IS_ANDROID_APP
                 </div>
               )}
             </section>
+            {(onReport || reportedCategory) && (
+              <div className="sheet__report">
+                <ReportControl
+                  title={movie.title}
+                  category={reportedCategory}
+                  onReport={onReport}
+                  label="이 추천 신고"
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

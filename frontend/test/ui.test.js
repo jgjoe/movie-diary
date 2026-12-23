@@ -29,12 +29,14 @@ import { DRAFT_KEY, loadDraft, saveDraft } from '../src/lib/draftStore.js'
 import { mergeMovie, ottOffer, posterSrc, watchLink } from '../src/lib/movieMedia.js'
 import { axisPhrase, josa } from '../src/lib/axisLabels.js'
 import { EXAMPLES } from '../src/lib/examples.js'
+import { REPORT_CATEGORIES } from '../src/lib/reportSchema.js'
+import { reportErrorMessage, reportPrivacyNote } from '../src/components/reportCopy.js'
 
 // Components are JSX; esbuild (Vite's own transformer) bundles each one into
 // node_modules/.cache so react resolves, then react-dom/server renders it.
 const cache = new URL('../node_modules/.cache/ui-test/', import.meta.url)
 mkdirSync(cache, { recursive: true })
-async function load(name) {
+async function load(name, api) {
   const mockApp = name === 'App'
   const out = await build({
     entryPoints: [fileURLToPath(new URL(`../src/${mockApp ? '' : 'components/'}${name}.jsx`, import.meta.url))],
@@ -44,7 +46,10 @@ async function load(name) {
     write: false,
     jsx: 'automatic',
     external: ['react', 'react-dom', 'lucide-react'],
-    define: { 'import.meta.env.BASE_URL': '"/"' },
+    define: {
+      'import.meta.env.BASE_URL': '"/"',
+      ...(api && { 'import.meta.env.VITE_RECOMMEND_API': JSON.stringify(api) }),
+    },
     ...(mockApp && {
       plugins: [{
         name: 'controlled-recommendation',
@@ -57,7 +62,7 @@ async function load(name) {
     }),
     logLevel: 'silent',
   })
-  const file = new URL(`${name}.mjs`, cache)
+  const file = new URL(`${name}${api ? '-online' : ''}.mjs`, cache)
   writeFileSync(file, out.outputFiles[0].text)
   return import(pathToFileURL(fileURLToPath(file)).href)
 }
@@ -490,6 +495,133 @@ test('a TMDB pick shows its poster and Korean streaming offer; an adult one neve
     assert.match(hidden, /class="poster poster--/)
   }
   assert.doesNotMatch(render(Ticket, { item: { ...item, poster: 'https://evil.example/a.jpg' }, meta: null, order: 1 }), /<img/)
+})
+
+const API = 'https://example.org/api/recommend'
+const pick = { id: 'tmdb-7', title: '자유 추천', rating: '12', reason: '위로 · 가족 · 마음에 남을 영화예요.' }
+
+test('only an AI result in an online build offers to report a pick', async () => {
+  const output = async (source, api) => {
+    const { default: ScreeningResult } = await load('ScreeningResult', api)
+    const result = { ...runRecommendation(tired, catalogData, basic), source, items: [pick] }
+    return render(ScreeningResult, { result, metaFor: () => null })
+  }
+  for (const source of ['ai-tmdb', 'ai-catalog'])
+    assert.match(await output(source, API), /aria-haspopup="dialog" aria-label="자유 추천 추천 신고"/)
+  for (const source of ['local-only', 'local-fallback'])
+    assert.doesNotMatch(await output(source, API), /추천 신고/)
+  assert.doesNotMatch(await output('ai-tmdb'), /추천 신고/)
+})
+
+test('a reported pick says so instead of offering it again, and hides only an inappropriate sentence', async () => {
+  const { default: Ticket } = await load('Ticket')
+  const { default: MovieDialog } = await load('MovieDialog')
+  const views = (reportedCategory) => [
+    render(Ticket, { item: pick, meta: null, order: 1, onOpen() {}, onReport() {}, reportedCategory }),
+    render(MovieDialog, { movie: pick, onClose() {}, onReport() {}, reportedCategory }),
+  ]
+  for (const html of views(null)) {
+    assert.match(html, /추천 신고<\/button>/)
+    assert.doesNotMatch(html, /신고됨/)
+  }
+  for (const html of views('wrong_info')) {
+    assert.match(html, /신고됨/)
+    assert.match(html, /마음에 남을 영화예요/)
+    assert.doesNotMatch(html, /추천 신고|숨겼어요/)
+  }
+  for (const html of views('inappropriate')) {
+    assert.match(html, /신고됨/)
+    assert.match(html, /신고한 추천 문구를 숨겼어요\./)
+    assert.doesNotMatch(html, /마음에 남을|가족|추천 신고/)
+  }
+})
+
+test('report sheet offers the four fixed reasons and waits for a choice', async () => {
+  const { default: ReportDialog } = await load('ReportDialog')
+  const html = render(ReportDialog, { target: { item: pick, source: 'ai-tmdb', diary: tired }, onReported() {}, onClose() {} })
+  assert.match(html, /<dialog class="sheet sheet--report" aria-labelledby="report-title"/)
+  assert.match(html, /자유 추천/)
+  assert.equal(html.match(/<input type="radio" name="report-category"/g).length, 4)
+  for (const { label } of REPORT_CATEGORIES) assert.ok(html.includes(label), label)
+  assert.doesNotMatch(html, /checked/)
+  assert.ok(html.includes(reportPrivacyNote(null)))
+  assert.match(html, /<button type="submit"[^>]*disabled=""/)
+  assert.doesNotMatch(render(ReportDialog, { target: null }), /radio/)
+})
+
+test('report copy says what each choice sends and how each failure can go on', () => {
+  assert.match(reportPrivacyNote('inappropriate'), /함께 보내는 추천 문구에는 일기와 관련된 표현이 있을 수 있어요/)
+  for (const { id } of REPORT_CATEGORIES.slice(1)) assert.equal(reportPrivacyNote(id), reportPrivacyNote(null))
+  assert.match(reportPrivacyNote(null), /추천 문구는 보내지 않고/)
+  assert.equal(reportErrorMessage('rate_limit'), '잠시 뒤 다시 시도해 주세요.')
+  for (const code of ['unavailable', 'failed']) assert.match(reportErrorMessage(code), /jigwan\.joe@gmail\.com/)
+})
+
+async function aiSession(t) {
+  const { default: App } = await load('App')
+  const get = mount(t, App)
+  const browser = globalThis.window
+  const other = { id: 'tmdb-8', title: '다른 추천', rating: '12', reason: '남겨 둘 문장이에요.' }
+  const result = { ...runRecommendation(tired, catalogData, basic), source: 'ai-tmdb', status: 'none',
+    appliedAxes: [], extraAxes: [], uncertainCount: 0, companion_child: false, items: [pick, other] }
+  browser.recommend = () => result
+  await act(() => get('onSubmit').onSubmit())
+  const reasons = () => loadHistory(browser.localStorage).map((e) => e.movies.map((m) => m.reason))
+  return {
+    get, reasons,
+    save: () => act(() => get('onReroll').onSave()),
+    report: (category = 'inappropriate') => act(() => get('onReroll').onReported(pick, category)),
+  }
+}
+const KEPT = '남겨 둘 문장이에요.'
+
+test('reporting a saved pick as inappropriate removes its sentence from the journal at once', async (t) => {
+  const { reasons, save, report } = await aiSession(t)
+  await save()
+  await report('off_topic')
+  assert.deepEqual(reasons(), [[pick.reason, KEPT]])
+  await report()
+  assert.deepEqual(reasons(), [[null, KEPT]])
+})
+
+test('a pick reported first is saved without its sentence', async (t) => {
+  const { get, save, report } = await aiSession(t)
+  await report()
+  await save()
+  const [entry] = JSON.parse(globalThis.window.localStorage.getItem(STORAGE_KEY))
+  assert.deepEqual(entry.movies.map((m) => m.reason), ['', KEPT])
+  assert.equal(get('onReroll').saved, true)
+})
+
+test('a correction or reroll that saves itself never brings a reported sentence back', async (t) => {
+  const { get, reasons, save, report } = await aiSession(t)
+  await save()
+  await report()
+  await act(() => get('onCorrect').onCorrect(['공포']))
+  assert.equal(get('onReroll').corrected, true)
+  assert.deepEqual(reasons(), [[null, KEPT]])
+  await act(() => get('onReroll').onReroll())
+  assert.equal(get('onReroll').reroll.rerolls, 1)
+  assert.deepEqual(reasons(), [[null, KEPT]])
+})
+
+test('a rating change that unsaves the session still lets a report clean the journal', async (t) => {
+  const { get, reasons, save, report } = await aiSession(t)
+  await save()
+  await act(() => get('adultCount').onChange(false))
+  assert.equal(get('onReroll').saved, false)
+  assert.deepEqual(reasons(), [[pick.reason, KEPT]])
+  await report()
+  assert.deepEqual(reasons(), [[null, KEPT]])
+})
+
+test('reports outlive a trip to the journal tab', async (t) => {
+  const { get, report } = await aiSession(t)
+  await report('off_topic')
+  act(() => get('onChange').onChange('journal'))
+  assert.ok(get('onDeleteAll'))
+  act(() => get('onDeleteAll').onWrite())
+  assert.deepEqual([...get('onReroll').reportedMap.values()], ['off_topic'])
 })
 
 test('movie sheet lists verified meta and two external search links only', async () => {

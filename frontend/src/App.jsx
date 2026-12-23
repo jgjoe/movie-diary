@@ -8,13 +8,14 @@ import { isDiaryDirty } from './components/screeningCopy.js'
 import RatingSetting from './components/RatingSetting.jsx'
 import { adultPrefFailureMessage, loadAdultPref, saveAdultPref } from './components/ratingCopy.js'
 import { saveFailedMessage } from './components/appCopy.js'
-import { followUpOptions, nextRerollState, recalcWith, rerollRequest, rerollState, sessionSafety } from './components/session.js'
+import { followUpOptions, hiddenReasonKeys, nextRerollState, recalcWith, rerollRequest, rerollState, sessionSafety } from './components/session.js'
 import { catalogData, createBrowseIndex } from './lib/catalog.js'
 import { correctionAxes } from './lib/prototypeRecommender.js'
 import { isUnmappedHold, keepUnmappedHold } from './recommendation/hybrid/hybridProtocol.js'
 import { meetsSessionSafety } from './recommendation/ranking/safetyFilter.js'
 import { recommendHybrid } from './lib/hybridRecommender.js'
 import { loadDraft, saveDraft } from './lib/draftStore.js'
+import { reportItemKey, stripReportedReasons } from './lib/reportSchema.js'
 import { tabFromSearch, tabHref } from './lib/tabs.js'
 import { IS_ANDROID_APP } from './lib/features.js'
 import { bindAndroidBack, decideBack, openDialogs, pushTrail } from './lib/androidBack.js'
@@ -31,6 +32,7 @@ import {
 const SAVE_FAILED = saveFailedMessage(IS_ANDROID_APP)
 const UPDATE_FAILED =
   '다시 고른 영화를 일기장에 넣지 못했어요. 일기장에는 전에 담은 영화가 그대로 있어요.'
+const HIDE_FAILED = '신고한 문구를 일기장에서 지우지 못했어요.'
 const DELETE_FAILED = '저장 공간을 쓸 수 없어 일기를 지우지 못했어요.'
 const READ_FAILED = '일기를 읽지 못했어요. 문장을 조금 바꿔 다시 해 주세요.'
 const RATING_FAILED = '관람등급 설정에 맞춰 다시 고르지 못했어요. 잠시 뒤 다시 해 주세요.'
@@ -88,6 +90,10 @@ export default function App() {
   const [error, setError] = useState(null)
   const [entries, setEntries] = useState(() => loadHistory(storage))
   const entriesRef = useRef(entries)
+  // reportItemKey -> category, kept here so it outlives a tab change. The ref
+  // gives every journal write the latest reports, not those of its render.
+  const [reportedMap, setReportedMap] = useState(() => new Map())
+  const reportedRef = useRef(reportedMap)
   const storageOk = storage !== null
   const [saveError, setSaveError] = useState(null)
   const [journalError, setJournalError] = useState(null)
@@ -120,9 +126,11 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
-  // The screen only shows a list that was actually written.
+  // The screen only shows a list that was actually written. Every write drops
+  // the reported sentences, so no save path can bring one back.
   const persist = useCallback(
-    (next) => {
+    (list) => {
+      const next = stripReportedReasons(list, hiddenReasonKeys(reportedRef.current))
       const ok = saveHistory(storage, next)
       if (ok) {
         entriesRef.current = next
@@ -274,6 +282,20 @@ export default function App() {
       announce: !items.length || exhausted ? '더 고를 영화가 없었어요.'
         : hasMore ? `다른 상영작 ${items.length}편을 골랐어요.` : '처음부터 다시 골랐어요.',
     })
+  }
+
+  const onReported = (item, category) => {
+    const next = new Map(reportedRef.current).set(reportItemKey(item.id, item.reason), category)
+    reportedRef.current = next
+    setReportedMap(next)
+    if (category !== 'inappropriate') return
+    // Whole journal, whatever the open session says: a rating change marks it
+    // unsaved while its entry stays.
+    const hidden = hiddenReasonKeys(next)
+    const kept = entriesRef.current.some((entry) =>
+      entry.movies.some((m) => m.reason && hidden.has(reportItemKey(m.id, m.reason))),
+    )
+    if (kept && !persist(entriesRef.current)) setSaveError(HIDE_FAILED)
   }
 
   const save = () => {
@@ -467,6 +489,8 @@ export default function App() {
               <ScreeningResult
                 ref={headingRef}
                 result={session.result}
+                diary={session.diary}
+                reportedMap={reportedMap}
                 corrected={session.corrected}
                 runId={session.runId}
                 reroll={session.reroll}
@@ -482,6 +506,7 @@ export default function App() {
                 onOpenJournal={() => changeTab('journal')}
                 onEdit={focusDiary}
                 onNew={startNew}
+                onReported={onReported}
               />
             )}
           </>

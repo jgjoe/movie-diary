@@ -14,11 +14,16 @@ import {
 } from 'lucide-react'
 import Ticket from './Ticket.jsx'
 import MovieDialog from './MovieDialog.jsx'
+import ReportDialog from './ReportDialog.jsx'
 import { RATING_RECALC_NOTICE } from './session.js'
 import CorrectionPanel from './CorrectionPanel.jsx'
 import { claimNotice } from '../lib/prototypeRecommender.js'
 import { mergeMovie } from '../lib/movieMedia.js'
+import { reportApiUrl } from '../lib/features.js'
+import { canReportSource, reportItemKey } from '../lib/reportSchema.js'
 import { FALLBACK_NOTICE, LOADING_COPY, curatorLine, onlyThese } from './screeningCopy.js'
+
+const NOTHING_REPORTED = new Map()
 
 const noticeIcon = { kept: CircleCheck, caution: CircleAlert, hold: PauseCircle }
 
@@ -42,6 +47,8 @@ const ScreeningResult = forwardRef(function ScreeningResult(
   {
     runId,
     result,
+    diary = '',
+    reportedMap = NOTHING_REPORTED,
     corrected,
     reroll,
     announce,
@@ -56,6 +63,7 @@ const ScreeningResult = forwardRef(function ScreeningResult(
     onOpenJournal,
     onEdit,
     onNew,
+    onReported,
   },
   headingRef,
 ) {
@@ -67,6 +75,29 @@ const ScreeningResult = forwardRef(function ScreeningResult(
   const [openId, setOpenId] = useState(null)
   const openItem = openId ? result.items.find((m) => m.id === openId) : null
   const openMovie = openItem ? mergeMovie(metaFor(openId), openItem) : null
+  const reportedAs = (item) => reportedMap.get(reportItemKey(item.id, item.reason)) ?? null
+  // Films picked on this device have no AI sentence to report.
+  const canReport = canReportSource(result.source) && Boolean(reportApiUrl())
+  const [reporting, setReporting] = useState(null)
+  // One sheet at a time: the details close before the report opens, so the
+  // Android back button always finds a single dialog.
+  const openReport = (item) => {
+    setOpenId(null)
+    setReporting({ item, source: result.source, diary })
+  }
+  // A sent report replaces the button that had focus; the ticket keeps it.
+  const closeReport = () => {
+    const id = reporting?.item.id
+    setReporting(null)
+    // Right after closing, focus can still sit on a button inside the sheet.
+    const active = document.activeElement
+    if (!id || (active && active !== document.body && !active.closest('dialog'))) return
+    document
+      .getElementById(`ticket-${id}`)
+      ?.closest('.ticket')
+      ?.querySelector('.ticket__open')
+      ?.focus({ preventScroll: true })
+  }
   const next = rerollLabel(reroll ?? { hasMore: false, rerolls: 0 })
   const line = curatorLine(result)
   const working = busy && busy !== 'submit' ? LOADING_COPY[busy] : ''
@@ -158,6 +189,8 @@ const ScreeningResult = forwardRef(function ScreeningResult(
                 meta={metaFor(item.id)}
                 order={i + 1}
                 onOpen={setOpenId}
+                onReport={canReport ? openReport : undefined}
+                reportedCategory={reportedAs(item)}
               />
             ))}
           </div>
@@ -231,7 +264,13 @@ const ScreeningResult = forwardRef(function ScreeningResult(
           {saveError}
         </p>
       )}
-      <MovieDialog movie={openMovie} onClose={() => setOpenId(null)} />
+      <MovieDialog
+        movie={openMovie}
+        onClose={() => setOpenId(null)}
+        onReport={canReport && openItem ? () => openReport(openItem) : undefined}
+        reportedCategory={openItem ? reportedAs(openItem) : null}
+      />
+      <ReportDialog target={reporting} onReported={onReported} onClose={closeReport} />
     </section>
   )
 })
