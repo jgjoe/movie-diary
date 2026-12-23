@@ -75,9 +75,10 @@ const ScreeningResult = forwardRef(function ScreeningResult(
   const [openId, setOpenId] = useState(null)
   const openItem = openId ? result.items.find((m) => m.id === openId) : null
   const openMovie = openItem ? mergeMovie(metaFor(openId), openItem) : null
-  const reportedAs = (item) => reportedMap.get(reportItemKey(item.id, item.reason)) ?? null
-  // Films picked on this device have no AI sentence to report.
+  // Films picked on this device have no AI sentence to report or hide.
   const canReport = canReportSource(result.source) && Boolean(reportApiUrl())
+  const categoryOf = (item) => reportedMap.get(reportItemKey(item.id, item.reason)) ?? null
+  const reportedAs = (item) => (canReport ? categoryOf(item) : null)
   const [reporting, setReporting] = useState(null)
   // One sheet at a time: the details close before the report opens, so the
   // Android back button always finds a single dialog.
@@ -270,7 +271,12 @@ const ScreeningResult = forwardRef(function ScreeningResult(
         onReport={canReport && openItem ? () => openReport(openItem) : undefined}
         reportedCategory={openItem ? reportedAs(openItem) : null}
       />
-      <ReportDialog target={reporting} onReported={onReported} onClose={closeReport} />
+      <ReportDialog
+        target={reporting}
+        reportedCategory={reporting ? categoryOf(reporting.item) : null}
+        onReported={onReported}
+        onClose={closeReport}
+      />
     </section>
   )
 })

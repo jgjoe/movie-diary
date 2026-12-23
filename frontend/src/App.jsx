@@ -285,7 +285,10 @@ export default function App() {
   }
 
   const onReported = (item, category) => {
-    const next = new Map(reportedRef.current).set(reportItemKey(item.id, item.reason), category)
+    const key = reportItemKey(item.id, item.reason)
+    // The first report stands: a late second one never unhides a sentence.
+    if (reportedRef.current.has(key)) return
+    const next = new Map(reportedRef.current).set(key, category)
     reportedRef.current = next
     setReportedMap(next)
     if (category !== 'inappropriate') return

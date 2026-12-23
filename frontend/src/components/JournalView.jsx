@@ -153,18 +153,21 @@ export default function JournalView({
   const [confirmAll, setConfirmAll] = useState(false)
   const note = journalNote(app)
   // A kept film opens with what the journal stored, filled in from today's
-  // catalog card when the film is still on the list.
-  const [openMovie, setOpenMovie] = useState(null)
-  const openFilm = (m) =>
-    setOpenMovie(
-      mergeMovie(metaFor(m.id), {
-        id: m.id,
-        title: m.title,
-        rating: m.rating,
-        year: m.year,
-        reason: m.reason,
-      }),
-    )
+  // catalog card when the film is still on the list. Only its place is kept,
+  // so an open sheet follows the journal when a reported sentence is removed.
+  const [opened, setOpened] = useState(null)
+  const kept = opened
+    ? entries.find((e) => e.id === opened.entryId)?.movies.find((m) => m.id === opened.movieId)
+    : null
+  const openMovie = kept
+    ? mergeMovie(metaFor(kept.id), {
+        id: kept.id,
+        title: kept.title,
+        rating: kept.rating,
+        year: kept.year,
+        reason: kept.reason,
+      })
+    : null
   return (
     <section className="view" aria-labelledby="journal-title">
       <div className="view__head">
@@ -218,12 +221,17 @@ export default function JournalView({
           </div>
           <ol className="entries">
             {entries.map((e) => (
-              <Entry key={e.id} entry={e} onDelete={onDelete} onOpenMovie={openFilm} />
+              <Entry
+                key={e.id}
+                entry={e}
+                onDelete={onDelete}
+                onOpenMovie={(m) => setOpened({ entryId: e.id, movieId: m.id })}
+              />
             ))}
           </ol>
         </>
       )}
-      <MovieDialog movie={openMovie} onClose={() => setOpenMovie(null)} />
+      <MovieDialog movie={openMovie} onClose={() => setOpened(null)} />
     </section>
   )
 }

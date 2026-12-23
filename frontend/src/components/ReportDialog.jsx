@@ -5,13 +5,16 @@ import { REPORT_CATEGORIES, extractSafeReasonText, reportItemKey } from '../lib/
 import { APP_TARGET } from '../lib/features.js'
 import { REPORT_DONE, reportErrorMessage, reportPrivacyNote } from './reportCopy.js'
 
-// Reports still on their way. Closing the sheet does not take a report back,
-// so opening it again for the same pick joins that request, never a second one.
+// Reports still on their way: key -> { category, request }. Closing the sheet
+// does not take a report back, so opening it again for the same pick shows and
+// joins that request, never a second one.
 const inFlight = new Map()
+
+const keyOf = ({ item }) => reportItemKey(item.id, item.reason)
 
 function send(target, category) {
   const { item, source, diary } = target
-  const key = reportItemKey(item.id, item.reason)
+  const key = keyOf(target)
   if (!inFlight.has(key)) {
     const request = submitRecommendationReport({
       category,
@@ -21,34 +24,40 @@ function send(target, category) {
       source,
       reasonText: extractSafeReasonText(item.reason, diary, category),
       appTarget: APP_TARGET,
-    })
-      .then((result) => ({ ...result, category }))
-      .finally(() => inFlight.delete(key))
-    inFlight.set(key, request)
+    }).finally(() => inFlight.delete(key))
+    inFlight.set(key, { category, request })
   }
   return inFlight.get(key)
 }
 
-function ReportForm({ target, onReported, onClose }) {
-  const [category, setCategory] = useState(null)
+export function ReportForm({ target, reportedCategory = null, onReported, onClose }) {
+  const [joined] = useState(() => inFlight.get(keyOf(target)) ?? null)
+  const [category, setCategory] = useState(joined?.category ?? null)
   // 'idle' | 'sending' | 'done'
-  const [phase, setPhase] = useState('idle')
+  const [progress, setProgress] = useState(joined ? 'sending' : 'idle')
+  const phase = reportedCategory ? 'done' : progress
   const [error, setError] = useState(null)
   const sending = phase === 'sending'
+
+  const settle = (result) => {
+    if (!result.ok) setError(reportErrorMessage(result.code))
+    setProgress(result.ok ? 'done' : 'idle')
+  }
+
+  // The form that sent the report records it, even after it was closed; a
+  // reopened one only follows along.
+  useEffect(() => {
+    joined?.request.then(settle)
+  }, [joined])
 
   const submit = async (e) => {
     e.preventDefault()
     if (!category || phase !== 'idle') return
     setError(null)
-    setPhase('sending')
-    const result = await send(target, category)
-    if (result.ok) {
-      onReported(target.item, result.category)
-      setPhase('done')
-    } else {
-      setError(reportErrorMessage(result.code))
-      setPhase('idle')
-    }
+    setProgress('sending')
+    const result = await send(target, category).request
+    if (result.ok) onReported(target.item, category)
+    settle(result)
   }
 
   return (
@@ -111,7 +120,7 @@ function ReportForm({ target, onReported, onClose }) {
 
 // target: { item, source, diary }, kept as it was when the sheet opened, so a
 // reroll that lands meanwhile cannot change what is being reported.
-export default function ReportDialog({ target, onReported, onClose }) {
+export default function ReportDialog({ target, reportedCategory = null, onReported, onClose }) {
   const ref = useRef(null)
   useEffect(() => {
     const dialog = ref.current
@@ -133,7 +142,14 @@ export default function ReportDialog({ target, onReported, onClose }) {
         if (e.target === e.currentTarget) close()
       }}
     >
-      {target && <ReportForm target={target} onReported={onReported} onClose={close} />}
+      {target && (
+        <ReportForm
+          target={target}
+          reportedCategory={reportedCategory}
+          onReported={onReported}
+          onClose={close}
+        />
+      )}
     </dialog>
   )
 }

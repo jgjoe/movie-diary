@@ -29,7 +29,7 @@ import { DRAFT_KEY, loadDraft, saveDraft } from '../src/lib/draftStore.js'
 import { mergeMovie, ottOffer, posterSrc, watchLink } from '../src/lib/movieMedia.js'
 import { axisPhrase, josa } from '../src/lib/axisLabels.js'
 import { EXAMPLES } from '../src/lib/examples.js'
-import { REPORT_CATEGORIES } from '../src/lib/reportSchema.js'
+import { REPORT_CATEGORIES, reportItemKey } from '../src/lib/reportSchema.js'
 import { reportErrorMessage, reportPrivacyNote } from '../src/components/reportCopy.js'
 
 // Components are JSX; esbuild (Vite's own transformer) bundles each one into
@@ -108,8 +108,10 @@ function mount(t, Component) {
     delete globalThis.window
     delete globalThis.IS_REACT_ACT_ENVIRONMENT
   })
-  act(() => root.render(h(Probe)))
-  return (key) => {
+  let run = 0
+  const draw = () => act(() => root.render(h(Probe, { key: run })))
+  draw()
+  const get = (key) => {
     function find(node) {
       if (Array.isArray(node)) return node.map(find).find(Boolean)
       if (!node?.props) return
@@ -118,6 +120,10 @@ function mount(t, Component) {
     }
     return find(tree)
   }
+  // Same state with new props, or a fresh start as after closing a sheet.
+  get.rerender = draw
+  get.remount = () => { run += 1; draw() }
+  return get
 }
 
 async function startSession(t, otherItems = [], diary = tired) {
@@ -552,7 +558,10 @@ test('report sheet offers the four fixed reasons and waits for a choice', async 
 test('report copy says what each choice sends and how each failure can go on', () => {
   assert.match(reportPrivacyNote('inappropriate'), /함께 보내는 추천 문구에는 일기와 관련된 표현이 있을 수 있어요/)
   for (const { id } of REPORT_CATEGORIES.slice(1)) assert.equal(reportPrivacyNote(id), reportPrivacyNote(null))
-  assert.match(reportPrivacyNote(null), /추천 문구는 보내지 않고/)
+  assert.match(reportPrivacyNote(null), /추천 문구는 보내지 않아요/)
+  // Everything the payload always carries is named, as in the privacy policy.
+  for (const { id } of REPORT_CATEGORIES)
+    assert.match(reportPrivacyNote(id), /선택한 사유, 영화 정보, 추천 출처, 앱 환경/)
   assert.equal(reportErrorMessage('rate_limit'), '잠시 뒤 다시 시도해 주세요.')
   for (const code of ['unavailable', 'failed']) assert.match(reportErrorMessage(code), /jigwan\.joe@gmail\.com/)
 })
@@ -578,10 +587,97 @@ const KEPT = '남겨 둘 문장이에요.'
 test('reporting a saved pick as inappropriate removes its sentence from the journal at once', async (t) => {
   const { reasons, save, report } = await aiSession(t)
   await save()
-  await report('off_topic')
-  assert.deepEqual(reasons(), [[pick.reason, KEPT]])
   await report()
   assert.deepEqual(reasons(), [[null, KEPT]])
+})
+
+test('the first report stands: a later one neither unhides nor rewrites it', async (t) => {
+  const { get, reasons, save, report } = await aiSession(t)
+  await report()
+  await report('off_topic')
+  assert.deepEqual([...get('onReroll').reportedMap.values()], ['inappropriate'])
+  await save()
+  assert.deepEqual(reasons(), [[null, KEPT]])
+})
+
+test('other report reasons leave the journal sentence alone', async (t) => {
+  const { reasons, save, report } = await aiSession(t)
+  await save()
+  await report('off_topic')
+  assert.deepEqual(reasons(), [[pick.reason, KEPT]])
+})
+
+test('closing and reopening the sheet while sending follows one request, then stays done', async (t) => {
+  const { ReportForm } = await load('ReportDialog', API)
+  const replies = []
+  const post = t.mock.method(globalThis, 'fetch', () => new Promise((resolve) => replies.push(resolve)))
+  const reported = []
+  const props = { target: { item: pick, source: 'ai-tmdb', diary: tired }, onClose() {},
+    onReported: (item, category) => reported.push([item.id, category]) }
+  const get = mount(t, () => ReportForm(props))
+  const submit = () => act(async () => { get('onSubmit').onSubmit({ preventDefault() {} }) })
+  const choose = (id) => act(() => get('fieldset').children[1].find((l) => l.key === id).props.children[0].props.onChange())
+  const answer = (status) => act(async () => {
+    replies.shift()(Response.json({ ok: true, id: 'x' }, { status }))
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  const joined = async () => {
+    get.remount()
+    assert.equal(get('fieldset').disabled, true)
+    assert.equal(get('fieldset').children[1].find((l) => l.key === 'inappropriate').props.children[0].props.checked, true)
+    assert.equal(get('aria-disabled')['aria-disabled'], true)
+    await submit()
+  }
+  choose('inappropriate')
+  await submit()
+  await joined()
+  assert.equal(post.mock.callCount(), 1)
+  // A failure reaches the reopened sheet, which can then try again.
+  await answer(503)
+  assert.equal(get('fieldset').disabled, false)
+  assert.ok(get(reportErrorMessage('unavailable')))
+  assert.deepEqual(reported, [])
+  await submit()
+  await joined()
+  assert.equal(post.mock.callCount(), 2)
+  await answer(201)
+  assert.deepEqual(reported, [['tmdb-7', 'inappropriate']])
+  assert.equal(get('onSubmit'), undefined)
+  // Opened again once the app knows about the report: done, no form to resend.
+  props.reportedCategory = 'inappropriate'
+  get.remount()
+  assert.equal(get('onSubmit'), undefined)
+  assert.ok(get('신고를 접수했어요. 추천 필터 개선에 참고할게요.'))
+  assert.equal(post.mock.callCount(), 2)
+})
+
+test('films picked on this device never show a report made on an AI result', async () => {
+  const { default: ScreeningResult } = await load('ScreeningResult', API)
+  const reportedMap = new Map([[reportItemKey(pick.id, pick.reason), 'inappropriate']])
+  const output = (source) => render(ScreeningResult, {
+    result: { ...runRecommendation(tired, catalogData, basic), source, items: [pick] }, reportedMap, metaFor: () => null,
+  })
+  assert.match(output('ai-tmdb'), /신고됨/)
+  for (const source of ['local-fallback', 'local-only']) {
+    assert.doesNotMatch(output(source), /신고됨|숨겼어요/)
+    assert.match(output(source), /마음에 남을 영화예요/)
+  }
+})
+
+test('an open journal film loses its sentence as soon as the entry does', async (t) => {
+  const { default: JournalView } = await load('JournalView')
+  const entry = (reason) => ({ id: 'e1', diary: tired, date: null, status: 'none', appliedAxes: [], movies: [{ ...pick, reason }] })
+  const props = { entries: [entry(pick.reason)], storageOk: true, onDelete() {}, onDeleteAll() {}, onWrite() {} }
+  const get = mount(t, () => JournalView(props))
+  act(() => get('onOpenMovie').onOpenMovie(pick))
+  assert.equal(get('movie').movie.reason, pick.reason)
+  props.entries = [entry('')]
+  get.rerender()
+  assert.equal(get('movie').movie.title, pick.title)
+  assert.equal(get('movie').movie.reason, undefined)
+  props.entries = []
+  get.rerender()
+  assert.ok(!get('movie')?.movie)
 })
 
 test('a pick reported first is saved without its sentence', async (t) => {
@@ -594,15 +690,24 @@ test('a pick reported first is saved without its sentence', async (t) => {
 })
 
 test('a correction or reroll that saves itself never brings a reported sentence back', async (t) => {
-  const { get, reasons, save, report } = await aiSession(t)
+  const { get, save, report } = await aiSession(t)
+  const browser = globalThis.window
+  const before = browser.recommend()
+  const film = (id) => ({ id, title: id, rating: '12', reason: `${id} 새 문장이에요.` })
+  const stored = () => JSON.parse(browser.localStorage.getItem(STORAGE_KEY))
+    .map((e) => e.movies.map((m) => [m.id, m.reason]))
+  const next = (id) => { browser.recommend = () => ({ ...before, items: [pick, film(id)] }) }
   await save()
   await report()
+  // The new film proves the entry was rewritten, not just left alone.
+  next('tmdb-21')
   await act(() => get('onCorrect').onCorrect(['공포']))
   assert.equal(get('onReroll').corrected, true)
-  assert.deepEqual(reasons(), [[null, KEPT]])
+  assert.deepEqual(stored(), [[[pick.id, ''], ['tmdb-21', 'tmdb-21 새 문장이에요.']]])
+  next('tmdb-22')
   await act(() => get('onReroll').onReroll())
   assert.equal(get('onReroll').reroll.rerolls, 1)
-  assert.deepEqual(reasons(), [[null, KEPT]])
+  assert.deepEqual(stored(), [[[pick.id, ''], ['tmdb-22', 'tmdb-22 새 문장이에요.']]])
 })
 
 test('a rating change that unsaves the session still lets a report clean the journal', async (t) => {
