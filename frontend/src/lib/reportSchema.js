@@ -24,7 +24,7 @@ function cleanText(text) {
 }
 
 function comparable(text) {
-  return text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{Cc}\p{Cf}]/gu, '')
+  return text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}\uFE0F\p{Cc}\p{Cf}]/gu, '')
 }
 
 export function extractSafeReasonText(reason, diary, category) {
