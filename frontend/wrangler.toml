@@ -9,3 +9,7 @@ VITE_RECOMMEND_API = "/api/recommend"
 # Cloudflare Pages 외부 공개 전 대시보드에서 /api/*에 전 isolate 공통 WAF Rate Limiting Rule을 설정한다.
 [ai]
 binding = "AI"
+
+[[kv_namespaces]]
+binding = "REPORTS"
+id = "82931fae72434c40a13a78c460c4dd0b"

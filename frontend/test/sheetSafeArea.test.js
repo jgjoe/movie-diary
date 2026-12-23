@@ -43,6 +43,7 @@ test('sheet variants only change the target width', () => {
   for (const [selector, width] of [
     ['.sheet--info', '600px'],
     ['.sheet--license', '680px'],
+    ['.sheet--report', '440px'],
   ]) {
     const body = rule(selector)
     assert.equal(decl(body, '--sheet-w'), width)

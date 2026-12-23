@@ -1,9 +1,10 @@
-import { Search } from 'lucide-react'
+import { Flag, Search } from 'lucide-react'
 import { RatingMark } from './PosterPlaceholder.jsx'
 import MoviePoster from './MoviePoster.jsx'
 import WatchOffer from './WatchOffer.jsx'
 import { ratingInfo } from './ratingCopy.js'
 import { ORDINALS } from './screeningCopy.js'
+import { HIDDEN_REASON } from './reportCopy.js'
 import { splitReason } from '../lib/prototypeRecommender.js'
 import { mergeMovie } from '../lib/movieMedia.js'
 
@@ -32,8 +33,36 @@ export function MovieMeta({ movie, className = '' }) {
   )
 }
 
-export default function Ticket({ item, meta, order, onOpen }) {
-  const { tags, sentence } = splitReason(item.reason)
+// A pick's report state: the quiet button, or what already happened. Nothing
+// without onReport, which only AI results get.
+export function ReportControl({ title, category, onReport, label }) {
+  if (category)
+    return (
+      <span className="report-state">
+        <Flag size={14} aria-hidden="true" />
+        신고됨
+      </span>
+    )
+  if (!onReport) return null
+  return (
+    <button
+      type="button"
+      className="report-open link-btn"
+      aria-haspopup="dialog"
+      aria-label={`${title} 추천 신고`}
+      onClick={onReport}
+    >
+      <Flag size={14} aria-hidden="true" />
+      {label}
+    </button>
+  )
+}
+
+export default function Ticket({ item, meta, order, onOpen, onReport, reportedCategory = null }) {
+  const hidden = reportedCategory === 'inappropriate'
+  const { tags, sentence } = hidden
+    ? { tags: [], sentence: HIDDEN_REASON }
+    : splitReason(item.reason)
   // Only the topics the diary shared with the film; the intent is engine
   // vocabulary and one-letter topics match too loosely to show.
   const topics = tags.filter((t) => !INTENTS.has(t) && [...t].length > 1)
@@ -60,7 +89,7 @@ export default function Ticket({ item, meta, order, onOpen }) {
               ))}
             </ul>
           )}
-          <p className="ticket__reason">{sentence}</p>
+          <p className={`ticket__reason${hidden ? ' is-hidden' : ''}`}>{sentence}</p>
         </div>
         {item.synopsis && (
           <p className="ticket__synopsis">
@@ -69,18 +98,26 @@ export default function Ticket({ item, meta, order, onOpen }) {
           </p>
         )}
         <WatchOffer movie={movie} compact />
-        {onOpen && (
-          <button
-            type="button"
-            className="ticket__open link-btn"
-            aria-haspopup="dialog"
-            aria-label={`${item.title} 자세히 보기`}
-            onClick={() => onOpen(item.id)}
-          >
-            <Search size={15} aria-hidden="true" />
-            자세히 보기
-          </button>
-        )}
+        <div className="ticket__actions">
+          {onOpen && (
+            <button
+              type="button"
+              className="ticket__open link-btn"
+              aria-haspopup="dialog"
+              aria-label={`${item.title} 자세히 보기`}
+              onClick={() => onOpen(item.id)}
+            >
+              <Search size={15} aria-hidden="true" />
+              자세히 보기
+            </button>
+          )}
+          <ReportControl
+            title={item.title}
+            category={reportedCategory}
+            onReport={onReport && (() => onReport(item))}
+            label="추천 신고"
+          />
+        </div>
       </div>
     </article>
   )

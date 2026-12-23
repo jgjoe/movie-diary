@@ -14,14 +14,14 @@ export function json(body, status = 200, headers = {}) {
   } })
 }
 
-async function popLimitReached(request, ip, limit, expires) {
+async function popLimitReached(request, ip, limit, expires, bucket) {
   try {
     const cache = globalThis.caches?.default
     if (!cache) return false
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip))
     const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
     const minute = Math.floor(Date.now() / 60000)
-    const key = new Request(new URL(`/__rate/${request.method}/${minute}/${hash}`, request.url))
+    const key = new Request(new URL(`/__rate/${bucket}/${request.method}/${minute}/${hash}`, request.url))
     const hit = await cache.match(key)
     const count = hit ? Number(await hit.text()) : 0
     if (count >= limit) return true
@@ -44,7 +44,7 @@ export function resolveOrigin(request) {
   return { ok: false, corsOrigin: null, origin: null }
 }
 
-function rateLimiter(limit) {
+function rateLimiter(limit, bucket) {
   const counts = new Map()
   let reset = 0
   return async (request, deadline = Infinity) => {
@@ -53,16 +53,18 @@ function rateLimiter(limit) {
       reset = Date.now() + 60000
     }
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
-    const count = counts.get(ip) ?? 0
+    const name = bucket ?? new URL(request.url).pathname.split('/').filter(Boolean).at(-1)?.replace(/[^a-zA-Z0-9_-]/g, '_') ?? 'root'
+    const key = name + ':' + ip
+    const count = counts.get(key) ?? 0
     if (count >= limit) return json({ error: 'rate_limit' }, 429)
-    counts.set(ip, count + 1)
+    counts.set(key, count + 1)
     // The isolate counter above remains authoritative if the entire cache pass stalls.
     const budget = Math.min(400, deadline - Date.now())
     if (budget <= 0 || !globalThis.caches?.default) return
     let timer
     try {
       const expired = new Promise(resolve => { timer = setTimeout(() => resolve(false), budget) })
-      if (await Promise.race([popLimitReached(request, ip, limit, Date.now() + budget), expired]))
+      if (await Promise.race([popLimitReached(request, ip, limit, Date.now() + budget, name), expired]))
         return json({ error: 'rate_limit' }, 429)
     } finally {
       clearTimeout(timer)
@@ -72,8 +74,8 @@ function rateLimiter(limit) {
 
 const forbidden = () => json({ error: 'forbidden' }, 403)
 
-export function requestGuard(method, limit) {
-  const rateLimit = rateLimiter(limit)
+export function requestGuard(method, limit, bucket) {
+  const rateLimit = rateLimiter(limit, bucket)
   return async (request, deadline, handle) => {
     if (request.method !== method)
       return json({ error: 'method' }, 405, { Allow: method + ', OPTIONS' })
@@ -85,7 +87,7 @@ export function requestGuard(method, limit) {
   }
 }
 
-const limitOptions = rateLimiter(60)
+const limitOptions = rateLimiter(60, 'options')
 export async function preflight(request, method, header) {
   const error = await limitOptions(request)
   if (error) return error
@@ -127,7 +129,7 @@ export function assets(movie, rating) {
   return { tmdbId: movie.id, poster, ott, justWatchLink }
 }
 
-const guard = requestGuard('GET', 60)
+const guard = requestGuard('GET', 60, 'tmdb-movie')
 export async function onRequestGet({ request, env }) {
   return guard(request, Infinity, corsOrigin => getMovie(request, env, corsOrigin))
 }

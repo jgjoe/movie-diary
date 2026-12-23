@@ -16,6 +16,13 @@ export const RATING_RECALC_NOTICE =
 // this many; the server also reads at most this many titles to skip.
 export const REROLL_LIMIT = 30
 
+// Reported as inappropriate: these sentences are shown and stored nowhere.
+export function hiddenReasonKeys(reportedMap) {
+  return new Set(
+    [...reportedMap].filter(([, category]) => category === 'inappropriate').map(([key]) => key),
+  )
+}
+
 export function sessionSafety(result, previous = {}) {
   return {
     companionChild: previous.companionChild === true || result.companion_child === true,

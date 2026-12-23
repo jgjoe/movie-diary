@@ -147,10 +147,13 @@ test('PoP counters share hashed minute buckets across guards, with isolate fallb
   const req = new Request(origin + '/api/recommend', {
     method: 'POST', headers: { Origin: origin, 'CF-Connecting-IP': '192.0.2.3' },
   })
-  const guard = () => requestGuard('POST', 1)
+  const guard = (bucket = 'recommend') => requestGuard('POST', 1, bucket)
   assert.equal(await guard()(req), undefined)
-  assert.match([...entries.keys()][0], /\/POST\/2\/[a-f0-9]{64}$/)
+  assert.match([...entries.keys()][0], /\/__rate\/recommend\/POST\/2\/[a-f0-9]{64}$/)
   assert.equal((await guard()(req)).status, 429)
+  assert.equal(await guard('report')(req), undefined)
+  assert.equal((await guard('report')(req)).status, 429)
+  assert.equal((await requestGuard('POST', 1)(req)).status, 429)
   now += 60000
   assert.equal(await guard()(req), undefined)
   cache.match = async () => { throw Error('cache unavailable') }
