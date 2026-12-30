@@ -92,6 +92,40 @@ test('plain text, tag display and Korean providers', () => {
   assert.deepEqual(normalizeKrProviders({ results: { KR: kr } }).flatrate, ['넷플릭스', '티빙'])
 })
 
+test('2000-character rerolls fit the server byte limit without losing safety fields', async t => {
+  const apiUrl = '/api/recommend'
+  const safety = { includeAdultRated: true, forceChildSafe: true, baseAvoidAxes: ['공포'],
+    extraAxes: ['폭력'], preserveUncertain: true, preserveHold: true }
+  const excludeTitles = Array.from({ length: 30 }, (_, i) => '영'.repeat(98) + String(i).padStart(2, '0'))
+  const fetch = t.mock.method(globalThis, 'fetch', (url, init) => onRequestPost({
+    request: new Request(origin + url, { ...init, headers: { ...init.headers, ...headers() } }), env,
+  }))
+  for (const [text, excludeIds] of [
+    ['한'.repeat(2000), data.movies.map(m => m.id)],
+    ['🎬'.repeat(2000), Array.from({ length: 900 }, (_, i) => `tmdb-${i}`)],
+  ]) {
+    const input = { diary: text, ...safety, excludeTitles, excludeIds }
+    assert.ok(Buffer.byteLength(JSON.stringify(input)) > 16384)
+    const result = await recommendHybrid(text, { apiUrl, ...safety, excludeTitles, excludeIds })
+    const call = fetch.mock.calls.at(-1)
+    const body = call.arguments[1].body
+    assert.ok(Buffer.byteLength(body) <= 16384)
+    assert.equal((await call.result).status, 200)
+    assert.equal(result.source, 'ai-catalog')
+    const { excludeIds: idsSent, excludeTitles: titlesSent, ...fields } = JSON.parse(body)
+    assert.deepEqual(fields, { diary: text, ...safety })
+    if (text.startsWith('한')) {
+      assert.ok(titlesSent.length > 0 && titlesSent.length < excludeTitles.length)
+      assert.deepEqual(titlesSent, excludeTitles.slice(-titlesSent.length))
+      assert.deepEqual(idsSent, excludeIds)
+    } else {
+      assert.deepEqual(titlesSent, [])
+      assert.ok(idsSent.length > 0 && idsSent.length < excludeIds.length)
+      assert.deepEqual(idsSent, excludeIds.slice(-idsSent.length))
+    }
+  }
+})
+
 test('request boundaries, availability and isolate limits', async () => {
   assert.equal((await onRequestPost({ request: new Request(origin) })).status, 405)
   assert.equal((await post({}, {})).status, 503)

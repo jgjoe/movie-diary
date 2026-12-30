@@ -15,7 +15,7 @@ import {
 import Ticket from './Ticket.jsx'
 import MovieDialog from './MovieDialog.jsx'
 import ReportDialog from './ReportDialog.jsx'
-import { RATING_RECALC_NOTICE } from './session.js'
+import { RATING_RECALC_NOTICE, visibleReportCategory } from './session.js'
 import CorrectionPanel from './CorrectionPanel.jsx'
 import { claimNotice } from '../lib/prototypeRecommender.js'
 import { mergeMovie } from '../lib/movieMedia.js'
@@ -75,10 +75,9 @@ const ScreeningResult = forwardRef(function ScreeningResult(
   const [openId, setOpenId] = useState(null)
   const openItem = openId ? result.items.find((m) => m.id === openId) : null
   const openMovie = openItem ? mergeMovie(metaFor(openId), openItem) : null
-  // Films picked on this device have no AI sentence to report or hide.
   const canReport = canReportSource(result.source) && Boolean(reportApiUrl())
   const categoryOf = (item) => reportedMap.get(reportItemKey(item.id, item.reason)) ?? null
-  const reportedAs = (item) => (canReport ? categoryOf(item) : null)
+  const reportedAs = (item) => visibleReportCategory(categoryOf(item), canReport)
   const [reporting, setReporting] = useState(null)
   // One sheet at a time: the details close before the report opens, so the
   // Android back button always finds a single dialog.

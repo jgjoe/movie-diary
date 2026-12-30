@@ -51,7 +51,7 @@ rank.js는 의도가 미정이고 명시 선호(requested)가 없을 때만 주�
 
 ## 온라인 1C 확장
 
-`recommendHybrid(diary, options)`는 기존 요약 결과에 `source`를 추가한다. `VITE_RECOMMEND_API`가 비었거나 무효이면 통신 없이 `local-only`를 반환한다. 온라인 빌드는 `POST /api/recommend`로 일기와 `includeAdultRated`, 아동 동반 유지 여부 `forceChildSafe`, 기존 제외 축과 교정 축을 합친 `extraAxes`, 재추천 제외 목록 `excludeIds`와 `excludeTitles`를 전송한다. Workers AI는 일기와 제외 제목을, TMDB는 후보 제목 또는 영화 ID를 받는다. 서버는 요청을 기록하지 않고 응답에 no-store를 적용한다.
+`recommendHybrid(diary, options)`는 기존 요약 결과에 `source`를 추가한다. `VITE_RECOMMEND_API`가 비었거나 무효이면 통신 없이 `local-only`를 반환한다. 온라인 빌드는 `POST /api/recommend`로 일기와 `includeAdultRated`, 아동 동반 유지 여부 `forceChildSafe`, 기존 제외 축 `baseAvoidAxes`, 교정 축 `extraAxes`, 불확실성·보류 유지 여부 `preserveUncertain`과 `preserveHold`, 재추천 제외 목록 `excludeIds`와 `excludeTitles`를 전송한다. JSON 본문이 UTF-8 기준 16,384바이트를 넘으면 `excludeTitles`에서 오래된 항목부터 줄이고, 그래도 넘으면 `excludeIds`도 같은 순서로 줄인다. Workers AI는 일기와 제외 제목을, TMDB는 후보 제목 또는 영화 ID를 받는다. 서버는 요청을 기록하지 않고 응답에 no-store를 적용한다.
 
 웹은 단일 `/`로 시작하는 같은 출처 경로 또는 사용자 정보 없는 절대 HTTPS URL을 허용한다. Android 모드는 절대 HTTPS URL(예: `https://diaryfilm.pages.dev/api/recommend`)이 없으면 빌드를 중단하고 `VITE_BASE_PATH`와 관계없이 base를 `/`로 고정한다. 영화 정보 주소는 추천 API와 같은 디렉터리의 `tmdb-movie`다. 두 요청은 `credentials: 'omit'`, `redirect: 'error'`를 사용한다.
 
