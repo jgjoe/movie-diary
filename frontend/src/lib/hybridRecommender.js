@@ -6,6 +6,30 @@ import { allowedRatingsFor, isUnmappedHold, keepUnmappedHold, normalizeTitle, sa
 import { resolveRecommendApi } from './apiUrl.js'
 import { AXES, runRecommendation, runCorrection, runReroll } from './prototypeRecommender.js'
 
+// Match readBody in functions/api/recommend.js without shortening the diary or safety fields.
+const MAX_BODY_BYTES = 16384
+
+function serializeRequest(payload) {
+  const encoder = new TextEncoder()
+  const body = JSON.stringify(payload)
+  let excess = encoder.encode(body).length - MAX_BODY_BYTES
+  if (excess <= 0) return body
+
+  for (const key of ['excludeTitles', 'excludeIds']) {
+    const list = payload[key]
+    let start = 0
+    while (excess > 0 && start < list.length) {
+      // Removing a JSON string also removes one comma unless it was the last entry.
+      excess -= encoder.encode(JSON.stringify(list[start])).length
+      start++
+      if (start < list.length) excess--
+    }
+    payload[key] = list.slice(start)
+    if (excess <= 0) return JSON.stringify(payload)
+  }
+  throw new RangeError('Request exceeds byte limit')
+}
+
 export async function recommendHybrid(diary, {
   apiUrl = import.meta.env?.VITE_RECOMMEND_API, includeAdultRated = false,
   getIncludeAdultRated = () => includeAdultRated, extraAxes = [], excludeIds = [],
@@ -42,7 +66,7 @@ export async function recommendHybrid(diary, {
     const response = await fetch(api, {
       method: 'POST', signal: controller.signal, redirect: 'error', credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ diary, includeAdultRated, forceChildSafe, baseAvoidAxes, preserveUncertain,
+      body: serializeRequest({ diary, includeAdultRated, forceChildSafe, baseAvoidAxes, preserveUncertain,
         preserveHold, extraAxes, excludeIds, excludeTitles: titles }),
     })
     if (!response.ok) throw new Error('unavailable')

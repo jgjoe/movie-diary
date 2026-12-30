@@ -16,6 +16,11 @@ export const RATING_RECALC_NOTICE =
 // this many; the server also reads at most this many titles to skip.
 export const REROLL_LIMIT = 30
 
+// A catalog sentence can reappear on this device even when reporting is unavailable.
+export function visibleReportCategory(category, canReport) {
+  return category === 'inappropriate' || canReport ? category : null
+}
+
 // Reported as inappropriate: these sentences are shown and stored nowhere.
 export function hiddenReasonKeys(reportedMap) {
   return new Set(
@@ -78,6 +83,11 @@ export function rerollRequest(session) {
   }
 }
 
+// Repeated picks count once, at their most recent position.
+function latestUnique(values) {
+  return [...new Set(values.reverse())].reverse()
+}
+
 export function nextRerollState(session, fresh, options, data = catalogData) {
   const { seenIds, seenTitles = [], rerolls } = session.reroll
   return rerollState(
@@ -85,9 +95,9 @@ export function nextRerollState(session, fresh, options, data = catalogData) {
     fresh,
     options,
     rerolls + 1,
-    [...seenIds, ...fresh.items.map((m) => m.id)],
+    latestUnique([...seenIds, ...fresh.items.map((m) => m.id)]),
     data,
-    [...seenTitles, ...fresh.items.map((m) => m.title)],
+    latestUnique([...seenTitles, ...fresh.items.map((m) => m.title)]),
   )
 }
 

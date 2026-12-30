@@ -651,17 +651,44 @@ test('closing and reopening the sheet while sending follows one request, then st
   assert.equal(post.mock.callCount(), 2)
 })
 
-test('films picked on this device never show a report made on an AI result', async () => {
+test('local tickets keep only inappropriate reports for the same film and sentence', async () => {
   const { default: ScreeningResult } = await load('ScreeningResult', API)
-  const reportedMap = new Map([[reportItemKey(pick.id, pick.reason), 'inappropriate']])
-  const output = (source) => render(ScreeningResult, {
-    result: { ...runRecommendation(tired, catalogData, basic), source, items: [pick] }, reportedMap, metaFor: () => null,
+  const result = runRecommendation(tired, catalogData, basic)
+  const reportedMap = new Map()
+  const output = (source, item = pick) => render(ScreeningResult, {
+    result: { ...result, source, items: [item] }, reportedMap, metaFor: () => null,
   })
-  assert.match(output('ai-tmdb'), /신고됨/)
-  for (const source of ['local-fallback', 'local-only']) {
-    assert.doesNotMatch(output(source), /신고됨|숨겼어요/)
-    assert.match(output(source), /마음에 남을 영화예요/)
+  for (const { id } of REPORT_CATEGORIES) {
+    reportedMap.set(reportItemKey(pick.id, pick.reason), id)
+    assert.match(output('ai-catalog'), /신고됨/)
+    for (const source of ['local-fallback', 'local-only']) {
+      const html = output(source)
+      assert.doesNotMatch(html, /추천 신고/)
+      if (id === 'inappropriate') {
+        assert.match(html, /신고한 추천 문구를 숨겼어요/)
+        assert.doesNotMatch(html, /마음에 남을 영화예요/)
+        assert.doesNotMatch(output(source, { ...pick, reason: '다른 문장입니다.' }), /숨겼어요/)
+        assert.doesNotMatch(output(source, { ...pick, id: 'm002' }), /숨겼어요/)
+      } else {
+        assert.doesNotMatch(html, /신고됨|숨겼어요/)
+        assert.match(html, /마음에 남을 영화예요/)
+      }
+    }
   }
+})
+
+test('fallback details hide a reported sentence without enabling reporting', async t => {
+  const { default: ScreeningResult } = await load('ScreeningResult', API)
+  const { default: MovieDialog } = await load('MovieDialog')
+  const result = { ...runRecommendation(tired, catalogData, basic), source: 'local-fallback', items: [pick] }
+  const reportedMap = new Map([[reportItemKey(pick.id, pick.reason), 'inappropriate']])
+  const get = mount(t, () => ScreeningResult.render({ result, reportedMap, metaFor: () => null }, null))
+  act(() => get('onOpen').onOpen(pick.id))
+  const sheet = get('movie')
+  assert.equal(sheet.onReport, undefined)
+  const html = render(MovieDialog, sheet)
+  assert.match(html, /신고한 추천 문구를 숨겼어요/)
+  assert.doesNotMatch(html, /마음에 남을 영화예요|추천 신고/)
 })
 
 test('an open journal film loses its sentence as soon as the entry does', async (t) => {
@@ -883,6 +910,14 @@ test('axis words read like people talk', () => {
   assert.equal(josa('슬픈 결말', '으로/로'), '슬픈 결말로')
   const kept = runRecommendation(EXAMPLES[1].text, catalogData, basic)
   assert.equal(kept.status, 'honored')
+})
+
+test('rerolls keep the latest occurrence of each id and title independently', () => {
+  const reroll = { seenIds: ['a', 'b', 'c'], seenTitles: ['하나', '둘', '셋'], rerolls: 1 }
+  const items = [{ id: 'a', title: '둘' }, { id: 'd', title: '넷' }]
+  const next = nextRerollState({ diary: tired, reroll }, { source: 'ai-tmdb', items }, basic)
+  assert.deepEqual(next.seenIds, ['b', 'c', 'a', 'd'])
+  assert.deepEqual(next.seenTitles, ['하나', '셋', '둘', '넷'])
 })
 
 test('free TMDB picks reroll by id and title with a cap; catalog picks keep counting locally', () => {
